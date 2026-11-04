@@ -1,4 +1,5 @@
-// Radar · panel de memecoins, noticias y X en vivo. Solo lectura: no compra ni vende.
+// Radar · memecoins de Solana en vivo (web pública). Solo lectura: no compra ni vende.
+// Los datos vienen de /api/estado y /api/moneda (funciones de Vercel con fuentes públicas).
 'use strict';
 
 const $ = (s, raiz = document) => raiz.querySelector(s);
@@ -24,19 +25,13 @@ const FILTROS = [
   ['nuevas', 'Recién nacidas', (c) => c.edad_horas != null && c.edad_horas < 24],
   ['ia', 'IA', (c) => c.tema === 'IA'],
   ['gta', 'GTA', (c) => c.tema === 'GTA'],
-  ['x', 'En X', (c) => !!c.x],
   ['pump', 'Top Pump.fun', (c) => c.top_pump],
 ];
-// Temas de la revisión de X, en el orden en que salen los filtros.
-const TEMAS = ['Política', 'Economía', 'Social', 'Tendencias', 'Elon Musk', 'Trump', 'Zuckerberg', 'TikTok', 'Cripto', 'Rumor', 'Guerra'];
-const TEMA_CLASE = {
-  'Política': 'politica', 'Economía': 'economia', 'Social': 'social', 'Tendencias': 'tendencias', 'Elon Musk': 'elon',
-  'Trump': 'trump', 'Zuckerberg': 'zuck', 'TikTok': 'tiktok', 'Cripto': 'cripto', 'Rumor': 'rumor', 'Guerra': 'guerra',
-};
-const TONO = { organico: 'Interés real', mixto: 'Mixto', promo: 'Bots o promoción' };
 const FILAS_MOVIL = 20;
+// La CDN guarda /api/estado 30 s: pedirlo más seguido no trae nada nuevo.
+const CADA = 30000;
 
-const prefs = { monto: 100, apal: 1, plataforma: 'pumpfun', filtro: 'todas', tema: 'todo' };
+const prefs = { monto: 100, apal: 1, plataforma: 'pumpfun', filtro: 'todas' };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem('radar') || '{}')); } catch (e) { /* sin preferencias guardadas */ }
 if (!PLAT[prefs.plataforma]) prefs.plataforma = 'pumpfun';
 if (![1, 2, 3].includes(Number(prefs.apal))) prefs.apal = 1;
@@ -44,14 +39,13 @@ prefs.apal = Number(prefs.apal);
 if (!(Number(prefs.monto) > 0)) prefs.monto = 100;
 prefs.monto = Number(prefs.monto);
 if (!FILTROS.some((f) => f[0] === prefs.filtro)) prefs.filtro = 'todas';
-if (typeof prefs.tema !== 'string') prefs.tema = 'todo';
+delete prefs.tema; // filtro de la revisión de X del panel local: aquí no existe
 const guardar = () => { try { localStorage.setItem('radar', JSON.stringify(prefs)); } catch (e) { /* sin almacenamiento */ } };
 
 let estado = null;
 let ultimoOk = 0;
 let enCopia = false;
 let porClave = new Map();
-let datosX = { x: {}, noticias: [], monedas: [], tendencias: [] };
 let tablaCompleta = false;
 let hashAtendido = false;
 const detalles = new Map();
@@ -83,42 +77,23 @@ function edad(h) {
   return h < 48 ? Math.round(h) + ' h' : Math.round(h / 24) + ' d';
 }
 const dias = (f) => Math.max(0, Math.ceil((new Date(f + 'T00:00:00') - new Date()) / 86400000));
-// «hace 12 min» a partir de un instante en milisegundos.
-function haceMs(t) {
-  if (!Number.isFinite(t)) return '';
-  const m = Math.floor((Date.now() - t) / 60000);
-  if (m < 1) return 'ahora';
-  if (m < 60) return `hace ${m} min`;
-  const h = Math.floor(m / 60);
-  return h < 48 ? `hace ${h} h` : `hace ${Math.floor(h / 24)} d`;
-}
-const tiempo = (t, original) => (Number.isFinite(t)
-  ? `<time class="num" datetime="${new Date(t).toISOString()}" data-t="${t}" title="${esc(original || '')}">${haceMs(t)}</time>`
-  : (original ? `<span class="num">${esc(original)}</span>` : ''));
+// «2026-11-09» → «9-11».
+const diaMes = (f) => { const [, m, d] = String(f).split('-').map(Number); return d && m ? `${d}-${m}` : String(f); };
 const clave = (c) => c.contrato || '$' + c.simbolo;
-const normTicker = (s) => String(s ?? '').trim().replace(/^\$/, '').toLowerCase();
-const sinTilde = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-function temaCanon(t) {
-  const s = String(t ?? '').trim();
-  if (!s) return '';
-  return TEMAS.find((x) => sinTilde(x) === sinTilde(s)) || s;
-}
-const puntoTema = (t) => `<i class="punto tm-${TEMA_CLASE[t] || 'otro'}" aria-hidden="true"></i>`;
 const acortar = (s, n = 34) => (s.length > n ? s.slice(0, n - 9) + '…' + s.slice(-6) : s);
 function logo(c) {
   const u = https(c.icono);
   const ini = esc(String(c.simbolo || '?').replace(/^\$/, '').slice(0, 2).toUpperCase());
-  return u ? `<img class="logo" src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-ini="${ini}">`
+  return u ? `<img class="logo" src="${esc(u)}" alt="" width="24" height="24" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-ini="${ini}">`
     : `<span class="logo" aria-hidden="true">${ini}</span>`;
 }
 const senal = (c) => `<span class="senal ${esc(c.senal)}">${SENAL[c.senal] || '—'}</span>`;
 const vacio = (texto, extra = '') => `<div class="vacio">${esc(texto)}${extra}</div>`;
 // En el teléfono cada lista larga enseña unas pocas filas (el CSS esconde el resto) y este botón abre las demás.
-const LIMITE_MOVIL = { 'noticias-lista': 6, 'x-lista': 4, 'x-tendencias': 4, movers: 6, alertas: 5 };
+const LIMITE_MOVIL = { movers: 6 };
 const abiertas = new Set();
 const verMas = (cont, total, que) => (total > LIMITE_MOVIL[cont] && !abiertas.has(cont)
   ? `<button type="button" class="mas-movil" data-mas="${cont}">Ver ${que ? `las ${total} ${que}` : `las ${total}`}</button>` : '');
-const EXT = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M9 7h8v8"/></svg>';
 
 /* ---------- Cálculos ---------- */
 // Comisión por operación. FOMO: 2 % por debajo de 47,5 USD, 0,95 USD fijos hasta 190, 0,5 % por encima (medido por Bitquery).
@@ -158,7 +133,7 @@ function recordarFoco() {
   if (!el || el === document.body) return null;
   if (el.id) return { sel: '#' + CSS.escape(el.id) };
   const cont = el.parentElement && el.parentElement.closest('[id]');
-  for (const a of ['data-filtro', 'data-tema', 'data-monto', 'data-copiar', 'data-k']) {
+  for (const a of ['data-filtro', 'data-monto', 'data-copiar', 'data-k']) {
     if (el.hasAttribute(a)) return { cont: cont && cont.id, sel: `${el.tagName.toLowerCase()}[${a}="${CSS.escape(el.getAttribute(a))}"]` };
   }
   return null;
@@ -170,159 +145,14 @@ function devolverFoco(f) {
   if (el) el.focus({ preventScroll: true });
 }
 
-/* ---------- X en vivo ---------- */
-// Desfase horario de «actualizado» (p. ej. -06:00), para leer las horas «DD-MM HH:MM» de las noticias.
-function desfase(iso) {
-  const m = /([+-])(\d{2}):?(\d{2})$/.exec(String(iso || '').trim());
-  return m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : null;
-}
-function horaNoticia(s, off) {
-  const texto = String(s ?? '').trim();
-  const m = /^(\d{1,2})[-/](\d{1,2})(?:[-/](\d{2,4}))?[ T]+(\d{1,2}):(\d{2})/.exec(texto);
-  if (!m) { const t = Date.parse(texto); return Number.isFinite(t) ? t : null; }
-  const hoy = new Date();
-  const anio = m[3] ? Number(m[3].length === 2 ? '20' + m[3] : m[3]) : hoy.getFullYear();
-  const calc = (a) => (off == null
-    ? new Date(a, m[2] - 1, m[1], m[4], m[5]).getTime()
-    : Date.UTC(a, m[2] - 1, m[1], m[4], m[5]) - off * 60000);
-  let t = calc(anio);
-  if (!m[3] && t - Date.now() > 36 * 3600000) t = calc(anio - 1); // noticia de diciembre vista en enero
-  return Number.isFinite(t) ? t : null;
-}
-
-function leerX(e) {
-  const x = (e && e.x && typeof e.x === 'object') ? e.x : {};
-  const off = desfase(x.actualizado);
-  const noticias = lista(x.noticias)
-    .map((n, i) => ({ ...n, tema: temaCanon(n.tema), t: horaNoticia(n.hora, off), i }))
-    .sort((a, b) => ((b.t ?? -Infinity) - (a.t ?? -Infinity)) || a.i - b.i);
-  // Una moneda mencionada en X sin tema cuenta como Cripto.
-  const monedas = lista(x.monedas).filter((m) => m.ticker || m.contrato).map((m) => ({ ...m, tema: temaCanon(m.tema) || 'Cripto' }));
-  const tendencias = lista(x.tendencias).filter((t) => t.texto || t.tema).map((t) => ({ ...t, tema: temaCanon(t.tema) }));
-  return { x, noticias, monedas, tendencias };
-}
-
-// Ficha mínima para una moneda que solo conocemos por X (o por un enlace): sin datos de mercado todavía.
-function fichaMinima(contrato, ticker, s) {
+/* ---------- Monedas sin datos de mercado ---------- */
+// Ficha mínima para una moneda que solo conocemos por un enlace (#ficha=contrato): sin datos de mercado todavía.
+function fichaMinima(contrato) {
   const evm = /^0x[0-9a-f]{40}$/i.test(contrato);
   return {
-    simbolo: String(ticker || acortar(contrato, 14)).replace(/^\$/, ''), nombre: s ? 'Mencionada en X' : 'Moneda sin datos de mercado',
+    simbolo: acortar(contrato, 14), nombre: 'Moneda sin datos de mercado',
     contrato, red: evm ? 'evm' : 'solana', motivos: [], riesgos: [], minima: true,
-    x: s ? { tono: s.tono, resumen: s.resumen, enlace: s.enlace, menciones: s.menciones, organico: s.organico, sentimiento: s.sentimiento } : null,
   };
-}
-
-function buscarMoneda(ticker, contrato) {
-  if (contrato && porClave.has(contrato)) return porClave.get(contrato);
-  const t = normTicker(ticker);
-  if (!t) return null;
-  const enX = datosX.monedas.find((m) => normTicker(m.ticker) === t && m.contrato && porClave.has(m.contrato));
-  if (enX) return porClave.get(enX.contrato);
-  const mismas = (estado && estado.candidatos || []).filter((c) => normTicker(c.simbolo) === t);
-  return mismas.find((c) => c.x) || (mismas.length === 1 ? mismas[0] : null);
-}
-
-const temaActivo = (cuenta) => (prefs.tema !== 'todo' && cuenta.has(prefs.tema) ? prefs.tema : 'todo');
-const delTema = (tema) => (it) => tema === 'todo' || it.tema === tema;
-
-function contarTemas(d) {
-  const cuenta = new Map();
-  for (const it of [...d.noticias, ...d.monedas, ...d.tendencias]) if (it.tema) cuenta.set(it.tema, (cuenta.get(it.tema) || 0) + 1);
-  return cuenta;
-}
-
-function bloqueTemas(d, cuenta, tema) {
-  const total = d.noticias.length + d.monedas.length + d.tendencias.length;
-  if (!total) return '';
-  const orden = [...TEMAS.filter((t) => cuenta.has(t)), ...[...cuenta.keys()].filter((t) => !TEMAS.includes(t)).sort()];
-  const chip = (id, nombre, n) => `<button type="button" class="chip" data-tema="${esc(id)}" aria-pressed="${tema === id}">${id === 'todo' ? '' : puntoTema(id)}${esc(nombre)}<b>${n}</b></button>`;
-  return chip('todo', 'Todo', total) + orden.map((t) => chip(t, t, cuenta.get(t))).join('');
-}
-
-function chipMoneda(ticker, contrato) {
-  const tk = '$' + String(ticker || '').replace(/^\$/, '');
-  const c = buscarMoneda(ticker, contrato);
-  if (c) {
-    const cambio = c.minima || c.cambio_h1 == null ? '' : ` <span class="${cls(c.cambio_h1)}">${pct(c.cambio_h1)}</span>`;
-    return `<button type="button" class="n-coin" data-k="${esc(clave(c))}" aria-label="Abrir la ficha de ${esc(tk)}">${esc(tk)}${cambio}</button>`;
-  }
-  return `<a class="n-coin" href="https://x.com/search?q=${encodeURIComponent(tk)}&amp;f=live" target="_blank" rel="noopener noreferrer">${esc(tk)}</a>`;
-}
-
-function bloqueNoticias(d, tema) {
-  if (!d.noticias.length) return vacio(d.x.actualizado ? 'Sin noticias en la última revisión.' : 'La revisión de X todavía no ha llegado.');
-  const l = d.noticias.filter(delTema(tema));
-  if (!l.length) return vacio(`Sin noticias de ${tema} ahora.`);
-  const pt = '<span class="pt" aria-hidden="true">·</span>';
-  return l.map((n) => {
-    const u = https(n.enlace);
-    const alto = String(n.impacto || '').toLowerCase() === 'alto';
-    const meta = [
-      n.tema ? `<span class="tema">${puntoTema(n.tema)}${esc(n.tema)}</span>` : '',
-      n.fuente ? `<span class="n-fuente">${esc(n.fuente)}</span>` : '',
-    ].filter(Boolean).join(pt);
-    const titulo = esc(n.titulo || 'Sin título');
-    return `<article class="nota-x${alto ? ' alto' : ''}">
-      <div class="n-meta">${alto ? '<span class="impacto">Impacto alto</span>' : ''}${meta}<span class="n-hora">${tiempo(n.t, n.hora)}</span></div>
-      ${u ? `<a class="n-tit" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${titulo}${EXT}</a>` : `<p class="n-tit">${titulo}</p>`}
-      ${n.moneda ? `<div class="n-pie">${chipMoneda(n.moneda)}</div>` : ''}
-    </article>`;
-  }).join('') + verMas('noticias-lista', l.length, 'noticias');
-}
-
-function bloqueMonedasX(d, tema) {
-  if (!d.monedas.length) return vacio('Ninguna moneda destacada en X ahora.');
-  const l = d.monedas.filter(delTema(tema));
-  if (!l.length) return vacio('Ninguna con este tema.');
-  return l.map((s) => {
-    const tk = String(s.ticker || '').replace(/^\$/, '') || acortar(String(s.contrato), 12);
-    const c = buscarMoneda(s.ticker, s.contrato);
-    const k = c ? clave(c) : null;
-    const enlace = https(s.enlace) || `https://x.com/search?q=${encodeURIComponent('$' + tk)}&f=live`;
-    const to = tono(s);
-    const men = Number(s.menciones);
-    const real = c && !c.minima;
-    return `<div class="xm${k ? ' clic' : ''}"${k ? ` data-k="${esc(k)}"` : ''}>
-      ${real ? logo(c) : `<span class="logo" aria-hidden="true">${esc(tk.slice(0, 2).toUpperCase())}</span>`}
-      <div class="xm-id">${k ? `<button type="button" class="xm-tk" data-k="${esc(k)}" aria-label="Abrir la ficha de $${esc(tk)}">$${esc(tk)}</button>` : `<span class="xm-tk sin">$${esc(tk)}</span>`}
-        <span class="tono ${to}">${TONO[to]}</span>${men > 0 ? `<span class="t3 num">${men} ${men === 1 ? 'mención' : 'menciones'}</span>` : ''}</div>
-      ${real && c.cambio_h1 != null ? `<span class="num ${cls(c.cambio_h1)}" title="Cambio en 1 h">${pct(c.cambio_h1)}</span>` : '<span></span>'}
-      ${s.resumen ? `<p class="xm-res">${esc(s.resumen)}</p>` : ''}
-      <div class="xm-acc">${k ? '<span class="xm-ficha" aria-hidden="true">Ficha</span>' : ''}<a class="lnk" href="${esc(enlace)}" target="_blank" rel="noopener noreferrer">Ver en X${EXT}</a></div>
-    </div>`;
-  }).join('') + verMas('x-lista', l.length, 'monedas');
-}
-
-function bloqueTendencias(d, tema) {
-  const l = d.tendencias.filter(delTema(tema));
-  if (!l.length) return vacio('Ninguna con este tema.');
-  return l.map((t) => {
-    const u = https(t.enlace);
-    const texto = esc(t.texto || t.tema);
-    return `<div class="tend">${t.tema ? `<span class="tema">${puntoTema(t.tema)}${esc(t.tema)}</span>` : ''}
-      ${u ? `<a class="tend-t" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${texto}${EXT}</a>` : `<p class="tend-t">${texto}</p>`}</div>`;
-  }).join('') + verMas('x-tendencias', l.length, 'tendencias');
-}
-
-function horaX(x) {
-  const t = Date.parse(x.actualizado);
-  if (!Number.isFinite(t)) return '<span class="t3">aún sin revisión</span>';
-  const viejo = Date.now() - t > 90 * 60000;
-  return `<span class="x-vivo${viejo ? ' viejo' : ''}" data-viejo="${t}"${x.fuente ? ` title="${esc(x.fuente)}"` : ''}><i aria-hidden="true"></i>actualizado ${tiempo(t, x.actualizado)}</span>`;
-}
-
-function pintarX() {
-  const d = datosX;
-  const cuenta = contarTemas(d);
-  const tema = temaActivo(cuenta);
-  $('#x-hora').innerHTML = horaX(d.x);
-  $('#x-temas').innerHTML = bloqueTemas(d, cuenta, tema);
-  $('#x-temas').hidden = !cuenta.size;
-  $('#noticias-lista').innerHTML = bloqueNoticias(d, tema);
-  $('#x-lista').innerHTML = bloqueMonedasX(d, tema);
-  $('#x-cuantas').textContent = d.monedas.length ? String(d.monedas.length) : '';
-  $('#x-tend').hidden = !d.tendencias.length;
-  $('#x-tendencias').innerHTML = d.tendencias.length ? bloqueTendencias(d, tema) : '';
 }
 
 /* ---------- Pintado ---------- */
@@ -372,7 +202,7 @@ function tabla(l) {
       const k = esc(clave(c));
       const ca = c.red === 'solana' && c.contrato ? encodeURIComponent(c.contrato) : null;
       return `<tr data-k="${k}">
-        <td class="c-mon"><div class="moneda">${logo(c)}<div><button type="button" class="link-ficha" data-k="${k}">${esc(c.simbolo)}</button>${c.x ? '<span class="marca-x" title="Mencionada en X">X</span>' : ''}<small>${esc(c.nombre)}${c.edad_horas != null ? ' · ' + edad(c.edad_horas) : ''}</small></div></div></td>
+        <td class="c-mon"><div class="moneda">${logo(c)}<div><button type="button" class="link-ficha" data-k="${k}">${esc(c.simbolo)}</button><small>${esc(c.nombre)}${c.edad_horas != null ? ' · ' + edad(c.edad_horas) : ''}</small></div></div></td>
         <td class="c-sen">${senal(c)} <span class="num t3">${Number(c.puntuacion) || 0}</span></td>
         <td class="r num c-pre" data-l="Precio">${precio(c.precio)}</td>
         <td class="r num c-h1 ${cls(c.cambio_h1)}" data-l="1 h">${pct(c.cambio_h1)}</td><td class="r num c-h24 ${cls(c.cambio_24h)}" data-l="24 h">${pct(c.cambio_24h)}</td>
@@ -394,8 +224,6 @@ function cinta(e) {
   if (f.resultados_ttwo) partes.push(`<span class="tk"><span>Resultados TTWO en</span>${dias(f.resultados_ttwo)} d</span>`);
   return partes.join('') || '<span class="t3">Sin datos de mercado.</span>';
 }
-
-const tono = (s) => (!s.organico ? 'promo' : s.tono === 'mixto' || s.sentimiento === 'negativo' ? 'mixto' : 'organico');
 
 function bloqueTTWO(e) {
   const a = Object.fromEntries((e.mercado || []).map((m) => [m.id, m]));
@@ -419,7 +247,7 @@ function bloqueTTWO(e) {
   return `<div class="kv num">${kv}</div><div class="lineas"><div class="ln t3"><span>Con <span class="num">${esc(dinero(m))}</span> · ${esc(tipo)}</span><span></span></div>
     ${[10, 20, -10, -20].map(fila).join('')}
     ${ap > 1 ? `<p class="nota warn">Con ${ap}x te liquidan si cae un <span class="num">${liq.toFixed(1)} %</span>: pierdes los <span class="num">${esc(dinero(m))}</span>.</p>` : ''}
-    <p class="nota">${esc((e.x || {}).ttwo || 'Los resultados del 9-11 pueden mover la acción varios puntos en una noche.')}</p></div>`;
+    ${f.resultados_ttwo ? `<p class="nota">Los resultados del ${esc(diaMes(f.resultados_ttwo))} pueden mover la acción varios puntos en una noche.</p>` : ''}</div>`;
 }
 
 // Las monedas creadas en Pump.fun tienen un contrato que termina en «pump».
@@ -439,32 +267,6 @@ function bloquePump(l) {
       <div class="meta">vol. 24 h <span class="num">${compacto(c.volumen_24h)}</span></div></div>
       <div class="der-num num ${g == null ? 't3' : cls(g)}">${g == null ? '—' : conSigno(g)}<div class="meta">${esc(dinero(m))} hace 24 h</div></div></div>`;
   }).join('');
-}
-
-// Los títulos de las alertas traen emojis del aviso de escritorio: en el panel sobran.
-const sinEmoji = (s) => String(s ?? '').replace(/^[\p{Extended_Pictographic}️‍\s]+/u, '');
-// Las direcciones sueltas del texto de una alerta («pump.fun/coin/…») pasan a ser enlaces.
-function enlazar(texto) {
-  const s = String(texto ?? '');
-  const re = /\b((?:pump\.fun|x\.com|fomo\.family|dexscreener\.com|www\.geckoterminal\.com)\/[^\s<>"'·]+)/g;
-  let html = '', i = 0;
-  for (const m of s.matchAll(re)) {
-    html += esc(s.slice(i, m.index)) + `<a class="lnk-in" href="https://${esc(m[1])}" target="_blank" rel="noopener noreferrer">${esc(acortar(m[1]))}</a>`;
-    i = m.index + m[0].length;
-  }
-  return html + esc(s.slice(i));
-}
-
-function bloqueAlertas(e) {
-  const l = lista(e.alertas).slice(0, 12);
-  if (!l.length) return vacio('Ninguna todavía.');
-  const color = { riesgo: 'tm-guerra', aviso: 'tm-rumor', info: '' };
-  return l.map((a) => {
-    const k = a.activo && porClave.has(a.activo) ? a.activo : null;
-    return `<div class="fila"><div class="crece"><div class="meta"><i class="punto ${color[a.nivel] || ''}" aria-hidden="true"></i> <span class="num">${esc(a.fecha)}</span></div>
-      <b>${esc(sinEmoji(a.titulo))}</b><p>${enlazar(a.texto)}</p>
-      ${k ? `<div class="al-acc"><button type="button" class="lnk-btn" data-k="${esc(k)}">Ver ficha →</button></div>` : ''}</div></div>`;
-  }).join('') + verMas('alertas', l.length, 'alertas');
 }
 
 function bloqueCG(e) {
@@ -487,15 +289,9 @@ function pintar() {
   const foco = recordarFoco();
   const l = lista(estado.candidatos);
   porClave = new Map(l.map((c) => [clave(c), c]));
-  datosX = leerX(estado);
-  // Las monedas de X con contrato que aún no están en la lista también abren ficha.
-  for (const s of datosX.monedas) {
-    if (s.contrato && !porClave.has(s.contrato)) porClave.set(String(s.contrato), fichaMinima(String(s.contrato), s.ticker, s));
-  }
   if (ficha && ficha.c.minima && !porClave.has(ficha.k)) porClave.set(ficha.k, ficha.c);
   const vista = filtrar(l);
   $('#sub').textContent = `Con ${dinero(prefs.monto)} en ${PLAT[prefs.plataforma]}, ya con comisiones`;
-  pintarX();
   tabs(l);
   $('#cinta').innerHTML = cinta(estado);
   const conDatos = vista.filter((c) => c.cambio_h1 != null || c.cambio_24h != null);
@@ -509,7 +305,6 @@ function pintar() {
   $('#cuantas').textContent = `${vista.length} de ${l.length} · por puntuación`;
   $('#ttwo-panel').innerHTML = bloqueTTWO(estado);
   $('#pump-lista').innerHTML = bloquePump(l);
-  $('#alertas').innerHTML = bloqueAlertas(estado);
   $('#cg').innerHTML = bloqueCG(estado);
   $('#fuentes').innerHTML = bloqueFuentes(estado);
   devolverFoco(foco);
@@ -522,11 +317,10 @@ function pintar() {
 }
 
 function pintarSinDatos() {
-  const msg = vacio('Esperando datos del monitor.');
-  for (const id of ['noticias-lista', 'x-lista', 'movers', 'pump-lista', 'ttwo-panel', 'alertas']) $('#' + id).innerHTML = msg;
-  $('#tabla').innerHTML = `<tbody><tr><td class="vacio" colspan="10">Esperando datos del monitor.</td></tr></tbody>`;
+  const msg = vacio('Sin datos ahora mismo. Se reintenta solo.');
+  for (const id of ['movers', 'pump-lista', 'ttwo-panel']) $('#' + id).innerHTML = msg;
+  $('#tabla').innerHTML = `<tbody><tr><td class="vacio" colspan="10">Sin datos ahora mismo. Se reintenta solo.</td></tr></tbody>`;
   $('#cinta').innerHTML = '<span class="t3">Sin datos de mercado.</span>';
-  $('#x-hora').innerHTML = '<span class="t3">sin conexión</span>';
 }
 
 /* ---------- Ficha ---------- */
@@ -606,14 +400,10 @@ function pintarFicha() {
     ['Pueden crear más monedas', mint], ['Pueden congelar tu saldo', freeze],
     ['Edad', c.edad_horas != null ? edad(c.edad_horas) : '—'], ['Mercado', esc(c.dex || c.origen || '—')],
   ];
-  const enlaceX = c.x && https(c.x.enlace);
-  const x = c.x
-    ? `<p><span class="tono ${tono(c.x)}">${TONO[tono(c.x)]}</span> · ${esc(c.x.resumen)}</p>${enlaceX ? `<p class="nota"><a class="lnk-in" href="${esc(enlaceX)}" target="_blank" rel="noopener noreferrer">Ver la conversación en X</a></p>` : ''}`
-    : '<p class="t3">La última revisión de X no la mencionó.</p>';
   const veredicto = c.minima
-    ? `<p class="t2">Todavía no hay datos de mercado de esta moneda: el monitor solo la vio en X. Revisa el contrato antes de nada.</p>`
+    ? `<p class="t2">Todavía no hay datos de mercado de esta moneda. Revisa el contrato antes de nada.</p>`
     : `<div class="veredicto">${senal(c)}<span class="num">${Number(c.puntuacion) || 0}/100</span></div>
-      <p class="nota cerca">${SENAL_FRASE[c.senal] || ''} Mide impulso, presión compradora, actividad real, holders, liquidez, contrato y lo que se dice en X. No es una garantía.</p>`;
+      <p class="nota cerca">${SENAL_FRASE[c.senal] || ''} Mide impulso, presión compradora, actividad real, holders, liquidez y permisos del contrato. No es una garantía.</p>`;
   const sub = [esc(c.nombre), c.edad_horas != null ? edad(c.edad_horas) + ' de vida' : '', c.precio != null ? `<span class="num">$${precio(c.precio)}</span>` : '']
     .filter(Boolean).join(' · ');
 
@@ -634,7 +424,6 @@ function pintarFicha() {
     <div class="f-sec"><h4>Datos</h4><div class="grid2">${datos.map(([k, v]) => `<div><span>${esc(k)}</span><b>${v}</b></div>`).join('')}</div>
       ${c.contrato ? `<div class="contrato"><code title="${esc(c.contrato)}">${esc(c.contrato)}</code><button type="button" class="btn" data-copiar="${esc(c.contrato)}">Copiar contrato</button></div>
         <p class="nota">El contrato es la dirección única de la moneda. Pégalo en el buscador de Pump.fun o FOMO para encontrar la exacta: hay muchas copias con el mismo nombre.</p>` : ''}</div>
-    <div class="f-sec"><h4>En X</h4>${x}</div>
     <div class="f-sec"><div class="botones">
       ${sol ? `<a class="btn pri" target="_blank" rel="noopener noreferrer" href="https://pump.fun/coin/${ca}">Abrir en Pump.fun</a><a class="btn" target="_blank" rel="noopener noreferrer" href="https://fomo.family/tokens/solana/${ca}">Abrir en FOMO</a>` : ''}
       <a class="btn" target="_blank" rel="noopener noreferrer" href="https://x.com/search?q=${encodeURIComponent('$' + (c.simbolo || ''))}&amp;f=live">Buscar en X</a></div></div>`;
@@ -718,13 +507,12 @@ async function cargar() {
   }
   const caido = !datos || copia;
   $('#conexion').textContent = !caido ? '' : estado
-    ? 'Sin conexión con el monitor: lo que ves es lo último guardado. Ábrelo con iniciar-monitor.bat.'
-    : 'Sin conexión con el monitor. Ábrelo con iniciar-monitor.bat.';
+    ? 'Sin conexión: lo que ves es lo último guardado. Se reintenta solo.'
+    : 'Sin conexión. Se reintenta solo.';
   $('#conexion').classList.toggle('on', caido);
   reloj();
 }
 
-let tic = 0;
 let fallos = 0;
 function reloj() {
   const est = $('#estado');
@@ -734,16 +522,11 @@ function reloj() {
     $('#hace').innerHTML = `<span class="e-txt">${fallos ? 'sin conexión' : 'conectando'}</span>`;
   } else {
     const s = Math.max(0, Math.round(Date.now() / 1000 - estado.generado));
-    const sinConexion = enCopia || Date.now() - ultimoOk > 30000;
+    const sinConexion = enCopia || Date.now() - ultimoOk > CADA * 2.5;
     est.classList.toggle('caido', sinConexion);
     $('#hace').innerHTML = sinConexion
       ? '<span class="e-txt">sin conexión</span>'
       : `<span class="e-txt">en vivo</span><span class="e-seg num"> · ${s < 60 ? s + ' s' : Math.round(s / 60) + ' min'}</span>`;
-  }
-  // Las horas relativas («hace 12 min») se recalculan cada 15 s.
-  if (tic++ % 15 === 0) {
-    for (const el of $$('[data-t]')) el.textContent = haceMs(Number(el.dataset.t));
-    for (const el of $$('[data-viejo]')) el.classList.toggle('viejo', Date.now() - Number(el.dataset.viejo) > 90 * 60000);
   }
 }
 
@@ -798,15 +581,6 @@ document.addEventListener('click', async (ev) => {
     // El foco pasa a la primera fila que estaba escondida (o a algo enfocable dentro de ella).
     const destino = siguiente && (siguiente.matches('a, button, [tabindex]') ? siguiente : siguiente.querySelector('a, button, [tabindex]'));
     if (destino) destino.focus({ preventScroll: true });
-    return;
-  }
-  const tema = t.closest('[data-tema]');
-  if (tema) {
-    prefs.tema = tema.dataset.tema;
-    guardar();
-    const foco = recordarFoco();
-    pintarX();
-    devolverFoco(foco);
     return;
   }
   const copiar = t.closest('[data-copiar]');
@@ -869,5 +643,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
 }
 
 cargar();
-setInterval(cargar, 10000);
+// Con la pestaña escondida no se pide nada; al volver se actualiza en el acto.
+setInterval(() => { if (!document.hidden) cargar(); }, CADA);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - ultimoOk > CADA) cargar(); });
 setInterval(reloj, 1000);
