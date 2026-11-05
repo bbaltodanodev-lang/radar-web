@@ -3,7 +3,8 @@
 //   original), en el orden de Vercel: primero los archivos (dist/ y las funciones de api/) y después los rewrites.
 // - Respeta .vercelignore: una función ignorada (api/estado.js y api/moneda.js) no se sirve, como en Vercel.
 // - Funciones: api/radar.js, api/logo.js y api/push/… si existen. Cada una se carga una vez, como una instancia.
-// - RADAR_FUENTE=fixtures por defecto: las funciones no salen a la red. Con RADAR_FUENTE=red, sí.
+// - RADAR_FUENTE=fixtures por defecto: las funciones no salen a la red. Tampoco /api/logo: con fixtures responde las
+//   iniciales en SVG sin pedir el logo original (api/logo.js). Con RADAR_FUENTE=red, sí salen.
 // Uso: npm run dev → http://localhost:3000. Otro puerto: PORT=3105 (o node scripts/servidor-local.mjs 3105).
 // Escucha solo en 127.0.0.1; para abrirlo desde el teléfono en el wifi de casa, HOST=0.0.0.0.
 import { createHash } from 'node:crypto';

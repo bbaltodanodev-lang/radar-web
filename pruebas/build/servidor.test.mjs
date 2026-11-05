@@ -105,6 +105,35 @@ describe('repo real', () => {
     assert.equal((await pedir('/api/logo')).status, 403);
   });
 
+  test('con fixtures, los logos firmados de /api/estado salen en SVG sin que el servidor pida nada fuera (F3)', async (t) => {
+    if ((process.env.RADAR_FUENTE ?? 'fixtures') !== 'fixtures') return t.skip('solo con RADAR_FUENTE=fixtures');
+    let radar = true;
+    try { await access(path.join(RAIZ, 'api', 'radar.js')); } catch { radar = false; }
+    if (!radar) return t.skip('todavía no hay api/radar.js');
+    // El servidor corre en este proceso: cualquier fetch suyo a otro host pasa por aquí y se corta.
+    const fetchReal = globalThis.fetch;
+    const fuera = [];
+    globalThis.fetch = (entrada, init) => {
+      const u = new URL(typeof entrada === 'string' ? entrada : entrada.url);
+      if (u.hostname !== '127.0.0.1') { fuera.push(u.host); return Promise.reject(new TypeError('sin red en las pruebas')); }
+      return fetchReal(entrada, init);
+    };
+    try {
+      const estado = await (await pedir('/api/estado')).json();
+      const iconos = estado.candidatos.map((c) => c.icono).filter(Boolean).slice(0, 12);
+      assert.ok(iconos.length > 0);
+      for (const icono of iconos) {
+        const r = await pedir(icono);
+        assert.equal(r.status, 200, icono);
+        assert.equal(r.headers.get('content-type'), 'image/svg+xml; charset=utf-8', icono);
+        assert.match(await r.text(), /^<svg /);
+      }
+    } finally {
+      globalThis.fetch = fetchReal;
+    }
+    assert.deepEqual(fuera, []);
+  });
+
   test('/api/estado no lo sirve api/estado.js (está en .vercelignore): va por el rewrite a api/radar.js', async () => {
     const r = await pedir('/api/estado');
     let radar = true;
