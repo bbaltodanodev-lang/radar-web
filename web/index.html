@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Radar · Memecoins de Solana en vivo con señal y calculadora</title>
-<meta name="description" content="Radar sigue en vivo las memecoins de Solana y Pump.fun: señal de 0 a 100, riesgos y cuánto habrías ganado o perdido con comisiones. Gratis y solo lectura.">
+<title>Radar · Memecoins y cripto en vivo, de 1 min a 7 días</title>
+<meta name="description" content="Memecoins de Solana y cripto en vivo: lapsos de 1 min a 7 días, la X de cada moneda y SÍ/ESPERA/NO con tu monto. Gratis y solo lectura.">
 <link rel="canonical" href="https://radar-memecoins.vercel.app/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#000000">
@@ -13,18 +13,18 @@
 <meta property="og:site_name" content="Radar">
 <meta property="og:locale" content="es_LA">
 <meta property="og:url" content="https://radar-memecoins.vercel.app/">
-<meta property="og:title" content="Radar · Memecoins de Solana en vivo">
-<meta property="og:description" content="Señal de 0 a 100, riesgos y cuánto ganabas o perdías con cada memecoin de Solana, con comisiones de Pump.fun y FOMO incluidas.">
+<meta property="og:title" content="Radar · Memecoins y cripto en vivo">
+<meta property="og:description" content="Memecoins de Solana y cripto en vivo, de 1 min a 7 días: la X de cada moneda y si te conviene entrar con tu monto, con comisiones incluidas.">
 <meta property="og:image" content="https://radar-memecoins.vercel.app/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Radar: memecoins de Solana en vivo, con señal de 0 a 100 y calculadora con comisiones.">
+<meta property="og:image:alt" content="Radar: memecoins de Solana y cripto en vivo, con lapsos de 1 min a 7 días.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Radar · Memecoins de Solana en vivo">
-<meta name="twitter:description" content="Señal de 0 a 100, riesgos y cuánto ganabas o perdías con cada memecoin de Solana, con comisiones incluidas.">
+<meta name="twitter:title" content="Radar · Memecoins y cripto en vivo">
+<meta name="twitter:description" content="Memecoins de Solana y cripto en vivo, de 1 min a 7 días, con la X de cada moneda y comisiones incluidas.">
 <meta name="twitter:image" content="https://radar-memecoins.vercel.app/og.jpg">
-<meta name="twitter:image:alt" content="Radar: memecoins de Solana en vivo, con señal de 0 a 100 y calculadora con comisiones.">
+<meta name="twitter:image:alt" content="Radar: memecoins de Solana y cripto en vivo, con lapsos de 1 min a 7 días.">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/iconos/icono-192.png" type="image/png" sizes="192x192">
@@ -36,7 +36,7 @@
 <link rel="preload" href="/fuentes/inter-v20.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fuentes/jetbrains-mono-v24.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/estilos.css">
-<script src="/app.js" defer></script>
+<script type="module" src="/app.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -44,113 +44,203 @@
   "name": "Radar",
   "alternateName": "Radar de memecoins",
   "url": "https://radar-memecoins.vercel.app/",
-  "description": "Memecoins de Solana y Pump.fun en vivo con una señal de 0 a 100, sus riesgos y una calculadora de ganancias y pérdidas con comisiones incluidas.",
+  "description": "Memecoins de Solana y cripto en vivo, con lapsos de 1 min a 7 días, la X de cada moneda y un veredicto con tu monto y las comisiones incluidas. Gratis y solo lectura.",
   "inLanguage": "es",
   "applicationCategory": "FinanceApplication",
-  "operatingSystem": "Web, Android, iOS, Windows, macOS",
+  "operatingSystem": "Web",
   "browserRequirements": "Requiere JavaScript y un navegador moderno.",
   "isAccessibleForFree": true,
   "image": "https://radar-memecoins.vercel.app/og.jpg",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "featureList": [
-    "Memecoins de Solana en tendencia, actualizadas cada 30 segundos",
-    "Señal de 0 a 100 con motivos y riesgos de cada moneda",
-    "Calculadora con las comisiones de Pump.fun y FOMO",
-    "Lo más operado en Pump.fun",
-    "Precios de Bitcoin, Ethereum y Take-Two (TTWO)"
+    "Memecoins de Solana en vivo, con el precio cada pocos segundos",
+    "Lapsos de 1 min, 5 min, 15 min, 30 min, 1 h, 4 h, 6 h, 12 h, 24 h y 7 días",
+    "La X de cada moneda, como en Pump.fun",
+    "Veredicto con tu monto y las comisiones de Pump.fun y FOMO",
+    "Bitcoin, Ethereum, Solana y otras grandes, sin veredicto",
+    "Take-Two (TTWO) y la cuenta atrás de GTA VI"
   ]
 }
 </script>
 </head>
-<body>
+<body data-vista="monedas">
 <a class="saltar" href="#contenido">Ir al contenido</a>
-<header class="top">
+<svg class="simbolos" width="0" height="0" aria-hidden="true" focusable="false">
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M17.8 3h3.1l-6.8 7.7 8 10.3h-6.3l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></symbol>
+  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></symbol>
+  <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="i-monedas" viewBox="0 0 24 24"><circle cx="9" cy="9" r="5.5"/><path d="M15.2 9.6a5.5 5.5 0 1 1-5.6 5.6"/></symbol>
+  <symbol id="i-rayo" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></symbol>
+  <symbol id="i-mercado" viewBox="0 0 24 24"><path d="M4 19V9m5.3 10V5m5.4 14v-7M20 19V8"/></symbol>
+  <symbol id="i-cripto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.5 8h3.8a2 2 0 0 1 0 4H9.5zm0 4h4.3a2 2 0 0 1 0 4H9.5zM9.5 8v8M11 6.3V8m0 8v1.7"/></symbol>
+  <symbol id="i-campana" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+  <symbol id="i-compartir" viewBox="0 0 24 24"><path d="M12 15V4m0 0-4 4m4-4 4 4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2m0 12.6v2.2M3.5 12h2.2m12.6 0h2.2M6 6l1.6 1.6m8.8 8.8L18 18M6 18l1.6-1.6m8.8-8.8L18 6"/></symbol>
+  <symbol id="i-abajo" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+</svg>
+
+<header class="top" id="cabecera">
   <div class="top-in">
-    <a class="marca" href="/" aria-label="Radar, inicio"><img src="/iconos/marca-52.webp" alt="" width="26" height="26"><span>RADAR</span></a>
-    <nav class="nav" aria-label="Secciones">
-      <a href="#monedas">Monedas</a><a href="#todas">Todas</a><a href="#pump">Pump.fun</a><a href="#ttwo">TTWO</a><a href="#como">Cómo funciona</a>
+    <a class="marca" href="/" data-ir="monedas" aria-label="Radar, inicio"><img src="/iconos/marca-52.webp" alt="" width="26" height="26"><span class="marca-txt">RADAR</span></a>
+    <nav class="nav" id="nav" aria-label="Secciones">
+      <a href="#monedas" data-sec="monedas">Monedas</a><a href="#pump" data-sec="pump">Pump.fun</a><a href="#cripto" data-sec="cripto">Cripto</a><a href="#mercado" data-sec="mercado">Mercado</a><a href="#alertas" data-sec="alertas" class="solo-alertas">Alertas</a>
     </nav>
-    <span class="estado cargando" id="estado"><i aria-hidden="true"></i><span id="hace"><span class="e-txt">conectando</span></span></span>
+    <span class="estado-caja">
+      <button type="button" class="estado" id="estado" aria-expanded="false" aria-controls="pop-fuentes" data-f="gris"><i aria-hidden="true"></i><span id="hace">Conectando…</span></button>
+      <div class="pop" id="pop-fuentes" hidden></div>
+    </span>
+    <div class="buscar" id="buscar-caja">
+      <label class="b-campo"><svg class="ico" aria-hidden="true"><use href="#i-lupa"/></svg><input id="buscar" type="search" placeholder="Buscar moneda o contrato" autocomplete="off" spellcheck="false" aria-label="Buscar moneda o contrato" aria-controls="b-res" aria-expanded="false" aria-autocomplete="list"><kbd aria-hidden="true">/</kbd></label>
+      <div class="b-res" id="b-res" role="listbox" aria-label="Resultados" hidden></div>
+    </div>
+    <button type="button" class="solo-movil btn-ico" id="abrir-buscar" aria-label="Buscar moneda o contrato" aria-expanded="false"><svg aria-hidden="true"><use href="#i-lupa"/></svg></button>
+    <button type="button" class="solo-movil btn-ajustes" id="abrir-ajustes" aria-haspopup="dialog" aria-controls="ajustes"><span class="num" id="ajustes-monto">$100</span><span class="aj-app"><span class="t3" aria-hidden="true">·</span><span id="ajustes-app">Pump.fun</span></span><svg class="flecha" aria-hidden="true"><use href="#i-abajo"/></svg></button>
     <div class="der">
-      <label class="campo" title="Monto con el que se calculan todas las ganancias y pérdidas"><span>USD</span><input id="monto" type="number" min="1" step="1" inputmode="decimal" value="100" aria-label="Monto en dólares"></label>
-      <div class="seg" id="plataforma" role="group" aria-label="Plataforma para las comisiones">
-        <button type="button" data-v="pumpfun" aria-pressed="true">Pump.fun</button><button type="button" data-v="fomo" aria-pressed="false">FOMO</button>
+      <label class="campo" title="Monto con el que se calculan todas las ganancias, pérdidas y veredictos"><span>USD</span><input id="monto" type="number" min="1" max="100000" step="1" inputmode="decimal" value="100" aria-label="Monto en dólares"></label>
+      <div class="seg" id="plataforma" role="group" aria-label="App con la que compras">
+        <button type="button" data-app="pumpfun" aria-pressed="true">Pump.fun</button><button type="button" data-app="fomo" aria-pressed="false">FOMO</button>
       </div>
-      <div class="seg" id="apal" role="group" aria-label="Apalancamiento (solo TTWO tiene futuros)">
-        <button type="button" data-v="1" aria-pressed="true">1x</button><button type="button" data-v="2" aria-pressed="false">2x</button><button type="button" data-v="3" aria-pressed="false">3x</button>
-      </div>
+      <button type="button" class="btn-ico pc" id="abrir-ajustes-pc" aria-haspopup="dialog" aria-controls="ajustes" aria-label="Ajustes" title="Ajustes"><svg aria-hidden="true"><use href="#i-ajustes"/></svg></button>
     </div>
   </div>
 </header>
+<div class="fila-lapsos" id="fila-lapsos"><span class="sr" id="etq-lapso-movil">Lapso</span></div>
 <div class="cinta"><div class="cinta-in num" id="cinta" aria-label="Mercado"><span class="esq esq-txt"></span><span class="esq esq-txt"></span><span class="esq esq-txt"></span></div></div>
-<div class="conexion" id="conexion" role="status"></div>
 
 <main id="contenido" tabindex="-1">
-  <section class="intro" aria-labelledby="titulo">
-    <h1 id="titulo">Memecoins de Solana en vivo</h1>
-    <p>Radar ordena las monedas que más se mueven en Pump.fun y Solana con una señal de 0 a 100, sus riesgos y cuánto habrías ganado o perdido, con comisiones incluidas. Solo lectura: no compra ni vende.</p>
-  </section>
-
-  <section id="monedas" aria-labelledby="m-titulo">
-    <div class="cab"><h2 id="m-titulo">Lo que más se mueve</h2><span class="t3" id="sub">Con $100.00 en Pump.fun, ya con comisiones</span></div>
-    <div class="tabs" id="tabs" role="group" aria-label="Filtrar monedas"><button type="button" aria-pressed="true" data-filtro="todas">Todas<b></b></button><button type="button" aria-pressed="false" data-filtro="favor">Señal a favor<b></b></button><button type="button" aria-pressed="false" data-filtro="explota">Explotando<b></b></button><button type="button" aria-pressed="false" data-filtro="explotaron">Ya explotaron hoy<b></b></button><button type="button" aria-pressed="false" data-filtro="rebotan">Vuelven a subir<b></b></button><button type="button" aria-pressed="false" data-filtro="nuevas">Recién nacidas<b></b></button><button type="button" aria-pressed="false" data-filtro="ia">IA<b></b></button><button type="button" aria-pressed="false" data-filtro="gta">GTA<b></b></button><button type="button" aria-pressed="false" data-filtro="pump">Top Pump.fun<b></b></button></div>
-    <div class="movers" id="movers"><div class="esq esq-mv"></div><div class="esq esq-mv"></div><div class="esq esq-mv"></div><div class="esq esq-mv"></div><div class="esq esq-mv"></div><div class="esq esq-mv"></div><div class="esq esq-mv"></div><div class="esq esq-mv"></div><div class="esq esq-mv"></div><div class="esq esq-mv"></div><div class="esq esq-mv"></div><div class="esq esq-mv"></div></div>
-  </section>
-
-  <section id="todas" aria-labelledby="t-titulo">
-    <div class="cab"><h2 id="t-titulo">Todas las monedas</h2><span class="t3" id="cuantas"></span></div>
-    <div class="tabla" id="tabla-caja">
-      <table id="tabla" aria-labelledby="t-titulo"><tbody><tr><td><div class="esq"></div></td></tr><tr><td><div class="esq"></div></td></tr><tr><td><div class="esq"></div></td></tr></tbody></table>
+  <h1 class="sr">Radar · Memecoins de Solana y cripto en vivo</h1>
+  <section id="monedas" data-en="monedas" aria-labelledby="m-titulo">
+    <div class="cab"><h2 id="m-titulo">Lo que más se mueve</h2><span class="t3 sub" id="sub">Con $100 en Pump.fun, ya con comisiones</span>
+      <div class="cab-der" id="cab-lapsos"><span class="t3 etq-lapso" id="etq-lapso">Cambio en</span>
+        <div class="seg lapsos" id="lapsos" role="radiogroup" aria-label="Lapso"></div>
+      </div>
     </div>
-    <button class="btn mas" id="ver-todas" type="button" hidden>Ver todas</button>
+    <div class="tabs" id="tabs" role="group" aria-label="Filtrar monedas"></div>
+    <div class="seg-acc" id="seg-acc" hidden></div>
+    <div class="movers" id="movers" aria-live="off"><div class="esq esq-mv"></div><div class="esq esq-mv"></div><div class="esq esq-mv"></div></div>
+  </section>
+
+  <section id="cripto" data-en="cripto" aria-labelledby="c-titulo">
+    <div class="cab"><h2 id="c-titulo">Cripto</h2><span class="t3 sub">Sin veredicto: el modelo es para memecoins de Solana</span></div>
+    <div class="tabla" id="cripto-caja">
+      <table id="cripto-tabla" aria-labelledby="c-titulo"><thead id="cripto-cab"></thead><tbody id="cripto-filas"><tr class="esq-fila"><td><div class="esq"></div></td></tr><tr class="esq-fila"><td><div class="esq"></div></td></tr><tr class="esq-fila"><td><div class="esq"></div></td></tr></tbody></table>
+    </div>
+    <div class="lista-movil" id="cripto-movil"></div>
+  </section>
+
+  <section id="todas" data-en="monedas" aria-labelledby="t-titulo">
+    <div class="cab"><h2 id="t-titulo">Todas las monedas</h2><span class="t3 sub" id="cuantas"></span></div>
+    <div class="seg ancho orden-movil" id="orden-movil" role="group" aria-label="Ordenar la lista">
+      <button type="button" data-om="veredicto" aria-pressed="true">Veredicto</button><button type="button" data-om="mov" aria-pressed="false">Movimiento</button><button type="button" data-om="nuevas" aria-pressed="false">Nuevas</button>
+    </div>
+    <div class="tabla" id="tabla-caja">
+      <table id="tabla" aria-labelledby="t-titulo"><thead id="tabla-cab"></thead><tbody id="tabla-filas"><tr class="esq-fila"><td><div class="esq"></div></td></tr><tr class="esq-fila"><td><div class="esq"></div></td></tr><tr class="esq-fila"><td><div class="esq"></div></td></tr></tbody></table>
+    </div>
+    <div class="lista-movil" id="lista-movil"></div>
+    <button class="mas-lista suelto" id="ver-todas" type="button" hidden>Ver todas</button>
   </section>
 
   <div class="dos">
-    <section id="pump" aria-labelledby="p-titulo">
-      <div class="cab"><h2 id="p-titulo">Pump.fun ahora</h2><span class="t3" id="pump-sub">Lo más operado por volumen de 24 h</span></div>
+    <section id="pump" data-en="pump" aria-labelledby="p-titulo">
+      <div class="cab"><h2 id="p-titulo">Pump.fun ahora</h2><span class="t3 sub" id="pump-sub">Lo más operado por volumen de 24 h</span></div>
       <div class="panel" id="pump-lista"><div class="esq"></div><div class="esq"></div><div class="esq"></div></div>
       <div class="botones mt">
-        <a class="btn pri" target="_blank" rel="noopener noreferrer" href="https://pump.fun/board">Abrir Pump.fun</a>
-        <a class="btn" target="_blank" rel="noopener noreferrer" href="https://fomo.family/leaderboard">Top traders de FOMO</a>
+        <a class="btn pri" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" href="https://pump.fun/board">Abrir Pump.fun<svg class="ext-b" aria-hidden="true"><use href="#i-ext"/></svg><span class="sr"> (se abre en otra pestaña)</span></a>
+        <a class="btn" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" href="https://fomo.family/leaderboard">Top traders de FOMO<svg class="ext-b" aria-hidden="true"><use href="#i-ext"/></svg><span class="sr"> (se abre en otra pestaña)</span></a>
       </div>
     </section>
-    <section id="ttwo" aria-labelledby="tt-titulo">
-      <div class="cab"><h2 id="tt-titulo">TTWO · GTA VI</h2><span class="t3">Take-Two en el Nasdaq y su futuro en Binance</span>
-        <div class="seg solo-movil" id="apal-ttwo" role="group" aria-label="Apalancamiento">
-          <button type="button" data-v="1" aria-pressed="true">1x</button><button type="button" data-v="2" aria-pressed="false">2x</button><button type="button" data-v="3" aria-pressed="false">3x</button>
-        </div>
+    <section id="mercado" data-en="mercado" aria-labelledby="mc-titulo">
+      <div class="cab"><h2 id="mc-titulo">Mercado</h2><span class="t3 sub" id="mercado-sub">Take-Two y GTA VI</span></div>
+      <div class="panel" id="ttwo-panel">
+        <div class="p-cab"><h3>TTWO · GTA VI</h3><span class="t3">Take-Two en el Nasdaq y su futuro en Binance</span></div>
+        <div id="ttwo"><div class="esq esq-alta"></div><div class="esq"></div></div>
       </div>
-      <div class="panel" id="ttwo-panel"><div class="esq esq-alta"></div><div class="esq"></div><div class="esq"></div></div>
     </section>
   </div>
 
-  <section aria-labelledby="cg-titulo">
-    <div class="cab"><h2 id="cg-titulo">Lo más buscado</h2><span class="t3">CoinGecko, últimas 24 h</span></div>
-    <div class="etiquetas" id="cg"></div>
-  </section>
-
-  <section id="como" aria-labelledby="c-titulo">
-    <div class="cab"><h2 id="c-titulo">Cómo funciona</h2></div>
-    <div class="como">
-      <div><h3>Señal de 0 a 100</h3><p>Suma impulso, presión compradora, actividad real (no bots), holders, liquidez y permisos del contrato. «A favor» solo con 70 o más y sin riesgos graves.</p></div>
-      <div><h3>Calculadora</h3><p>Cuánto tendrías si hubieras entrado hace 5 min, 1 h, 6 h o 24 h, con la comisión de Pump.fun (1,7 %) o FOMO y el impacto de comprar y vender en el pool.</p></div>
-      <div><h3>Datos públicos</h3><p>DexScreener, GeckoTerminal, Jupiter, Binance, Yahoo Finance y CoinGecko. Se actualizan cada 30 segundos.</p></div>
-      <div><h3>Sin promesas</h3><p>No es asesoría financiera. «Ganabas» y «perdías» son hechos pasados; las probabilidades son estimaciones. Una memecoin puede caer a cero en minutos.</p></div>
+  <div class="dos" id="dos-bajo">
+    <section id="alertas" class="solo-alertas" data-en="alertas" aria-labelledby="a-titulo">
+      <div class="cab"><h2 id="a-titulo">Alertas</h2><span class="t3 sub" id="alertas-sub"></span></div>
+      <div class="panel" id="alertas-lista"></div>
+    </section>
+    <div class="col-der" data-en="mercado">
+      <section id="gta" aria-labelledby="g-titulo">
+        <div class="cab"><h2 id="g-titulo">Monedas de GTA</h2><span class="t3 sub">Radar GTA · por volumen</span></div>
+        <div class="panel" id="gta-lista"><div class="esq"></div><div class="esq"></div></div>
+      </section>
+      <section id="buscado" aria-labelledby="cg-titulo">
+        <div class="cab"><h2 id="cg-titulo">Lo más buscado</h2><span class="t3 sub">CoinGecko, últimas 24 h</span></div>
+        <div class="etiquetas" id="cg"></div>
+      </section>
     </div>
-  </section>
+  </div>
 </main>
 
-<footer>
+<footer class="pie">
   <div class="fuentes" id="fuentes"></div>
-  <p>Radar es de solo lectura: no compra, no vende y no pide cuentas ni claves.</p>
+  <p>Radar no compra ni vende. Gratis y solo lectura. Análisis automático, no es asesoría financiera.</p>
+  <p>El veredicto y las probabilidades se calculan con los datos de este momento y no son una promesa: una memecoin puede caer a cero en minutos.</p>
+  <p>«Ganabas» y «perdías» son hechos pasados, ya con la comisión del pool, la de la app elegida, el gas y el impacto de comprar y vender.</p>
+  <details class="como" id="como">
+    <summary>Cómo funciona</summary>
+    <div class="como-in">
+      <div><h3>¿Le meto?</h3><p>Sí, Espera o No para cada memecoin, con tu monto y tu app: el riesgo de estafa, cuánto tiene que subir para no perder, la presión compradora, la volatilidad y si se puede vender. Lo que le falta se dice en palabras.</p></div>
+      <div><h3>De 1 min a 7 días</h3><p>Precio, volumen, compras y ventas, billeteras y compradores netos en 10 lapsos. Lo aproximado lleva «≈» y lo que no se sabe dice por qué.</p></div>
+      <div><h3>La X de cada moneda</h3><p>La cuenta que declara su creador (sin verificar) y, si no hay, la búsqueda por contrato. Radar no lee X: solo enlaza.</p></div>
+      <div><h3>Datos públicos</h3><p>Jupiter, DexScreener, GeckoTerminal, Binance, Yahoo Finance y CoinGecko. El precio lo pide tu propio navegador cada pocos segundos.</p></div>
+    </div>
+  </details>
 </footer>
 
+<nav class="barra" id="barra" aria-label="Secciones">
+  <a href="#monedas" data-ir="monedas"><svg aria-hidden="true"><use href="#i-monedas"/></svg><span>Monedas</span></a>
+  <a href="#pump" data-ir="pump"><svg aria-hidden="true"><use href="#i-rayo"/></svg><span>Pump.fun</span></a>
+  <a href="#cripto" data-ir="cripto"><svg aria-hidden="true"><use href="#i-cripto"/></svg><span>Cripto</span></a>
+  <a href="#mercado" data-ir="mercado"><svg aria-hidden="true"><use href="#i-mercado"/></svg><span>Mercado</span></a>
+  <a href="#alertas" data-ir="alertas" class="solo-alertas"><svg aria-hidden="true"><use href="#i-campana"/></svg><span>Alertas</span><b class="num" id="barra-alertas"></b></a>
+</nav>
+
+<div class="avisos" id="avisos" role="status" aria-live="polite" popover="manual"></div>
+<div class="sr" id="anuncio-conexion" role="status" aria-live="polite"></div>
+
 <dialog class="ficha" id="ficha" aria-labelledby="f-titulo" closedby="any">
-  <div class="f-cab">
-    <div class="f-id" id="f-id"><h3 id="f-titulo">Moneda</h3></div>
-    <button class="cerrar" type="button" data-cerrar aria-label="Cerrar ficha" autofocus><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="f-cab" id="f-cab"><h3 id="f-titulo" class="sr">Ficha</h3></div>
+  <div class="f-cuerpo" id="f-cuerpo"></div>
+  <div class="f-acc" id="f-acc"></div>
+</dialog>
+
+<dialog class="hoja" id="ajustes" aria-labelledby="aj-titulo" closedby="any">
+  <div class="hoja-cab"><h3 id="aj-titulo">Ajustes</h3><button class="cerrar" type="button" data-cerrar-hoja aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-cerrar"/></svg></button></div>
+  <p class="t3">Con este monto se calculan todas las ganancias, pérdidas y veredictos.</p>
+  <div class="montos" id="aj-montos" role="group" aria-label="Monto"></div>
+  <label class="campo ancho"><span>Otro monto en USD</span><input id="aj-monto" type="number" min="1" max="100000" step="1" inputmode="decimal" aria-label="Otro monto en dólares"></label>
+  <p class="t3 mt">App con la que compras</p>
+  <div class="seg ancho" id="aj-app" role="group" aria-label="App con la que compras">
+    <button type="button" data-app="pumpfun" aria-pressed="true">Pump.fun</button><button type="button" data-app="fomo" aria-pressed="false">FOMO</button>
   </div>
-  <div id="f-cuerpo"></div>
+  <div class="aj-bloque">
+    <label class="aj-fila" for="aj-lapso"><span>Lapso al abrir</span><select id="aj-lapso" class="sel-campo"></select></label>
+    <div class="aj-datos" id="aj-datos"></div>
+    <label class="aj-check"><input type="checkbox" id="aj-pausa"><span>Seguir en vivo sin tocar (gasta más)<small class="t3">Sin tocar nada, Radar se pone en pausa a los 12 min; con esto, a los 60.</small></span></label>
+  </div>
+  <div class="aj-bloque">
+    <p class="aj-tit">★ Siguiendo <span class="t3 num" id="aj-seg-n"></span></p>
+    <div class="botones">
+      <button type="button" class="btn" id="aj-exportar">Exportar ★</button>
+      <button type="button" class="btn" id="aj-importar" aria-expanded="false" aria-controls="aj-importar-caja">Importar ★</button>
+      <button type="button" class="btn" id="aj-compartir"><svg class="trazo" aria-hidden="true"><use href="#i-compartir"/></svg>Compartir mi lista ★</button>
+    </div>
+    <div class="aj-importar" id="aj-importar-caja" hidden>
+      <label class="campo ancho"><span>Código</span><input id="aj-codigo" type="text" autocomplete="off" spellcheck="false" placeholder="R1.… o el enlace" aria-label="Código o enlace de ★"></label>
+      <button type="button" class="btn" id="aj-importar-ok">Importar</button>
+    </div>
+  </div>
+  <div class="aj-bloque" id="aj-instalar" hidden></div>
+  <div class="aj-bloque aj-version"><span class="t3 num" id="aj-version"></span><button type="button" class="btn" id="aj-buscar-version">Buscar actualización</button></div>
+  <button type="button" class="btn pri ancho mt" data-cerrar-hoja>Listo</button>
 </dialog>
 </body>
 </html>
