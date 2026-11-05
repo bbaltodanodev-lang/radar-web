@@ -258,6 +258,10 @@ test('mezclar: orden por lapso y por fuente, sin mezclar la actividad, y motivos
   assert.deepEqual(Object.keys(todo).sort(), [...LAPSOS].sort());
   assert.deepEqual([todo.d7.motivo, todo.h24.motivo], ['ficha', null]);
   assert.deepEqual(mezclar(), {});
+  // un cambio imposible (≤ −100 %: precio ≤ 0) no cuenta: gana el siguiente, o «sin_fuente»
+  const roto = { h1: bloque('buf', 'token', { p: -100 }) };
+  assert.equal(mezclar(roto, { h1: bloque('jup', 'token', { p: 3 }) }).h1.p, 3);
+  assert.deepEqual([mezclar(roto).h1.p, mezclar(roto).h1.motivo], [null, 'sin_fuente']);
 });
 
 test('ninguna función lanza con entradas raras', () => {

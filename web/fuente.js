@@ -71,6 +71,11 @@ const LARGOS = new Set(['h4', 'h6', 'h12', 'h24', 'd7']);
 const SOLO_FICHA = ['h4', 'h12', 'd7'];
 const APPS = ['pumpfun', 'fomo'];
 const NOMBRE_APP = { pumpfun: 'Pump.fun', fomo: 'FOMO' };
+// Precio desviado (como sanearPrecio de la v3 del PC): un precio que se aparta más de 100× del de la lista de la nube
+// llega roto de la fuente (p. ej. 2,1e-15 frente a 7,5e-6). No entra en el buffer ni se enseña.
+export const DESVIO_MAX = 100;
+// Los cambios de la lista (candidato) que reemplazan a los del ent cuando su precio llega roto.
+const CAMBIOS_LISTA = [['c_m5', 'cambio_m5'], ['c_h1', 'cambio_h1'], ['c_h6', 'cambio_h6'], ['c_h24', 'cambio_24h']];
 
 // ------------------------------------------------------------------ utilidades
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -78,6 +83,7 @@ const esObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v : []);
 const r2 = (x) => (num(x) ? Math.round(x * 100) / 100 : null);
 const r1 = (x) => Math.round(x * 10) / 10;
+const fiableVs = (p, ref) => !num(ref) || ref <= 0 || !num(p) || p <= 0 || (p / ref <= DESVIO_MAX && ref / p <= DESVIO_MAX);
 // Un pool conocido: un contrato válido y distinto del de la moneda. La nube pone el contrato (o nada) cuando no conoce
 // el par, y GeckoTerminal respondería 404 (§2.7 y §2.8).
 const poolConocido = (c, p) => typeof p === 'string' && esMint(p) && p !== c;
@@ -211,6 +217,7 @@ export class Motor {
     this.pool = new Map();           // mint → {t, datos}
     this.cot = new Map();            // mint → {r, m, app, t, ruta, venta_ok, error, turno}
     this.pools = new Map();          // mint → pool (pairAddress), solo si se conoce (poolConocido)
+    this.precioLista = new Map();    // mint → precio de la lista de la nube (candidato): la referencia del precio desviado
     this.fotos5 = new Map();         // mint → [{t, stats}] (stats5m, 35 min en RAM)
     this.fotos1h = new Map();        // mint → [{t, stats}] (stats1h, 12 h; también en IndexedDB)
     this.fotosPendientes = [];       // fotos de stats1h que aún no se escribieron en IndexedDB
@@ -613,8 +620,9 @@ export class Motor {
       previo.tVisto = ahora;
     }
     if (poolConocido(mint, cand.pool)) this.pools.set(mint, cand.pool);
+    if (num(cand.precio) && cand.precio > 0) this.precioLista.set(mint, cand.precio);
     if (!ent || masViejo) return;
-    if (num(ent.precio) && ent.precio > 0 && num(ent.t_precio)) {
+    if (num(ent.precio) && ent.precio > 0 && num(ent.t_precio) && this.precioFiable(mint, ent.precio)) {
       this.vivo.jup[mint] = { precio: ent.precio, t_precio: ent.t_precio };
       this.historial.agregar(mint, ent.t_precio, ent.precio);
     }
@@ -626,6 +634,12 @@ export class Motor {
     const w = esObj(cand.w) ? cand.w : null;
     if (w && esObj(w.m5) && w.m5.f === 'jup') this.agregarFoto(mint, w.m5, false);
     if (w && esObj(w.h1) && w.h1.f === 'jup') this.agregarFoto(mint, w.h1, true);
+  }
+
+  /** ¿Es creíble este precio de la moneda? No, si se aparta más de 100× del de la lista de la nube (DESVIO_MAX). Sin
+   *  precio de la lista, sí. */
+  precioFiable(mint, p) {
+    return fiableVs(p, this.precioLista.get(mint) ?? null);
   }
 
   // Una foto de stats5m (cada /api/estado nuevo, como mucho una por minuto, 35 min) o de stats1h (una por hora, 12 h,
@@ -698,6 +712,17 @@ export class Motor {
     if (el) {
       ent.precio = el[0];
       ent.t_precio = el[1];
+    }
+    // Precio desviado: si el que queda (el de la nube, cuando no hay otro) se aparta más de 100× del de la lista, llegó
+    // roto. Queda el de la lista sin hora (la moneda pasa a «Sin datos» por la edad), y los cambios y la historia de la
+    // nube, que salieron de ese precio, se cambian por los de la lista (como sanearPrecio de la v3).
+    const ref = this.precioLista.get(mint);
+    if (num(ent.precio) && ent.precio > 0 && !fiableVs(ent.precio, ref)) {
+      const cand = n?.cand ?? this.seguidasMeta.get(mint) ?? null;
+      ent.precio = ref;
+      ent.t_precio = null;
+      for (const [k, kc] of CAMBIOS_LISTA) ent[k] = num(cand?.[kc]) ? cand[kc] : null;
+      for (const k of ['m5', 'h1', 'h6', 'h24']) if (num(ent.hist[k]) && !fiableVs(ent.hist[k], ref)) ent.hist[k] = null;
     }
     const p = num(ent.precio) && ent.precio > 0 ? ent.precio : null;
     const p5 = this.historial.precioHace(mint, 300, ahora);
@@ -1340,7 +1365,13 @@ export class Motor {
     return true;
   }
 
-  aplicarV3(datos, t1) {
+  aplicarV3(crudos, t1) {
+    // Un precio desviado no entra: ni en el buffer, ni como precio, ni su cambio de 24 h.
+    const datos = {};
+    for (const [mint, d] of Object.entries(esObj(crudos) ? crudos : {})) {
+      if (esObj(d) && num(d.usdPrice) && !this.precioFiable(mint, d.usdPrice)) continue;
+      datos[mint] = d;
+    }
     for (const mint of Object.keys(datos)) {
       const n = this.nube.get(mint);
       this.vivo.ents[mint] = { ops5: num(n?.ent?.ops5) ? n.ent.ops5 : null };
@@ -1397,6 +1428,7 @@ export class Motor {
     }
     for (const [mint, v] of Object.entries(esObj(d.m) ? d.m : {})) {
       if (!esMint(mint) || !Array.isArray(v) || !num(v[0]) || v[0] <= 0 || !num(v[1])) continue;
+      if (!this.precioFiable(mint, v[0])) continue;              // precio desviado: no entra
       const tp = reanclar(v[1], delta, t);
       const previo = this.vivo.precios[mint];
       if (!previo || tp > previo[1]) {
@@ -2189,7 +2221,7 @@ export class Motor {
       case 'precios':
         datos = this.preciosDemo(datos, d);
         for (const [c, v] of Object.entries(esObj(datos?.m) ? datos.m : {})) {
-          if (Array.isArray(v) && num(v[0]) && num(v[1])) {
+          if (Array.isArray(v) && num(v[0]) && num(v[1]) && this.precioFiable(c, v[0])) {
             this.vivo.precios[c] = [v[0], v[1], 'j', null];
             this.historial.agregar(c, v[1], v[0]);
           }

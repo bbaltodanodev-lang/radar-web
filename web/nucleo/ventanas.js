@@ -10,7 +10,7 @@
 //   `trades` de /api/pool ({t, n, cubre_s, truncado, m1}); deFotos y deBinance devuelven un bloque (o null).
 // - mezclar(...ws) junta varios `w` lapso por lapso con el orden de §3.3 (que depende del lapso y de la fuente `f`,
 //   no del orden de los argumentos) y la regla de §3.5: p del primero que lo tenga; la actividad, del primer bloque
-//   con actividad, sin mezclar fuentes dentro del bloque.
+//   con actividad, sin mezclar fuentes dentro del bloque. Un p imposible (≤ −100 %: precio ≤ 0) no cuenta.
 // - Redondeo (§3.4): p, pc, hold, liq y dvol a 0,01; volúmenes a 2 decimales; t a 0,1 s.
 //
 // Módulo ES puro (sin DOM, sin red y sin node:). Ninguna función lanza excepciones.
@@ -55,6 +55,8 @@ const pct = (x) => (finito(x) === null ? null : redondear(x, 2) + 0);
 const usd = pct;
 const hora = (t) => (finito(t) === null ? null : redondear(t, 1));
 const propio = (o, k) => (esDict(o) && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
+// Un cambio de precio posible: un número y > −100 % (−100 % sería un precio de 0).
+const pValido = (p) => finito(p) !== null && p > -100;
 
 /** Bloque de un lapso con todos los campos en null (aprox [], ini false). */
 export function bloqueVacio(f = null, a = null, t = null) {
@@ -504,8 +506,8 @@ function rango(f, orden, i) {
   return k === -1 ? orden.length + i : k;
 }
 
-/** Junta varios `w` lapso por lapso (§3.5): p del primer bloque que lo tenga según ORDEN_P; la actividad, del
- *  primer bloque con actividad según ORDEN_ACT, sin mezclar campos de fuentes distintas. f, a y t son los de la
+/** Junta varios `w` lapso por lapso (§3.5): p del primer bloque que lo tenga (y sea posible: > −100 %) según ORDEN_P;
+ *  la actividad, del primer bloque con actividad según ORDEN_ACT, sin mezclar campos de fuentes distintas. f, a y t son los de la
  *  actividad (o los de p si solo hay p). Sin p, el motivo más útil de los que traigan los bloques (límite, ficha,
  *  no existía, calentando con los minutos que faltan) o «sin_fuente». Solo salen los lapsos que trae algún `w`. */
 export function mezclar(...ws) {
@@ -520,7 +522,7 @@ export function mezclar(...ws) {
       if (cand.length === 0) continue;
       const porP = [...cand].sort((x, y) => rango(x.b.f, ORDEN_P[l], x.i) - rango(y.b.f, ORDEN_P[l], y.i));
       const porAct = [...cand].sort((x, y) => rango(x.b.f, ORDEN_ACT[l], x.i) - rango(y.b.f, ORDEN_ACT[l], y.i));
-      const bp = porP.find((c) => finito(c.b.p) !== null)?.b ?? null;
+      const bp = porP.find((c) => pValido(c.b.p))?.b ?? null;
       const ba = porAct.find((c) => tieneActividad(c.b))?.b ?? null;
       const r = bloqueVacio();
       const aprox = [];

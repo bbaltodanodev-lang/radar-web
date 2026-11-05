@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { ErrorFuente } from '../../web/fuente.js';
+import { DESVIO_MAX, ErrorFuente } from '../../web/fuente.js';
 import {
   AlmacenamientoFalso, RAIZ, Reloj, SOL, T0, VentanaFalsa, arrancar, avanzarTocando, crearMotor, mintValido, responder,
 } from './simulador.test.mjs';
@@ -125,6 +125,40 @@ test('§3.5: el precio directo gana mientras tenga ≤ 30 s; Shield y venta, los
   assert.equal(e4.hist.m5, null);
   m.registrarNube({ contrato: mint(9), simbolo: 'E', ent: { ...ent, contrato: mint(9), c_m5: 7 } }, 'estado', ahora, ahora);
   assert.equal(m.entMezclado(mint(9), ahora).c_m5, 7);
+});
+
+test('precio desviado (> 100× del de la lista): no entra en el buffer ni se enseña; con la nube rota, el de la lista sin hora', () => {
+  assert.equal(DESVIO_MAX, 100);
+  const sim = crearMotor();
+  const m = sim.motor;
+  const ahora = sim.reloj.s;
+  const c = mint(21);
+  const ent = { contrato: c, precio: 7.5e-6, t_precio: ahora - 10, t_act: ahora - 12, edad_h: 30, hist: {} };
+  m.registrarNube({ contrato: c, simbolo: 'C', precio: 7.5e-6, ent }, 'estado', ahora, ahora);
+  // price v3 directo con un precio roto (2,1e-15): ni precio, ni buffer, ni cambio de 24 h.
+  m.aplicarV3({ [c]: { usdPrice: 2.1e-15, blockId: 465500000, priceChange24h: -99.99 } }, ahora);
+  assert.equal(m.vivo.precios[c], undefined);
+  assert.equal(m.v3.has(c), false);
+  assert.equal(m.historial.ultimo(c)[1], 7.5e-6);
+  assert.equal(m.entMezclado(c, ahora).precio, 7.5e-6);
+  // /api/precios (respaldo) con el precio roto: tampoco.
+  m.aplicarRespaldo({ v: 1, ahora, sol: [93, ahora - 2], m: { [c]: [2.1e-15, ahora - 3, 'j', null, null] } }, ahora);
+  assert.equal(m.vivo.precios[c], undefined);
+  // Uno normal (o que se mueve 50×) sí entra.
+  m.aplicarV3({ [c]: { usdPrice: 8e-6, blockId: 465500001 } }, ahora + 1);
+  assert.equal(m.vivo.precios[c][0], 8e-6);
+  m.aplicarRespaldo({ v: 1, ahora, m: { [c]: [3.7e-4, ahora + 2, 'j', null, null] } }, ahora + 3);
+  assert.equal(m.vivo.precios[c][0], 3.7e-4);
+  // La nube con el precio roto: queda el de la lista sin hora («Sin datos») y los cambios de la lista.
+  const d = mint(22);
+  const rota = { contrato: d, precio: 2.1e-15, t_precio: ahora - 5, t_act: ahora - 6, edad_h: 30, c_m5: 1e9, c_h1: 4e11,
+    c_h6: 4e11, c_h24: 5e11, hist: { m5: null, h1: 1e-20, h6: null, h24: 1e-20 } };
+  m.registrarNube({ contrato: d, simbolo: 'D', precio: 7.5e-6, cambio_m5: 1.2, cambio_h1: 12, cambio_h6: 20, cambio_24h: 30, ent: rota }, 'estado', ahora, ahora);
+  assert.equal(m.historial.ultimo(d), null);
+  const e = m.entMezclado(d, ahora);
+  assert.deepEqual([e.precio, e.t_precio, e.c_m5, e.c_h1, e.c_h6, e.c_h24], [7.5e-6, null, 1.2, 12, 20, 30]);
+  assert.deepEqual([e.hist.h1, e.hist.h24], [null, null]);
+  assert.ok(Object.values(m.wDe(d, ahora)).every((b) => b.p === null || Math.abs(b.p) < 1e6), 'ningún cambio roto en w');
 });
 
 test('pool desconocido (vacío o igual al contrato): la ficha y las ★ no piden /api/pool ni /api/velas', async () => {
