@@ -212,7 +212,7 @@ a.etq:hover { color: #fff; border-color: #3a3a40; }
 .esq { height: 44px; background: linear-gradient(90deg, var(--s1), var(--s2), var(--s1)); background-size: 200% 100%; animation: brillo 1.4s infinite; border-bottom: 1px solid var(--line); }
 .esq:last-child { border-bottom: 0; }
 .esq-alta { height: 76px; }
-.esq-mv { height: 136px; border: 0; }
+.esq-mv { height: 172px; border: 0; } /* lo que mide una tarjeta: al llegar los datos nada se mueve */
 .esq-txt { display: inline-block; width: 140px; height: 12px; border: 0; border-radius: 3px; }
 @keyframes brillo { to { background-position: -200% 0; } }
 

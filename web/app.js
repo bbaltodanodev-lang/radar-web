@@ -81,10 +81,11 @@ const dias = (f) => Math.max(0, Math.ceil((new Date(f + 'T00:00:00') - new Date(
 const diaMes = (f) => { const [, m, d] = String(f).split('-').map(Number); return d && m ? `${d}-${m}` : String(f); };
 const clave = (c) => c.contrato || '$' + c.simbolo;
 const acortar = (s, n = 34) => (s.length > n ? s.slice(0, n - 9) + '…' + s.slice(-6) : s);
+// Los logos los sirve /api/logo (reducidos y desde aquí); si no hay, van las iniciales.
 function logo(c) {
-  const u = https(c.icono);
+  const u = typeof c.icono === 'string' && c.icono.startsWith('/api/logo?') ? c.icono : null;
   const ini = esc(String(c.simbolo || '?').replace(/^\$/, '').slice(0, 2).toUpperCase());
-  return u ? `<img class="logo" src="${esc(u)}" alt="" width="24" height="24" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-ini="${ini}">`
+  return u ? `<img class="logo" src="${esc(u)}" alt="" width="24" height="24" loading="lazy" decoding="async" data-ini="${ini}">`
     : `<span class="logo" aria-hidden="true">${ini}</span>`;
 }
 const senal = (c) => `<span class="senal ${esc(c.senal)}">${SENAL[c.senal] || '—'}</span>`;

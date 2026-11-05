@@ -9,7 +9,7 @@ const raiz = new URL('../', import.meta.url);
 const dist = new URL('dist/', raiz);
 const config = JSON.parse(await readFile(new URL('vercel.json', raiz), 'utf8'));
 const reglas = config.headers.map((r) => ({ re: new RegExp(`^${r.source}$`), cabeceras: r.headers }));
-const funciones = { '/api/estado': '../api/estado.js', '/api/moneda': '../api/moneda.js' };
+const funciones = { '/api/estado': '../api/estado.js', '/api/moneda': '../api/moneda.js', '/api/logo': '../api/logo.js' };
 const TIPOS = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp',
