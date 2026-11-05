@@ -637,9 +637,30 @@ document.addEventListener('error', (ev) => {
 }, true);
 
 // PWA: la interfaz se pide siempre a la red; el service worker solo la guarda para abrir sin conexión.
+// Al volver a la app y cada 30 min se busca un sw.js nuevo. Si lo hay, se activa solo (skipWaiting y
+// clients.claim) y la página se recarga para usar la versión nueva; si tienes una ficha abierta o estás
+// escribiendo un monto, espera a que termines.
 if ('serviceWorker' in navigator && window.isSecureContext) {
+  const habiaVersion = Boolean(navigator.serviceWorker.controller);
+  let versionNueva = false;
+  const recargarSiSePuede = () => {
+    if (!versionNueva || ficha || (document.activeElement && document.activeElement.matches('input'))) return;
+    versionNueva = false;
+    location.reload();
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!habiaVersion) return; // primera visita: no hay nada viejo que recargar
+    versionNueva = true;
+    recargarSiSePuede();
+  });
+  $('#ficha').addEventListener('close', recargarSiSePuede);
+  document.addEventListener('focusout', () => setTimeout(recargarSiSePuede, 0));
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => { /* sin service worker: la web funciona igual */ });
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((registro) => {
+      const buscar = () => registro.update().catch(() => { /* sin conexión: se busca la próxima vez */ });
+      setInterval(buscar, 30 * 60000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) buscar(); });
+    }).catch(() => { /* sin service worker: la web funciona igual */ });
   });
 }
 

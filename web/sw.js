@@ -1,6 +1,8 @@
-// Service worker de Radar (web pública).
-// - Interfaz (HTML): siempre de la red y revalidada (cache: 'no-cache'); la copia guardada solo se usa sin conexión.
-// - /assets/ y /fuentes/: llevan la versión en el nombre y nunca cambian, así que salen de la copia guardada.
+// Service worker de Radar (web pública). Se actualiza solo: cada despliegue cambia VERSION, así que el
+// navegador instala el nuevo, que entra al momento (skipWaiting + clients.claim) y app.js recarga la página.
+// - HTML, JS y CSS: primero la red; la copia guardada solo se usa sin conexión. El JS y el CSS llevan un hash
+//   en el nombre (/assets/), así que la caché HTTP de un año los sirve sin volver a descargarlos.
+// - /fuentes/: llevan la versión en el nombre y nunca cambian, así que salen de la copia guardada.
 // - /api/*: siempre en vivo. Solo /api/estado guarda una copia (como mucho cada 30 s) para abrir sin conexión;
 //   esa copia se marca con la cabecera X-Radar-Copia para que la web avise de que no es en vivo.
 // scripts/build.mjs pone en VERSION y en BASE los nombres con hash de cada despliegue.
@@ -29,7 +31,7 @@ self.addEventListener('fetch', (ev) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) ev.respondWith(api(req, url));
-  else if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fuentes/')) ev.respondWith(fijo(req));
+  else if (url.pathname.startsWith('/fuentes/')) ev.respondWith(fijo(req));
   else ev.respondWith(interfaz(req));
 });
 
@@ -68,7 +70,8 @@ async function fijo(req) {
 
 async function interfaz(req) {
   try {
-    const r = await fetch(req, { cache: 'no-cache' });
+    // Lo que lleva hash no cambia nunca: basta la caché HTTP. El resto se revalida con el servidor.
+    const r = await fetch(req, new URL(req.url).pathname.startsWith('/assets/') ? {} : { cache: 'no-cache' });
     if (r.ok && r.type === 'basic') {
       const copia = r.clone();
       caches.open(VERSION).then((c) => c.put(req, copia)).catch(() => {});
