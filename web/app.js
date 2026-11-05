@@ -849,8 +849,8 @@ function tarjeta(c) {
     <div class="mv-cab">${logo(c)}<div class="mv-id"><div class="mv-tk"><b>${esc(c.simbolo)}</b>${dupTxt(c)}${botonX(c)}</div><div class="sub" data-c="sub">${sub}</div></div>
       <div class="mv-ver"><span data-c="v">${chip(c)}</span>${precioVivo(c)}</div></div>
     <div class="mv-pl">
-      <div><span data-c="t1">${rotuloDinero(c, w)}</span>${celdaDinero(c, w, 1)}</div>
-      <div><span data-c="t2">${rotuloDinero(c, w2)}</span>${celdaDinero(c, w2, 2)}</div>
+      <div><span data-c="t1" title="${esc(rotuloDinero(c, w))}">${rotuloDinero(c, w)}</span>${celdaDinero(c, w, 1)}</div>
+      <div><span data-c="t2" title="${esc(rotuloDinero(c, w2))}">${rotuloDinero(c, w2)}</span>${celdaDinero(c, w2, 2)}</div>
     </div>
     <div class="mv-pie"><span class="l1" data-c="f1" title="${esc(l1)}">${esc(l1)}</span><span class="l2 ${l2c}" data-c="f2" title="${esc(l2)}">${esc(l2) || NB}</span>${botonEstrella(c)}</div>
   </div>`;
@@ -1349,7 +1349,7 @@ function filaAlerta(a) {
   const nv = ['riesgo', 'aviso', 'info'].includes(a.nivel) ? a.nivel : 'info';
   return [String(a.id), `<div class="al" data-item data-k="${esc(String(a.id))}"><div class="al-cab"><i class="punto nv-${nv}" aria-hidden="true"></i><b class="al-tit">${esc(numerosEs(sinMayusculas(sinEmoji(a.titulo))))}</b><span class="al-hora">${tiempo(a.t)}</span></div>
     ${texto ? `<p class="al-txt" title="${esc(texto)}">${esc(texto)}</p>` : ''}
-    <div class="al-pie">${botones ? `<div class="al-enl">${botones}</div>` : ''}${en ? `<div class="al-acc"><span data-c="v">${chip(c)}</span><span class="t3">ahora ${precioVivo(c)}</span><button type="button" class="lnk-btn" data-k="${esc(clave(c))}">Ver ficha →</button></div>` : a.activo ? '<div class="al-acc t3">ya no está en la lista</div>' : ''}</div></div>`];
+    <div class="al-pie">${botones ? `<div class="al-enl">${botones}</div>` : ''}${en ? `<div class="al-acc"><span data-c="v">${chip(c)}</span><span class="t3 par">ahora ${precioVivo(c)}</span><button type="button" class="lnk-btn" data-k="${esc(clave(c))}">Ver ficha →</button></div>` : a.activo ? '<div class="al-acc t3">ya no está en la lista</div>' : ''}</div></div>`];
 }
 const recientes = () => S.alertas.filter((a) => num(a.t) && ahoraServidor() - a.t <= 7200).length;
 const verMas = (id, total, limite, que) => (total > limite && !S.abiertas.has(id) ? `<button type="button" class="mas-lista" data-mas="${id}">Ver las ${total} ${que}</button>` : '');
@@ -2695,7 +2695,7 @@ function pintarResultados(forzar = true) {
   fuera.forEach((r, j) => {
     const i = B.res.length + j;
     items.push(['nube:' + r.contrato, `<button type="button" class="b-op" role="option" id="b-op-${i}" aria-selected="${i === B.sel}" data-item data-k="nube:${esc(r.contrato)}" data-contrato="${esc(r.contrato)}">${ponerLogo({ simbolo: r.simbolo, contrato: r.contrato, icono: r.icono })}
-      <span class="crece"><b>${esc(r.simbolo || '?')}</b><small>${esc(r.nombre || '')} · fuera de la lista</small></span><span class="b-der"><span class="num t3">cap. ${compacto(r.mcap)}</span></span></button>`]);
+      <span class="crece"><b>${esc(r.simbolo || '?')}</b><small>${esc(r.nombre || '')} · fuera de la lista</small></span><span class="b-der"><span class="num t3 par">cap.${NB}${compacto(r.mcap)}</span></span></button>`]);
   });
   pintarItems(caja, items);
   if (B.sel >= 0) inp.setAttribute('aria-activedescendant', `b-op-${B.sel}`); else inp.removeAttribute('aria-activedescendant');
