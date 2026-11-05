@@ -13,6 +13,9 @@ const GATO = mintValido('GATOxyPMb4Ts9dEXq1aQvTMuHk2ScZbD7nRuTfLwpump');
 const B58 = ['123456789', 'ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz'].join('');
 const mint = (i) => `Fte${B58[Math.floor(i / 58) % 58]}${B58[i % 58]}abcdefghijkmnopqrstuvwxyzABCDEFGH`;
 
+// Las monedas de la red simulada con pool conocido (en las demás, como en la nube, el pool es el contrato).
+const conPool = (sim) => [...sim.red.monedas].filter(([c, x]) => x.pool !== c).map(([c]) => c);
+
 // fetch que responde lo que diga la prueba para /api/estado y deja el resto a la red simulada.
 function conEstado(sim, fn) {
   const original = sim.red.fetch;
@@ -124,6 +127,36 @@ test('§3.5: el precio directo gana mientras tenga ≤ 30 s; Shield y venta, los
   assert.equal(m.entMezclado(mint(9), ahora).c_m5, 7);
 });
 
+test('pool desconocido (vacío o igual al contrato): la ficha y las ★ no piden /api/pool ni /api/velas', async () => {
+  const sim = crearMotor({ opcionesRed: { latenciaMs: 40 } });
+  const c = [...sim.red.monedas].find(([k, x]) => x.pool === k)[0];   // la nube no conoce el par: manda el contrato
+  const { conexion } = await arrancar(sim);
+  sim.motor.seguir(c, true);
+  conexion.foco(c, { tabla: true });
+  const p = sim.motor.pedirFicha(c);
+  await sim.reloj.avanzar(200);
+  const f = await p;
+  assert.equal(Object.keys(f.moneda.w).length, 10);
+  await avanzarTocando(sim, 300, 30);
+  const deC = sim.red.llamadas.filter((x) => (x.ruta === '/api/pool' || x.ruta === '/api/velas') && x.url.includes(c));
+  assert.deepEqual(deC, []);
+  assert.equal(sim.motor.pools.has(c), false);
+  // Pedidas a mano tampoco salen a la red.
+  const n = sim.red.llamadas.length;
+  await assert.rejects(sim.motor.pedirVelas(c, c, '1m'), (e) => e instanceof ErrorFuente && e.status === 400);
+  await assert.rejects(sim.motor.pedirPool(c, '', true), (e) => e instanceof ErrorFuente && e.status === 400);
+  assert.equal(sim.red.llamadas.length, n);
+  // Con el pool real (de /api/moneda), sí.
+  const otra = conPool(sim)[2];
+  conexion.foco(otra);
+  const p2 = sim.motor.pedirFicha(otra);
+  await sim.reloj.avanzar(200);
+  await p2;
+  await avanzarTocando(sim, 8, 4);
+  assert.ok(sim.red.llamadas.some((x) => x.ruta === '/api/pool' && x.url.includes(otra)));
+  conexion.cerrar();
+});
+
 test('★: como mucho 30 (lanza {error: «máximo 30»}), código R1 y enlace #seguir= que suman sin reemplazar', () => {
   const sim = crearMotor();
   const m = sim.motor;
@@ -150,7 +183,7 @@ test('★: como mucho 30 (lanza {error: «máximo 30»}), código R1 y enlace #s
 test('pedirFicha: forma de la ficha v2, velas a 1 s y pool a 3 s; 404 → ErrorFuente; abortar → AbortError', async () => {
   const sim = crearMotor({ opcionesRed: { latenciaMs: 40 } });
   const { conexion } = await arrancar(sim);
-  const c = [...sim.red.monedas.keys()][5];
+  const c = conPool(sim)[1];
   conexion.foco(c);
   const p = sim.motor.pedirFicha(c);
   await sim.reloj.avanzar(200);

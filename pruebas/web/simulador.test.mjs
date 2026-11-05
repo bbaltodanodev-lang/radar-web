@@ -521,8 +521,9 @@ export class Escenario {
     return responder(404, { error: 'no' }, cab);
   }
 
+  // GeckoTerminal no conoce un «pool» vacío o igual al contrato (la nube lo manda así cuando no sabe el par): 404.
   velas(c, p, r, T) {
-    if (!this.monedas.has(c)) return responder(404, { error: 'no encontrada' });
+    if (!this.monedas.has(c) || !p || p === c) return responder(404, { error: 'no encontrada' });
     const paso = r === '15m' ? 900 : 60;
     const n = r === '15m' ? 673 : 60;
     const fin = Math.floor(T / paso) * paso - paso;
@@ -537,6 +538,7 @@ export class Escenario {
   }
 
   pool(c, p, trades, T) {
+    if (!this.monedas.has(c) || !p || p === c) return responder(404, { error: 'no encontrada' });
     const w = {};
     for (const l of ['m5', 'm15', 'm30', 'h1', 'h6', 'h24']) {
       const b = bloqueVacio('gt', 'pool', T - 30);

@@ -78,6 +78,9 @@ const esObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v : []);
 const r2 = (x) => (num(x) ? Math.round(x * 100) / 100 : null);
 const r1 = (x) => Math.round(x * 10) / 10;
+// Un pool conocido: un contrato válido y distinto del de la moneda. La nube pone el contrato (o nada) cuando no conoce
+// el par, y GeckoTerminal respondería 404 (§2.7 y §2.8).
+const poolConocido = (c, p) => typeof p === 'string' && esMint(p) && p !== c;
 function cuantil(lista, q) {
   const v = lista.filter(num).sort((a, b) => a - b);
   if (!v.length) return null;
@@ -207,7 +210,7 @@ export class Motor {
     this.velas15 = new Map();        // mint → {t, puntos, error}
     this.pool = new Map();           // mint → {t, datos}
     this.cot = new Map();            // mint → {r, m, app, t, ruta, venta_ok, error, turno}
-    this.pools = new Map();          // mint → pool (pairAddress)
+    this.pools = new Map();          // mint → pool (pairAddress), solo si se conoce (poolConocido)
     this.fotos5 = new Map();         // mint → [{t, stats}] (stats5m, 35 min en RAM)
     this.fotos1h = new Map();        // mint → [{t, stats}] (stats1h, 12 h; también en IndexedDB)
     this.fotosPendientes = [];       // fotos de stats1h que aún no se escribieron en IndexedDB
@@ -609,7 +612,7 @@ export class Motor {
     } else {
       previo.tVisto = ahora;
     }
-    if (typeof cand.pool === 'string' && esMint(cand.pool)) this.pools.set(mint, cand.pool);
+    if (poolConocido(mint, cand.pool)) this.pools.set(mint, cand.pool);
     if (!ent || masViejo) return;
     if (num(ent.precio) && ent.precio > 0 && num(ent.t_precio)) {
       this.vivo.jup[mint] = { precio: ent.precio, t_precio: ent.t_precio };
@@ -1695,7 +1698,8 @@ export class Motor {
   /** /api/velas → la respuesta (§2.8). r = '1m' (σ de la ficha y w de 1m a 1h) o '15m' (siembra el anillo de 15 min:
    *  4h, 12h y 7d). Lanza ErrorFuente si no hay respuesta buena. */
   async pedirVelas(c, p, r = '1m') {
-    if (!esMint(c) || !esMint(p)) throw new ErrorFuente(400, 'contrato no válido');
+    if (!esMint(c)) throw new ErrorFuente(400, 'contrato no válido');
+    if (!poolConocido(c, p)) throw new ErrorFuente(400, 'sin pool conocido');   // sin pedirlo: GT daría 404
     const res = r === '15m' ? '15m' : '1m';
     if (this.ahora() < this.limiteRadarHasta) throw new ErrorFuente(429, 'límite de Radar');
     const resp = await this.pedirJson(`/api/velas?c=${c}&p=${p}&r=${res}`, { tiempoMs: 12000 });
@@ -1720,7 +1724,8 @@ export class Motor {
 
   /** /api/pool → la respuesta (§2.7): w del pool (m5…h24) y, con trades, el 1 min de operaciones. */
   async pedirPool(c, p, trades = false) {
-    if (!esMint(c) || !esMint(p)) throw new ErrorFuente(400, 'contrato no válido');
+    if (!esMint(c)) throw new ErrorFuente(400, 'contrato no válido');
+    if (!poolConocido(c, p)) throw new ErrorFuente(400, 'sin pool conocido');   // sin pedirlo: GT daría 404
     if (this.ahora() < this.limiteRadarHasta) throw new ErrorFuente(429, 'límite de Radar');
     const resp = await this.pedirJson(`/api/pool?c=${c}&p=${p}&trades=${trades ? 1 : 0}`, { tiempoMs: 12000 });
     if (resp.status !== 200 || !esObj(resp.datos)) {
