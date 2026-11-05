@@ -999,6 +999,11 @@ export class Motor {
     this.fijar(this.copiaActiva ? 'copia' : this.estadoCrudo ? 'vivo' : 'conectando');
     if (this.estadoCrudo && !this.holaDado) this.darHola();
     this.iniciarHora();
+    // Con la PWA instalada, una sola vez: que el navegador no borre IndexedDB (§3.6 y §7.6).
+    try {
+      const instalada = Boolean(v?.matchMedia?.('(display-mode: standalone)')?.matches || v?.navigator?.standalone === true);
+      this.almacen.persistir(instalada, v?.navigator?.storage).catch(() => false);
+    } catch { /* nada */ }
     // Con el estado recién cargado por app.js, /api/estado sigue la alineación; el precio sale en el acto.
     this.reprogramarTodo(!this.estadoCrudo);
     if (this.puedeRed()) this.plan.poner('precio', this.ahoraMs(), () => this.tareaPrecio(), 0);
