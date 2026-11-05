@@ -273,7 +273,8 @@ describe('configuración del repo', () => {
     assert.equal(v.buildCommand, 'node scripts/build.mjs');
     assert.equal(v.outputDirectory, 'dist');
     assert.deepEqual(v.regions, ['gru1']);
-    assert.deepEqual(v.functions, { 'api/*.js': { maxDuration: 10 } });
+    assert.deepEqual(Object.keys(v.functions), ['api/*.js']);
+    assert.equal(v.functions['api/*.js'].maxDuration, 10);
     assert.deepEqual(v.rewrites, [{
       source: '/api/:ruta(estado|precios|moneda|pool|velas|seguidas|buscar|venta|grandes|hora|salud|seguir)',
       destination: '/api/radar?ruta=:ruta',
@@ -295,6 +296,31 @@ describe('configuración del repo', () => {
     assert.equal(valor('/v1/(.*)', 'X-Robots-Tag'), 'noindex');
     assert.equal(valor('/api/(.*)', 'X-Robots-Tag'), 'noindex');
     assert.equal(v.crons, undefined);
+  });
+
+  test('vercel.json: includeFiles cubre todo lo que las funciones leen con fs (new URL(literal, import.meta.url))', async () => {
+    const v = JSON.parse(await readFile(path.join(RAIZ, 'vercel.json'), 'utf8'));
+    const patron = v.functions['api/*.js'].includeFiles;
+    assert.equal(typeof patron, 'string');
+    // Glob de Vercel con llaves de un nivel, ** y *.
+    const llaves = /^\{(.*)\}$/.exec(patron);
+    const partes = llaves ? llaves[1].split(',') : [patron];
+    const escapar = (t) => t.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+    const res = partes.map((g) => new RegExp(`^${g.split('**').map((a) => a.split('*').map(escapar).join('[^/]*')).join('.*')}$`));
+    const cubre = (rel) => res.some((re) => re.test(rel));
+    assert.ok(cubre('dist/version.json') && cubre('lib/grandes.json') && !cubre('lib/sub/x.json') && !cubre('web/app.js'));
+    const leidos = [];
+    for (const carpeta of ['api', 'lib', 'lib/rutas']) {
+      for (const n of (await readdir(path.join(RAIZ, carpeta))).filter((x) => x.endsWith('.js'))) {
+        const codigo = await readFile(path.join(RAIZ, carpeta, n), 'utf8');
+        for (const m of codigo.matchAll(/new URL\(\s*(['"])([^'"]+)\1\s*,\s*import\.meta\.url\s*\)/g)) {
+          leidos.push(path.posix.normalize(path.posix.join(carpeta, m[2])));
+        }
+      }
+    }
+    assert.ok(leidos.length >= 20, `se encontraron ${leidos.length} lecturas`);
+    for (const rel of ['lib/decision.json', 'pruebas/p0.json', 'dist/version.json', 'lib/grandes.json']) assert.ok(leidos.includes(rel), rel);
+    for (const rel of leidos) assert.ok(cubre(rel), `${rel} no está en includeFiles de vercel.json`);
   });
 
   test('config/cadencias.json trae las 14 cadencias de §7.1, jup_base «lite» y minima_serie 0', async () => {

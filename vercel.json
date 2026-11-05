@@ -5,7 +5,10 @@
   "outputDirectory": "dist",
   "regions": ["gru1"],
   "functions": {
-    "api/*.js": { "maxDuration": 10 }
+    "api/*.js": {
+      "maxDuration": 10,
+      "includeFiles": "{pruebas/datos/fixtures/**,pruebas/datos/fixtures-pro/**,pruebas/p0.json,lib/*.json,dist/version.json}"
+    }
   },
   "rewrites": [
     { "source": "/api/:ruta(estado|precios|moneda|pool|velas|seguidas|buscar|venta|grandes|hora|salud|seguir)", "destination": "/api/radar?ruta=:ruta" }
