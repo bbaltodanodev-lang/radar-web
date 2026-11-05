@@ -2,7 +2,8 @@
 // Sin red: el servidor escucha en 127.0.0.1 en un puerto libre. Primero contra el repo real (construido en una
 // carpeta temporal), después contra un árbol de ejemplo con funciones falsas.
 // La CSP local no lleva «upgrade-insecure-requests» (en http://localhost no hay https al que subir): la exacta de
-// §8.2 se comprueba en vercel.json (build.test.mjs) y, en producción, con pruebas/medir/cabeceras.mjs (T6).
+// §8.2 se comprueba en vercel.json (build.test.mjs) y, en producción, con pruebas/medir/cabeceras.mjs (T6), que aquí
+// se ejecuta en modo --local contra el repo real.
 import assert from 'node:assert/strict';
 import { access, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -11,6 +12,7 @@ import { after, before, describe, test } from 'node:test';
 import { construir } from '../../scripts/build.mjs';
 import { CSP } from '../../scripts/revisar.mjs';
 import { crearServidor, leerIgnorados, patronVercel } from '../../scripts/servidor-local.mjs';
+import { comprobarCabeceras } from '../medir/cabeceras.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..', '..');
 const temporales = [];
@@ -25,7 +27,9 @@ async function arrancar(opciones) {
   await new Promise((r) => s.listen(0, '127.0.0.1', r));
   servidores.push(s);
   const base = `http://127.0.0.1:${s.address().port}`;
-  return (ruta, init) => fetch(base + ruta, { redirect: 'manual', ...init });
+  const pedir = (ruta, init) => fetch(base + ruta, { redirect: 'manual', ...init });
+  pedir.base = base;
+  return pedir;
 }
 
 describe('utilidades', () => {
@@ -132,6 +136,18 @@ describe('repo real', () => {
       globalThis.fetch = fetchReal;
     }
     assert.deepEqual(fuera, []);
+  });
+
+  test('P13 en local: pruebas/medir/cabeceras.mjs --local da todas sus comprobaciones bien', async (t) => {
+    let radar = true;
+    try { await access(path.join(RAIZ, 'api', 'radar.js')); } catch { radar = false; }
+    if (!radar) return t.skip('todavía no hay api/radar.js');
+    const res = await comprobarCabeceras(pedir.base, { local: true });
+    assert.ok(res.length >= 20, `${res.length} comprobaciones`);
+    assert.deepEqual(res.filter((r) => !r.ok).map((r) => `${r.que} · ${r.detalle}`), []);
+    // Sin --local, la CSP local (sin upgrade-insecure-requests) no vale como la de producción.
+    const prod = await comprobarCabeceras(pedir.base);
+    assert.deepEqual(prod.filter((r) => !r.ok).map((r) => r.que), ['CSP exacta de §8.2, con upgrade-insecure-requests']);
   });
 
   test('/api/estado no lo sirve api/estado.js (está en .vercelignore): va por el rewrite a api/radar.js', async () => {
