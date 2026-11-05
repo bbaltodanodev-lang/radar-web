@@ -1,0 +1,277 @@
+{
+  "v": 1,
+  "fecha": "2026-11-05T06:31:42.757Z",
+  "origen": "https://radar-memecoins.vercel.app",
+  "cotizar_directo": true,
+  "jup_expone_cupo": true,
+  "binance_ventanas": true,
+  "binance_data_cors": true,
+  "gt_m15_en_listas": true,
+  "gt_velas_15m": true,
+  "binance_faltan": [],
+  "jup_api_cors": true,
+  "rewrites_ok": null,
+  "cdn_hit": null,
+  "cdn_por_url": null,
+  "cdn_agrupa": null,
+  "gzip_propio": null,
+  "fecha_cdn": null,
+  "fixtures_faltan": [],
+  "motivos": {},
+  "motivos_cdn": {},
+  "detalles": {
+    "P0-1": {
+      "status": 200,
+      "slot_en_respuesta": true,
+      "error": null
+    },
+    "P0-2": {
+      "expuestas": [
+        "x-ratelimit-remaining",
+        "x-ratelimit-current",
+        "x-ratelimit-reset",
+        "x-api-gateway-request-id",
+        "server-timing"
+      ],
+      "cabeceras_en_respuesta": {
+        "remaining": true,
+        "reset": true
+      }
+    },
+    "P0-5": {
+      "status": 200,
+      "pools": 20,
+      "p_m15": 20,
+      "tx_m15": 20,
+      "vol_m15": 20,
+      "compradores_m15": 20,
+      "p_m30": 20,
+      "tx_m30": 20,
+      "vol_m30": 20
+    },
+    "P0-3": {
+      "1m": {
+        "status": 200,
+        "cors": true,
+        "close_time": true,
+        "simbolo": "BTCUSDT"
+      },
+      "7d": {
+        "status": 200,
+        "cors": true,
+        "close_time": true,
+        "simbolo": "BTCUSDT"
+      }
+    },
+    "P0-4": {
+      "status": 200,
+      "cors": true
+    },
+    "P0-7": {
+      "metodo": "exchangeInfo",
+      "estados": {
+        "BTCUSDT": "TRADING",
+        "ETHUSDT": "TRADING",
+        "BNBUSDT": "TRADING",
+        "ADAUSDT": "TRADING",
+        "XRPUSDT": "TRADING",
+        "TRXUSDT": "TRADING",
+        "LINKUSDT": "TRADING",
+        "DOGEUSDT": "TRADING",
+        "SOLUSDT": "TRADING",
+        "AVAXUSDT": "TRADING",
+        "SHIBUSDT": "TRADING",
+        "PEPEUSDT": "TRADING",
+        "BONKUSDT": "TRADING",
+        "WIFUSDT": "TRADING"
+      },
+      "rate_limits": [
+        {
+          "rateLimitType": "REQUEST_WEIGHT",
+          "interval": "MINUTE",
+          "intervalNum": 1,
+          "limit": 6000
+        },
+        {
+          "rateLimitType": "ORDERS",
+          "interval": "SECOND",
+          "intervalNum": 10,
+          "limit": 100
+        },
+        {
+          "rateLimitType": "ORDERS",
+          "interval": "DAY",
+          "intervalNum": 1,
+          "limit": 200000
+        },
+        {
+          "rateLimitType": "RAW_REQUESTS",
+          "interval": "MINUTE",
+          "intervalNum": 5,
+          "limit": 300000
+        }
+      ]
+    },
+    "P0-6": {
+      "pool": "9KgSWjrKCzS3EbUkvBKbgdwj8BwTdWzzqXKufDHAPS2a",
+      "status": 200,
+      "velas": 673,
+      "desde": 1793242800,
+      "hasta": 1793860200,
+      "horas": 171.5,
+      "huecos": 14
+    },
+    "P0-10": {
+      "status": 200,
+      "cors": true,
+      "error": null
+    },
+    "P0-9": {
+      "revisados": 14,
+      "faltan": []
+    }
+  },
+  "cabeceras": {
+    "P0-1": {
+      "status": 200,
+      "access-control-allow-origin": "https://radar-memecoins.vercel.app",
+      "access-control-expose-headers": "x-ratelimit-remaining, x-ratelimit-current, x-ratelimit-reset, x-api-gateway-request-id, server-timing",
+      "vary": "origin, access-control-request-method, access-control-request-headers",
+      "x-ratelimit-remaining": "0",
+      "x-ratelimit-reset": "1793860275",
+      "content-type": "application/json"
+    },
+    "P0-5": {
+      "status": 200,
+      "vary": "Accept, Origin, accept-encoding",
+      "cache-control": "max-age=30, public, must-revalidate, s-maxage=60",
+      "content-type": "application/json; charset=utf-8",
+      "content-encoding": "br"
+    },
+    "P0-3": {
+      "1m": {
+        "status": 200,
+        "access-control-allow-origin": "*",
+        "cache-control": "no-cache, no-store, must-revalidate",
+        "content-type": "application/json;charset=UTF-8",
+        "content-encoding": "gzip",
+        "x-mbx-used-weight": "6",
+        "x-mbx-used-weight-1m": "6"
+      },
+      "7d": {
+        "status": 200,
+        "access-control-allow-origin": "*",
+        "cache-control": "no-cache, no-store, must-revalidate",
+        "content-type": "application/json;charset=UTF-8",
+        "content-encoding": "gzip",
+        "x-mbx-used-weight": "10",
+        "x-mbx-used-weight-1m": "10"
+      }
+    },
+    "P0-4": {
+      "status": 200,
+      "access-control-allow-origin": "*",
+      "cache-control": "no-cache, no-store, must-revalidate",
+      "content-type": "application/json;charset=UTF-8",
+      "x-mbx-used-weight": "12",
+      "x-mbx-used-weight-1m": "12"
+    },
+    "P0-7": {
+      "status": 200,
+      "access-control-allow-origin": "*",
+      "cache-control": "no-cache, no-store, must-revalidate",
+      "content-type": "application/json;charset=UTF-8",
+      "content-encoding": "gzip",
+      "x-mbx-used-weight": "32",
+      "x-mbx-used-weight-1m": "32"
+    },
+    "P0-6": {
+      "status": 200,
+      "vary": "Accept, Origin, accept-encoding",
+      "cache-control": "max-age=30, public, must-revalidate, s-maxage=60",
+      "content-type": "application/json; charset=utf-8",
+      "content-encoding": "br"
+    },
+    "P0-10": {
+      "status": 200,
+      "access-control-allow-origin": "https://radar-memecoins.vercel.app",
+      "access-control-allow-credentials": "true",
+      "access-control-expose-headers": "x-ratelimit-remaining, x-ratelimit-current, x-ratelimit-reset, x-api-gateway-request-id, server-timing",
+      "vary": "Origin",
+      "x-ratelimit-remaining": "2",
+      "x-ratelimit-reset": "1793860305",
+      "cache-control": "public, max-age=5",
+      "age": "2",
+      "content-type": "application/json"
+    }
+  },
+  "peticiones": {
+    "total": 8,
+    "lista": [
+      {
+        "n": 1,
+        "prueba": "P0-1/P0-2",
+        "host": "lite-api.jup.ag",
+        "ruta": "/swap/v1/quote",
+        "t_s": 0,
+        "status": 200
+      },
+      {
+        "n": 2,
+        "prueba": "P0-3 1m",
+        "host": "api.binance.com",
+        "ruta": "/api/v3/ticker",
+        "t_s": 3.4,
+        "status": 200
+      },
+      {
+        "n": 3,
+        "prueba": "P0-5",
+        "host": "api.geckoterminal.com",
+        "ruta": "/api/v2/networks/solana/trending_pools",
+        "t_s": 6.8,
+        "status": 200
+      },
+      {
+        "n": 4,
+        "prueba": "P0-3 7d",
+        "host": "api.binance.com",
+        "ruta": "/api/v3/ticker",
+        "t_s": 10,
+        "status": 200
+      },
+      {
+        "n": 5,
+        "prueba": "P0-4",
+        "host": "data-api.binance.vision",
+        "ruta": "/api/v3/ticker/price",
+        "t_s": 13.4,
+        "status": 200
+      },
+      {
+        "n": 6,
+        "prueba": "P0-7",
+        "host": "api.binance.com",
+        "ruta": "/api/v3/exchangeInfo",
+        "t_s": 19.2,
+        "status": 200
+      },
+      {
+        "n": 7,
+        "prueba": "P0-6",
+        "host": "api.geckoterminal.com",
+        "ruta": "/api/v2/networks/solana/pools/9KgSWjrKCzS3EbUkvBKbgdwj8BwTdWzzqXKufDHAPS2a/ohlcv/minute",
+        "t_s": 22.5,
+        "status": 200
+      },
+      {
+        "n": 8,
+        "prueba": "P0-10",
+        "host": "api.jup.ag",
+        "ruta": "/price/v3",
+        "t_s": 27.3,
+        "status": 200
+      }
+    ]
+  }
+}
