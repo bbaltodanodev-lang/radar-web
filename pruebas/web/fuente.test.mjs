@@ -286,6 +286,11 @@ test('demo (?demo=1): lee demo/estado.json sin iconos y reproduce demo/vivo.txt 
   assert.deepEqual([...new Set(pedidos)].sort(), ['demo/estado.json', 'demo/vivo.txt']);
   const f = await sim.motor.pedirFicha(g.contrato);
   assert.equal(f.moneda.simbolo, 'GATO');
+  // En la demo no hay pausa: 20 min sin tocar y los precios siguen.
+  const n = sim.eventos.filter((e) => e.nombre === 'precios').length;
+  await reloj.avanzar(20 * 60 * 1000);
+  assert.ok(sim.eventos.filter((e) => e.nombre === 'precios').length > n + 100);
+  assert.equal(sim.motor.estadoTransporte().ritmo, 'activo');
   conexion.cerrar();
 });
 

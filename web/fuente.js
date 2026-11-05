@@ -304,6 +304,7 @@ export class Motor {
   }
 
   ritmo() {
+    if (this.demo) return 'activo';
     const sinTocar = this.ahoraMs() / 1000 - this.tInteraccion;
     const pausaS = (this.pausaLarga ? this.cadencias.pausa_larga_min : this.cadencias.pausa_min) * 60;
     if (sinTocar >= pausaS) return 'pausa';
@@ -1065,10 +1066,11 @@ export class Motor {
     }
   }
 
-  // Cualquier toque: si estaba en reposo o en pausa, despierta (§7.8).
+  // Cualquier toque: si estaba en reposo o en pausa, despierta (§7.8). En la demo no hay ritmos (como en la v2).
   toque() {
     const antes = this.ritmo();
     this.tInteraccion = this.ahoraMs() / 1000;
+    if (this.demo) return;
     if (antes !== 'activo') this.alVolver();
     else this.programarRitmo();
   }
@@ -1169,7 +1171,7 @@ export class Motor {
   }
 
   programarRitmo() {
-    if (!this.conectado) return;
+    if (!this.conectado || this.demo) return;
     const pausaS = (this.pausaLarga ? this.cadencias.pausa_larga_min : this.cadencias.pausa_min) * 60;
     const sinTocar = this.ahoraMs() / 1000 - this.tInteraccion;
     const proximo = sinTocar < REPOSO_S ? REPOSO_S : pausaS;
