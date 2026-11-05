@@ -1,0 +1,105 @@
+{
+ "version": 1,
+ "descripcion": "Esquema mínimo de diseno/ejemplos/estado-v2.json y vivo.txt (Tarea 0, R4 de spec-radar-v2.md). Lo comprueban «python -X utf8 -I diseno/generar_ejemplos.py --verificar» y pruebas/modelo.test.mjs.",
+ "como_leerlo": "Cada bloque es un mapa campo → tipo. Los campos del mapa son obligatorios (pueden valer null solo si el tipo acaba en «?»). Los bloques de «estrictos» no admiten campos que no estén en su mapa; los demás sí. Las «reglas» dicen lo que hay que comprobar además de los tipos.",
+ "tipos": {
+  "num": "número finito",
+  "int": "número entero (Number.isInteger en JS; 5.0 también vale)",
+  "str": "texto",
+  "bool": "true o false",
+  "obj": "objeto que no es null ni lista",
+  "lista": "lista",
+  "lista_str": "lista de textos",
+  "lista_num": "lista de números finitos",
+  "?": "al final de un tipo: también puede ser null"
+ },
+ "estrictos": ["ent", "hist", "venta", "spark"],
+ "estado": {
+  "v": "int", "generado": "num", "publicado": "num", "sol_usd": "obj", "decision": "obj", "mercado": "lista",
+  "fechas": "obj", "candidatos": "lista", "seguidas": "lista_str", "seguidas_meta": "lista", "radar_gta": "lista",
+  "coingecko": "lista", "x": "obj", "posiciones": "lista", "alertas": "lista", "fuentes": "lista",
+  "fuentes_vivo": "obj", "sse_activas": "int"
+ },
+ "sol_usd": {"p": "num", "t": "num", "c24": "num?"},
+ "candidato": {
+  "simbolo": "str", "nombre": "str", "contrato": "str", "red": "str", "pool": "str", "icono": "str",
+  "precio": "num?", "liquidez": "num?", "mcap": "num?", "volumen_h1": "num?", "volumen_24h": "num?",
+  "cambio_m5": "num?", "cambio_h1": "num?", "cambio_h6": "num?", "cambio_24h": "num?",
+  "compras_vol_h1": "num?", "ventas_vol_h1": "num?", "traders_h1": "int?", "organico": "num?",
+  "organico_nivel": "str", "holders": "int?", "holders_cambio_h1": "num?", "holders_cambio_24h": "num?",
+  "top_holders_pct": "num?", "mint_libre": "bool?", "freeze_libre": "bool?", "verificado": "bool",
+  "edad_horas": "num?", "tema": "str", "origen": "str", "explota": "bool", "puntuacion": "int", "nivel": "str",
+  "senal": "str", "motivos": "lista_str", "riesgos": "lista_str", "top_pump": "bool", "ent": "obj", "spark": "obj?"
+ },
+ "ent": {
+  "contrato": "str", "precio": "num?", "t_precio": "num?", "t_act": "num?", "mcap": "num?", "fase": "str?",
+  "canonico": "bool?", "launchpad": "str?", "liq_quote_usd": "num?", "liq_usd": "num?", "edad_h": "num?",
+  "c_m5": "num?", "c_h1": "num?", "c_h6": "num?", "c_h24": "num?", "hist": "obj", "sigma_h": "num?",
+  "sigma_fuente": "str?", "bv1": "num?", "sv1": "num?", "bo1": "num?", "so1": "num?", "org_compradores1": "int?",
+  "ops_c1": "int?", "ops_v1": "int?", "ops5": "int?", "traders1": "int?", "netos1": "int?", "vol24": "num?",
+  "organico": "str?", "organico_score": "num?", "holders": "int?", "top10": "num?", "dev_pct": "num?",
+  "dev_mints": "int?", "dev_migr": "int?", "mint_libre": "bool?", "freeze_libre": "bool?", "sus": "bool",
+  "honeypot": "str?", "shield_graves": "lista_str", "t_shield": "num?", "venta": "obj", "cot": "obj?"
+ },
+ "hist": {"m5": "num?", "h1": "num?", "h6": "num?", "h24": "num?"},
+ "venta": {"ok": "bool?", "t": "num?", "r": "num?", "m": "num?", "app": "str?", "fallos": "int", "trampa": "bool"},
+ "spark": {"t0": "num", "paso": "int", "p": "lista_num"},
+ "alerta": {"id": "int", "t": "num", "fecha": "str", "tipo": "str", "nivel": "str", "activo": "str", "titulo": "str",
+            "texto": "str"},
+ "radar_gta": {"simbolo": "str", "contrato": "str", "liquidez": "num?", "volumen_24h": "num?", "cambio_24h": "num?",
+               "pasa": "bool"},
+ "x": {"actualizado": "str", "monedas": "lista"},
+ "x_moneda": {"ticker": "str", "contrato": "str?", "resumen": "str", "enlace": "str"},
+ "fuente": {"nombre": "str", "estado": "str", "ultimo": "num?", "error": "str"},
+ "fuentes_vivo": {"ahora": "num", "jup": "obj", "dex": "obj", "gt": "obj", "x": "obj"},
+ "enumeraciones": {
+  "ent.fase": ["curva", "curva_otra", "pumpswap", "raydium", "raydium_cpmm", "meteora", "otro", null],
+  "ent.organico": ["high", "medium", "low", null],
+  "ent.sigma_fuente": ["buffer", "velas", null],
+  "ent.honeypot": ["yes", "no", null],
+  "venta.app": ["pumpfun", "fomo", null],
+  "alerta.nivel": ["info", "aviso", "riesgo"],
+  "candidato.nivel": ["fuerte", "atencion", "debil"],
+  "candidato.senal": ["a_favor", "cuidado", "en_contra"]
+ },
+ "horas_estado": [
+  "generado", "sol_usd.t", "fuentes_vivo.ahora",
+  "candidatos[].ent.t_precio", "candidatos[].ent.t_act", "candidatos[].ent.t_shield", "candidatos[].ent.venta.t",
+  "candidatos[].ent.cot.t", "candidatos[].spark.t0",
+  "seguidas_meta[].ent.t_precio", "seguidas_meta[].ent.t_act", "seguidas_meta[].ent.t_shield",
+  "seguidas_meta[].ent.venta.t", "seguidas_meta[].ent.cot.t", "seguidas_meta[].spark.t0",
+  "alertas[].t", "fuentes[].ultimo"
+ ],
+ "rutas": "«a.b» entra en el campo b del objeto a; «a[].b» recorre la lista a. Los valores null no se comprueban.",
+ "reglas_estado": {
+  "E1": "Tipos: estado, sol_usd, fuentes_vivo, x, cada candidato y cada elemento de seguidas_meta (con su ent, ent.hist, ent.venta y spark), alertas, radar_gta, x.monedas y fuentes cumplen su mapa y sus enumeraciones.",
+  "E2": "Horas: cada valor de horas_estado es un número ≤ publicado, y generado ≤ publicado.",
+  "E3": "Spark (si no es null): paso 150; de 3 a 25 puntos; el último vale 0; t0 + paso × (puntos − 1) = publicado (±0,1 s); t0 ≥ publicado − 3600; y, si ent.edad_h no es null, t0 ≥ publicado − edad_h × 3600 (no empieza antes de que naciera la moneda).",
+  "E4": "ent.contrato es el contrato del candidato y ent.cot es null (la cotización la pone el cliente).",
+  "E5": "Algún x.monedas[].contrato coincide con el contrato de un candidato o de seguidas_meta.",
+  "E6": "radar_gta trae al menos una moneda.",
+  "E7": "seguidas tiene 10 o menos, y cada una está en candidatos o en seguidas_meta.",
+  "E8": "Los id de las alertas son enteros y no se repiten; los contratos de candidatos y seguidas_meta tampoco."
+ },
+ "vivo": {
+  "primera_linea": "retry: 3000",
+  "eventos_obligatorios": ["hola", "precios", "actividad", "ronda", "alerta", "fuentes", "ping"],
+  "hola": {"v": "int", "ahora": "num", "ronda": "num", "etag": "str", "sse_activas": "int", "cadencia": "obj"},
+  "precios": {"ahora": "num", "sol": "lista_num", "m": "obj"},
+  "actividad": {"ahora": "num", "m": "obj"},
+  "ronda": {"generado": "num", "etag": "str"},
+  "alerta": {"id": "int", "t": "num", "tipo": "str", "nivel": "str", "activo": "str", "titulo": "str", "texto": "str"},
+  "fuentes": {"ahora": "num", "jup": "obj", "dex": "obj", "gt": "obj", "x": "obj"},
+  "ping": {"ahora": "num"},
+  "precio": ["num (> 0)", "num (t_precio ≤ ahora del evento)", "str (j, s o d)", "num? (c_m5)", "num? (c_h1)"],
+  "reglas": {
+   "V1": "El archivo empieza con «retry: 3000» y una línea en blanco. Cada evento son tres líneas «event: …», «id: …» (entero) y «data: …» (JSON en una línea), y una línea en blanco. Los id crecen.",
+   "V2": "Están todos los eventos obligatorios, y cada uno cumple su mapa.",
+   "V3": "precios.m y actividad.m traen exactamente todas las monedas de /api/estado (candidatos y seguidas_meta).",
+   "V4": "Cada precio de precios.m es [precio > 0, t_precio ≤ ahora del evento, fuente j/s/d, c_m5 o null, c_h1 o null].",
+   "V5": "Cada entrada de actividad.m es un ent sin precio, t_precio ni contrato (mapa ent, estricto), con t_act, t_shield y venta.t ≤ ahora del evento.",
+   "V6": "Cada alerta lleva un id entero que no se repite y su nivel está en la enumeración alerta.nivel.",
+   "V7": "hola.ahora ≥ publicado de /api/estado; hola.etag = \"r-<generado × 1000>\" de /api/estado, y el etag de cada ronda cuadra con su generado."
+  }
+ }
+}

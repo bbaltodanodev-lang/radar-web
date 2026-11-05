@@ -1,0 +1,1490 @@
+{
+ "v": 1,
+ "descripcion": "Casos de paridad del ent (P3): pruebas/paridad/ent_ref.py (Python, la referencia) y pruebas/paridad/ent.test.mjs (JS) ejecutan los mismos pasos y comparan el resultado.",
+ "casos": [
+  {
+   "id": "nube_sin_buffer",
+   "descripcion": "La nube: search (t1 = t_resp − Age, sin slots), DexScreener, Shield y SOL; ent con un Historial vacío.",
+   "historial_final": "vacio",
+   "ahora": 1793747470,
+   "precio_si": 30,
+   "mints": [
+    "AMD8XwJXgQ9WV45Wyj9yFLejxzf2J6VM1PJY8bJEjeES",
+    "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+    "DDmGnuvroxVrb7CSyjYcezFU8gnAfhKasg4ZZezmpump",
+    "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+    "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+    "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+    "DJTu7vi8norVzdVAffgvb39VP7wjKeTsgaMBJrzfxvoF",
+    "DTmP2zzzakbV99e41nzCKp7BosgzHo63FNpUG88Dpump",
+    "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+    "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
+    "EcxeVbmFh6fu8htYBxi6TNTQK5PtGUfPCDnkyDf12JWU",
+    "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+    "697qJWKHWoAmPWioDEQvJ4P4C9UjuWYLvYK5nA5Mpump",
+    "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+    "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump",
+    "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc",
+    "WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp",
+    "HsprHxBRgiVaQdRf3TnKNuZZtaX9JUSPgMFdAkk6pump",
+    "EfRnwABuWZKxri55se639twy4jy3FRgYfri7wLJ5pump",
+    "GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump",
+    "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "CEMEy7jkeytkxq3qYjaKyQnKiUdHAMJDM1B1tv2Upump",
+    "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+    "1NJMqVM4PadjuzYmeB7zV7q7DV8oB3ExaQCd9x6KsLz",
+    "EicWvteVi2fWepEzS3FYWsnuPoP6caZfjnKqNvydLjCH",
+    "FjPKUGnF5zBpdEv18gT8FJCtxh3MKrFkoeYekgYr1win",
+    "NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg",
+    "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R",
+    "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+    "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3",
+    "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+    "22r9JGoWRBYc4Z1pkSFw8p2tdjefS2ZZshw1vr8bBC2K",
+    "6Na6huTtPekKeeJpmtpq8mw2ZVAC2qCaRBj8KeB4pump",
+    "METAewgxyPbgwsseH8T16a39CQ5VyVxZi9zXiDPY18m",
+    "BgsoS8jassxtUcwFZoT7FBnUSSSi3uKEuEo7GbS37eKB",
+    "HcRLc9VDgjLeK154xDawfb1dmVJ98DoSqcwTHGqiDeJR",
+    "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+    "9CPfv7rc6vxBd3jtovmZtf5Zy8bdvssv8c4BwzbGk147",
+    "9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump",
+    "EJAxERvKU4kEVXn3NarjvRtgaMaJyP9ZuMeKA7JJpump",
+    "nxPqZ4F7ux8Vph5NFu25rEP6Kx9Gr1U6Fmj36Rjpump",
+    "BQ3yawMJwU7RCoFagJ3Go7AYMBDxzeNAKiRC2qTbpump",
+    "8jzaPWdXXmofqBSFUcshRcDE4vsnFZgtcBsoSqmepump",
+    "Hg5Ja55T5wESq4vyFoiVCMeHXtGyVA69X2UHq8hgpump",
+    "33jENUQnjoitkMFpvNJcSHyLAHFWJuHwT6E3E8CNpump"
+   ],
+   "pasos": [
+    {
+     "tipo": "search",
+     "t1": 1793747449.5,
+     "fuente": "fixtures/jup_search.json",
+     "mints": [
+      "AMD8XwJXgQ9WV45Wyj9yFLejxzf2J6VM1PJY8bJEjeES",
+      "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "DDmGnuvroxVrb7CSyjYcezFU8gnAfhKasg4ZZezmpump",
+      "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+      "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+      "DJTu7vi8norVzdVAffgvb39VP7wjKeTsgaMBJrzfxvoF",
+      "DTmP2zzzakbV99e41nzCKp7BosgzHo63FNpUG88Dpump",
+      "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+      "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
+      "EcxeVbmFh6fu8htYBxi6TNTQK5PtGUfPCDnkyDf12JWU",
+      "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "697qJWKHWoAmPWioDEQvJ4P4C9UjuWYLvYK5nA5Mpump",
+      "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+      "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump",
+      "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc",
+      "WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp",
+      "HsprHxBRgiVaQdRf3TnKNuZZtaX9JUSPgMFdAkk6pump",
+      "EfRnwABuWZKxri55se639twy4jy3FRgYfri7wLJ5pump",
+      "GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump",
+      "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+      "CEMEy7jkeytkxq3qYjaKyQnKiUdHAMJDM1B1tv2Upump",
+      "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+      "1NJMqVM4PadjuzYmeB7zV7q7DV8oB3ExaQCd9x6KsLz",
+      "EicWvteVi2fWepEzS3FYWsnuPoP6caZfjnKqNvydLjCH",
+      "FjPKUGnF5zBpdEv18gT8FJCtxh3MKrFkoeYekgYr1win",
+      "NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg",
+      "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R",
+      "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3",
+      "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+      "22r9JGoWRBYc4Z1pkSFw8p2tdjefS2ZZshw1vr8bBC2K",
+      "6Na6huTtPekKeeJpmtpq8mw2ZVAC2qCaRBj8KeB4pump",
+      "METAewgxyPbgwsseH8T16a39CQ5VyVxZi9zXiDPY18m",
+      "BgsoS8jassxtUcwFZoT7FBnUSSSi3uKEuEo7GbS37eKB",
+      "HcRLc9VDgjLeK154xDawfb1dmVJ98DoSqcwTHGqiDeJR",
+      "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+      "9CPfv7rc6vxBd3jtovmZtf5Zy8bdvssv8c4BwzbGk147",
+      "9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump",
+      "EJAxERvKU4kEVXn3NarjvRtgaMaJyP9ZuMeKA7JJpump",
+      "nxPqZ4F7ux8Vph5NFu25rEP6Kx9Gr1U6Fmj36Rjpump",
+      "BQ3yawMJwU7RCoFagJ3Go7AYMBDxzeNAKiRC2qTbpump",
+      "8jzaPWdXXmofqBSFUcshRcDE4vsnFZgtcBsoSqmepump",
+      "Hg5Ja55T5wESq4vyFoiVCMeHXtGyVA69X2UHq8hgpump",
+      "33jENUQnjoitkMFpvNJcSHyLAHFWJuHwT6E3E8CNpump"
+     ]
+    },
+    {
+     "tipo": "dex",
+     "t1": 1793747458,
+     "age": "12",
+     "fuente": "fixtures/dex_tokens.json",
+     "mints": [
+      "AMD8XwJXgQ9WV45Wyj9yFLejxzf2J6VM1PJY8bJEjeES",
+      "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "DDmGnuvroxVrb7CSyjYcezFU8gnAfhKasg4ZZezmpump",
+      "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+      "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+      "DJTu7vi8norVzdVAffgvb39VP7wjKeTsgaMBJrzfxvoF",
+      "DTmP2zzzakbV99e41nzCKp7BosgzHo63FNpUG88Dpump",
+      "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+      "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
+      "EcxeVbmFh6fu8htYBxi6TNTQK5PtGUfPCDnkyDf12JWU",
+      "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "697qJWKHWoAmPWioDEQvJ4P4C9UjuWYLvYK5nA5Mpump",
+      "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+      "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump",
+      "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc",
+      "WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp",
+      "HsprHxBRgiVaQdRf3TnKNuZZtaX9JUSPgMFdAkk6pump",
+      "EfRnwABuWZKxri55se639twy4jy3FRgYfri7wLJ5pump",
+      "GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump",
+      "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+      "CEMEy7jkeytkxq3qYjaKyQnKiUdHAMJDM1B1tv2Upump",
+      "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+      "1NJMqVM4PadjuzYmeB7zV7q7DV8oB3ExaQCd9x6KsLz",
+      "EicWvteVi2fWepEzS3FYWsnuPoP6caZfjnKqNvydLjCH",
+      "FjPKUGnF5zBpdEv18gT8FJCtxh3MKrFkoeYekgYr1win",
+      "NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg",
+      "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R",
+      "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3"
+     ]
+    },
+    {
+     "tipo": "shield",
+     "t": 1793747460,
+     "fuente": "fixtures/jup_shield.json",
+     "mints": [
+      "AMD8XwJXgQ9WV45Wyj9yFLejxzf2J6VM1PJY8bJEjeES",
+      "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "DDmGnuvroxVrb7CSyjYcezFU8gnAfhKasg4ZZezmpump",
+      "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+      "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+      "DJTu7vi8norVzdVAffgvb39VP7wjKeTsgaMBJrzfxvoF",
+      "DTmP2zzzakbV99e41nzCKp7BosgzHo63FNpUG88Dpump",
+      "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+      "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
+      "EcxeVbmFh6fu8htYBxi6TNTQK5PtGUfPCDnkyDf12JWU",
+      "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "697qJWKHWoAmPWioDEQvJ4P4C9UjuWYLvYK5nA5Mpump",
+      "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+      "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump",
+      "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc",
+      "WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp",
+      "HsprHxBRgiVaQdRf3TnKNuZZtaX9JUSPgMFdAkk6pump",
+      "EfRnwABuWZKxri55se639twy4jy3FRgYfri7wLJ5pump",
+      "GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump",
+      "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+      "CEMEy7jkeytkxq3qYjaKyQnKiUdHAMJDM1B1tv2Upump",
+      "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+      "1NJMqVM4PadjuzYmeB7zV7q7DV8oB3ExaQCd9x6KsLz",
+      "EicWvteVi2fWepEzS3FYWsnuPoP6caZfjnKqNvydLjCH",
+      "FjPKUGnF5zBpdEv18gT8FJCtxh3MKrFkoeYekgYr1win",
+      "NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg",
+      "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R",
+      "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3",
+      "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+      "22r9JGoWRBYc4Z1pkSFw8p2tdjefS2ZZshw1vr8bBC2K",
+      "6Na6huTtPekKeeJpmtpq8mw2ZVAC2qCaRBj8KeB4pump",
+      "METAewgxyPbgwsseH8T16a39CQ5VyVxZi9zXiDPY18m",
+      "BgsoS8jassxtUcwFZoT7FBnUSSSi3uKEuEo7GbS37eKB",
+      "HcRLc9VDgjLeK154xDawfb1dmVJ98DoSqcwTHGqiDeJR",
+      "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+      "9CPfv7rc6vxBd3jtovmZtf5Zy8bdvssv8c4BwzbGk147",
+      "9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump",
+      "EJAxERvKU4kEVXn3NarjvRtgaMaJyP9ZuMeKA7JJpump",
+      "nxPqZ4F7ux8Vph5NFu25rEP6Kx9Gr1U6Fmj36Rjpump",
+      "BQ3yawMJwU7RCoFagJ3Go7AYMBDxzeNAKiRC2qTbpump",
+      "8jzaPWdXXmofqBSFUcshRcDE4vsnFZgtcBsoSqmepump",
+      "Hg5Ja55T5wESq4vyFoiVCMeHXtGyVA69X2UHq8hgpump",
+      "33jENUQnjoitkMFpvNJcSHyLAHFWJuHwT6E3E8CNpump"
+     ]
+    },
+    {
+     "tipo": "sol",
+     "valor": [
+      93.31,
+      1793747449.5,
+      1.73
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pc_con_buffer",
+   "descripcion": "El monitor: 130 pasadas de price v3 cada 30 s (con monedas quietas y huecos), search al principio y al final, DexScreener, Shield, velas y ventas.",
+   "historial_final": "vivo",
+   "ahora": 1793747470,
+   "precio_si": 30,
+   "mints": [
+    "AMD8XwJXgQ9WV45Wyj9yFLejxzf2J6VM1PJY8bJEjeES",
+    "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+    "DDmGnuvroxVrb7CSyjYcezFU8gnAfhKasg4ZZezmpump",
+    "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+    "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+    "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+    "DJTu7vi8norVzdVAffgvb39VP7wjKeTsgaMBJrzfxvoF",
+    "DTmP2zzzakbV99e41nzCKp7BosgzHo63FNpUG88Dpump",
+    "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+    "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
+    "EcxeVbmFh6fu8htYBxi6TNTQK5PtGUfPCDnkyDf12JWU",
+    "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+    "697qJWKHWoAmPWioDEQvJ4P4C9UjuWYLvYK5nA5Mpump",
+    "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+    "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump",
+    "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc",
+    "WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp",
+    "HsprHxBRgiVaQdRf3TnKNuZZtaX9JUSPgMFdAkk6pump",
+    "EfRnwABuWZKxri55se639twy4jy3FRgYfri7wLJ5pump",
+    "GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump",
+    "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "CEMEy7jkeytkxq3qYjaKyQnKiUdHAMJDM1B1tv2Upump",
+    "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+    "1NJMqVM4PadjuzYmeB7zV7q7DV8oB3ExaQCd9x6KsLz",
+    "EicWvteVi2fWepEzS3FYWsnuPoP6caZfjnKqNvydLjCH",
+    "FjPKUGnF5zBpdEv18gT8FJCtxh3MKrFkoeYekgYr1win",
+    "NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg",
+    "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R",
+    "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+    "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3",
+    "XsoBhf2ufR8fTyNSjqfU71DYGaE6Z3SUGAidpzriAA4",
+    "GbbesPbaYh5uiAZSYNXTc7w9jty1rpg3P9L4JeN4LkKc"
+   ],
+   "pasos": [
+    {
+     "tipo": "slot",
+     "slot": 465068656,
+     "t": 1793743505
+    },
+    {
+     "tipo": "search",
+     "t1": 1793743510,
+     "fuente": "fixtures/jup_search.json",
+     "mints": [
+      "AMD8XwJXgQ9WV45Wyj9yFLejxzf2J6VM1PJY8bJEjeES",
+      "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "DDmGnuvroxVrb7CSyjYcezFU8gnAfhKasg4ZZezmpump",
+      "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+      "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+      "DJTu7vi8norVzdVAffgvb39VP7wjKeTsgaMBJrzfxvoF",
+      "DTmP2zzzakbV99e41nzCKp7BosgzHo63FNpUG88Dpump",
+      "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+      "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
+      "EcxeVbmFh6fu8htYBxi6TNTQK5PtGUfPCDnkyDf12JWU",
+      "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "697qJWKHWoAmPWioDEQvJ4P4C9UjuWYLvYK5nA5Mpump",
+      "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+      "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump",
+      "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc",
+      "WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp",
+      "HsprHxBRgiVaQdRf3TnKNuZZtaX9JUSPgMFdAkk6pump",
+      "EfRnwABuWZKxri55se639twy4jy3FRgYfri7wLJ5pump",
+      "GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump",
+      "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+      "CEMEy7jkeytkxq3qYjaKyQnKiUdHAMJDM1B1tv2Upump",
+      "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+      "1NJMqVM4PadjuzYmeB7zV7q7DV8oB3ExaQCd9x6KsLz",
+      "EicWvteVi2fWepEzS3FYWsnuPoP6caZfjnKqNvydLjCH",
+      "FjPKUGnF5zBpdEv18gT8FJCtxh3MKrFkoeYekgYr1win",
+      "NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg",
+      "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R",
+      "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3",
+      "XsoBhf2ufR8fTyNSjqfU71DYGaE6Z3SUGAidpzriAA4",
+      "GbbesPbaYh5uiAZSYNXTc7w9jty1rpg3P9L4JeN4LkKc"
+     ],
+     "ajustes": {
+      "EfRnwABuWZKxri55se639twy4jy3FRgYfri7wLJ5pump": {
+       "stats5m": {
+        "numBuys": 1,
+        "numSells": 2,
+        "buyVolume": 12.5
+       }
+      }
+     }
+    },
+    {
+     "tipo": "pasadas",
+     "t0": 1793743570,
+     "cada": 30,
+     "n": 130,
+     "fuente": "fixtures/jup_price.json",
+     "mints": [
+      "AMD8XwJXgQ9WV45Wyj9yFLejxzf2J6VM1PJY8bJEjeES",
+      "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "DDmGnuvroxVrb7CSyjYcezFU8gnAfhKasg4ZZezmpump",
+      "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+      "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+      "DJTu7vi8norVzdVAffgvb39VP7wjKeTsgaMBJrzfxvoF",
+      "DTmP2zzzakbV99e41nzCKp7BosgzHo63FNpUG88Dpump",
+      "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+      "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
+      "EcxeVbmFh6fu8htYBxi6TNTQK5PtGUfPCDnkyDf12JWU",
+      "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "697qJWKHWoAmPWioDEQvJ4P4C9UjuWYLvYK5nA5Mpump",
+      "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+      "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump",
+      "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc",
+      "WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp",
+      "HsprHxBRgiVaQdRf3TnKNuZZtaX9JUSPgMFdAkk6pump",
+      "EfRnwABuWZKxri55se639twy4jy3FRgYfri7wLJ5pump",
+      "GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump",
+      "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+      "CEMEy7jkeytkxq3qYjaKyQnKiUdHAMJDM1B1tv2Upump",
+      "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+      "1NJMqVM4PadjuzYmeB7zV7q7DV8oB3ExaQCd9x6KsLz",
+      "EicWvteVi2fWepEzS3FYWsnuPoP6caZfjnKqNvydLjCH",
+      "FjPKUGnF5zBpdEv18gT8FJCtxh3MKrFkoeYekgYr1win",
+      "NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg",
+      "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R",
+      "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3",
+      "XsoBhf2ufR8fTyNSjqfU71DYGaE6Z3SUGAidpzriAA4"
+     ],
+     "quietas": [
+      "XsoBhf2ufR8fTyNSjqfU71DYGaE6Z3SUGAidpzriAA4",
+      "EfRnwABuWZKxri55se639twy4jy3FRgYfri7wLJ5pump"
+     ],
+     "semilla": 20261105,
+     "slot_ref": 465078539,
+     "t_ref": 1793747458,
+     "sol": [
+      93.3,
+      0.5
+     ]
+    },
+    {
+     "tipo": "dex",
+     "t1": 1793747450,
+     "age": "8",
+     "fuente": "fixtures/dex_tokens.json",
+     "mints": [
+      "AMD8XwJXgQ9WV45Wyj9yFLejxzf2J6VM1PJY8bJEjeES",
+      "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "DDmGnuvroxVrb7CSyjYcezFU8gnAfhKasg4ZZezmpump",
+      "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+      "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+      "DJTu7vi8norVzdVAffgvb39VP7wjKeTsgaMBJrzfxvoF",
+      "DTmP2zzzakbV99e41nzCKp7BosgzHo63FNpUG88Dpump",
+      "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+      "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
+      "EcxeVbmFh6fu8htYBxi6TNTQK5PtGUfPCDnkyDf12JWU",
+      "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "697qJWKHWoAmPWioDEQvJ4P4C9UjuWYLvYK5nA5Mpump",
+      "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+      "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump",
+      "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc",
+      "WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp",
+      "HsprHxBRgiVaQdRf3TnKNuZZtaX9JUSPgMFdAkk6pump",
+      "EfRnwABuWZKxri55se639twy4jy3FRgYfri7wLJ5pump",
+      "GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump",
+      "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+      "CEMEy7jkeytkxq3qYjaKyQnKiUdHAMJDM1B1tv2Upump",
+      "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+      "1NJMqVM4PadjuzYmeB7zV7q7DV8oB3ExaQCd9x6KsLz",
+      "EicWvteVi2fWepEzS3FYWsnuPoP6caZfjnKqNvydLjCH",
+      "FjPKUGnF5zBpdEv18gT8FJCtxh3MKrFkoeYekgYr1win",
+      "NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg",
+      "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R",
+      "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3"
+     ]
+    },
+    {
+     "tipo": "shield",
+     "t": 1793747455,
+     "fuente": "fixtures/jup_shield.json",
+     "mints": [
+      "AMD8XwJXgQ9WV45Wyj9yFLejxzf2J6VM1PJY8bJEjeES",
+      "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "DDmGnuvroxVrb7CSyjYcezFU8gnAfhKasg4ZZezmpump",
+      "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+      "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+      "DJTu7vi8norVzdVAffgvb39VP7wjKeTsgaMBJrzfxvoF",
+      "DTmP2zzzakbV99e41nzCKp7BosgzHo63FNpUG88Dpump",
+      "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+      "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
+      "EcxeVbmFh6fu8htYBxi6TNTQK5PtGUfPCDnkyDf12JWU",
+      "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "697qJWKHWoAmPWioDEQvJ4P4C9UjuWYLvYK5nA5Mpump",
+      "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+      "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump",
+      "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc",
+      "WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp",
+      "HsprHxBRgiVaQdRf3TnKNuZZtaX9JUSPgMFdAkk6pump",
+      "EfRnwABuWZKxri55se639twy4jy3FRgYfri7wLJ5pump",
+      "GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump",
+      "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+      "CEMEy7jkeytkxq3qYjaKyQnKiUdHAMJDM1B1tv2Upump",
+      "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+      "1NJMqVM4PadjuzYmeB7zV7q7DV8oB3ExaQCd9x6KsLz",
+      "EicWvteVi2fWepEzS3FYWsnuPoP6caZfjnKqNvydLjCH",
+      "FjPKUGnF5zBpdEv18gT8FJCtxh3MKrFkoeYekgYr1win",
+      "NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg",
+      "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R",
+      "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3",
+      "XsoBhf2ufR8fTyNSjqfU71DYGaE6Z3SUGAidpzriAA4"
+     ]
+    },
+    {
+     "tipo": "search",
+     "t1": 1793747458,
+     "fuente": "fixtures/jup_search.json",
+     "mints": [
+      "AMD8XwJXgQ9WV45Wyj9yFLejxzf2J6VM1PJY8bJEjeES",
+      "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "DDmGnuvroxVrb7CSyjYcezFU8gnAfhKasg4ZZezmpump",
+      "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+      "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+      "DJTu7vi8norVzdVAffgvb39VP7wjKeTsgaMBJrzfxvoF",
+      "DTmP2zzzakbV99e41nzCKp7BosgzHo63FNpUG88Dpump",
+      "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+      "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
+      "EcxeVbmFh6fu8htYBxi6TNTQK5PtGUfPCDnkyDf12JWU",
+      "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "697qJWKHWoAmPWioDEQvJ4P4C9UjuWYLvYK5nA5Mpump",
+      "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+      "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump",
+      "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc",
+      "WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp",
+      "HsprHxBRgiVaQdRf3TnKNuZZtaX9JUSPgMFdAkk6pump",
+      "EfRnwABuWZKxri55se639twy4jy3FRgYfri7wLJ5pump",
+      "GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump",
+      "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+      "CEMEy7jkeytkxq3qYjaKyQnKiUdHAMJDM1B1tv2Upump",
+      "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+      "1NJMqVM4PadjuzYmeB7zV7q7DV8oB3ExaQCd9x6KsLz",
+      "EicWvteVi2fWepEzS3FYWsnuPoP6caZfjnKqNvydLjCH",
+      "FjPKUGnF5zBpdEv18gT8FJCtxh3MKrFkoeYekgYr1win",
+      "NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg",
+      "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R",
+      "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3",
+      "XsoBhf2ufR8fTyNSjqfU71DYGaE6Z3SUGAidpzriAA4",
+      "GbbesPbaYh5uiAZSYNXTc7w9jty1rpg3P9L4JeN4LkKc"
+     ],
+     "ajustes": {
+      "HsprHxBRgiVaQdRf3TnKNuZZtaX9JUSPgMFdAkk6pump": {
+       "usdPrice": 0.01032329382413728,
+       "priceBlockId": 465078522,
+       "updatedAt": "2026-11-03T23:10:56.000Z"
+      },
+      "697qJWKHWoAmPWioDEQvJ4P4C9UjuWYLvYK5nA5Mpump": {
+       "usdPrice": 0.00003572991624289009,
+       "priceBlockId": 465078521,
+       "updatedAt": "2026-11-03T23:10:55.000Z"
+      },
+      "DTmP2zzzakbV99e41nzCKp7BosgzHo63FNpUG88Dpump": {
+       "usdPrice": 0.000011860408550471087,
+       "priceBlockId": 465078520,
+       "updatedAt": "2026-11-03T23:10:54.000Z"
+      }
+     }
+    },
+    {
+     "tipo": "velas",
+     "mint": "GbbesPbaYh5uiAZSYNXTc7w9jty1rpg3P9L4JeN4LkKc",
+     "t": 1793747440,
+     "fuente": "fixtures/gt_ohlcv.json",
+     "corrimiento": -260
+    },
+    {
+     "tipo": "velas",
+     "mint": "GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump",
+     "t": 1793747440,
+     "fuente": "fixtures/gt_ohlcv.json",
+     "corrimiento": -260
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "venta",
+     "mint": "HsprHxBRgiVaQdRf3TnKNuZZtaX9JUSPgMFdAkk6pump",
+     "valor": {
+      "ok": true,
+      "t": 1793747430,
+      "r": 0.9604,
+      "m": 100,
+      "app": "pumpfun",
+      "fallos": 0,
+      "trampa": false,
+      "sin_ruta": 0,
+      "apartada_hasta": null
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "venta",
+     "mint": "697qJWKHWoAmPWioDEQvJ4P4C9UjuWYLvYK5nA5Mpump",
+     "valor": {
+      "ok": false,
+      "t": 1793747070,
+      "r": 0.5,
+      "m": 25,
+      "app": "fomo",
+      "fallos": 3,
+      "trampa": true
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "gt_info",
+     "mint": "DTmP2zzzakbV99e41nzCKp7BosgzHo63FNpUG88Dpump",
+     "valor": {
+      "t": 1793747370,
+      "holders": 900,
+      "top10": 31.5,
+      "mint": "no",
+      "freeze": "no",
+      "honeypot": "no"
+     }
+    }
+   ]
+  },
+  {
+   "id": "pro_redes",
+   "descripcion": "Los fixtures de Radar Pro (4-11-2026): search, DexScreener, dos price v3 reales separadas 87 s, info y velas de GeckoTerminal y Shield.",
+   "historial_final": "vivo",
+   "ahora": 1793835200,
+   "precio_si": 30,
+   "mints": [
+    "EaxAUcXxNnVwcqm2BBocbows7D1XVY2Q63V38NEypump",
+    "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump"
+   ],
+   "pasos": [
+    {
+     "tipo": "search",
+     "t1": 1793835100,
+     "fuente": "fixtures-pro/jup_search_redes.json",
+     "mints": [
+      "EaxAUcXxNnVwcqm2BBocbows7D1XVY2Q63V38NEypump",
+      "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump"
+     ]
+    },
+    {
+     "tipo": "dex",
+     "t1": 1793835105,
+     "age": "3",
+     "fuente": "fixtures-pro/dex_tokens_redes.json",
+     "mints": [
+      "EaxAUcXxNnVwcqm2BBocbows7D1XVY2Q63V38NEypump",
+      "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump"
+     ]
+    },
+    {
+     "tipo": "precios",
+     "t1": 1793835110,
+     "fuente": "fixtures-pro/jup_price_a.json"
+    },
+    {
+     "tipo": "precios",
+     "t1": 1793835197,
+     "fuente": "fixtures-pro/jup_price_b.json"
+    },
+    {
+     "tipo": "gt_info",
+     "mint": "EaxAUcXxNnVwcqm2BBocbows7D1XVY2Q63V38NEypump",
+     "t": 1793835150,
+     "fuente": "fixtures-pro/gt_info_gta6.json"
+    },
+    {
+     "tipo": "gt_info",
+     "mint": "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump",
+     "t": 1793835151,
+     "fuente": "fixtures-pro/gt_info_trend.json"
+    },
+    {
+     "tipo": "velas",
+     "mint": "EaxAUcXxNnVwcqm2BBocbows7D1XVY2Q63V38NEypump",
+     "t": 1793835180,
+     "fuente": "fixtures-pro/gt_ohlcv_min1.json",
+     "corrimiento": 0
+    },
+    {
+     "tipo": "shield_avisos",
+     "t": 1793835160,
+     "mints": [
+      "EaxAUcXxNnVwcqm2BBocbows7D1XVY2Q63V38NEypump",
+      "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump"
+     ],
+     "avisos": {
+      "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump": [
+       {
+        "type": "NOT_VERIFIED",
+        "severity": "info"
+       },
+       {
+        "type": "HAS_MINT_AUTHORITY",
+        "severity": "warning"
+       },
+       {
+        "type": "X",
+        "severity": "CRITICAL"
+       },
+       "texto",
+       {
+        "type": null
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "raros",
+   "descripcion": "Entradas con tipos equivocados inyectadas en vivo: el ent sale igual que en Python (o vacío donde Python lanza).",
+   "historial_final": "vivo",
+   "ahora": 1793747470,
+   "precio_si": 30,
+   "mints": [
+    "RaroUno1111111111111111111111111111111111111",
+    "RaroDos1111111111111111111111111111111111111",
+    "RaroTres111111111111111111111111111111111111",
+    "RaroCuatro1111111111111111111111111111111111",
+    "RaroCinco11111111111111111111111111111111111",
+    "RaroSeis111111111111111111111111111111111111",
+    "RaroSiete11111111111111111111111111111111111",
+    "RaroOcho111111111111111111111111111111111111",
+    "RaroNueve11111111111111111111111111111111111",
+    "RaroDiez111111111111111111111111111111111111",
+    "RaroOnce111111111111111111111111111111111111",
+    "RaroDoce111111111111111111111111111111111111",
+    "RaroTrece11111111111111111111111111111111111",
+    "RaroCatorce111111111111111111111111111111111",
+    "RaroQuince1111111111111111111111111111111111",
+    "RaroDieciseis1111111111111111111111111111111",
+    "RaroDiecisiete111111111111111111111111111111",
+    "RaroDieciocho1111111111111111111111111111111",
+    "RaroDiecinueve111111111111111111111111111111"
+   ],
+   "pasos": [
+    {
+     "tipo": "sol",
+     "valor": [
+      95,
+      1793747460,
+      null
+     ]
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "jup",
+     "mint": "RaroUno1111111111111111111111111111111111111",
+     "valor": {
+      "precio": "0.5",
+      "t_precio": 1793747000,
+      "cambio_m5": "3",
+      "cambio_h1": 2,
+      "cambio_h6": "NaN",
+      "cambio_24h": "Infinity",
+      "mcap": true,
+      "launchpad": 5,
+      "organico_nivel": "HIGH",
+      "sus": 1,
+      "mint_libre": 0,
+      "freeze_libre": false,
+      "holders": "12",
+      "top_holders_pct": 7.5,
+      "creado_en": 1793740000,
+      "actualizado_en": "x",
+      "t_stats": 1793747400,
+      "ops5": 3,
+      "compras_vol_h1": 10,
+      "ventas_vol_h1": "2",
+      "vol24": "NaN",
+      "dev_pct": 1.25,
+      "dev_mints": 2,
+      "dev_migr": "NaN"
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "dex",
+     "mint": "RaroDos1111111111111111111111111111111111111",
+     "valor": {
+      "precio": 0.2,
+      "t_dato": 1793747460
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "dex",
+     "mint": "RaroTres111111111111111111111111111111111111",
+     "valor": {
+      "dex_id": 7,
+      "etiquetas": "LaunchLab",
+      "liq_quote": 10,
+      "quote_contrato": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "liquidez": 20,
+      "compras_m5": 1,
+      "ventas_m5": 2,
+      "t_dato": 1793747460,
+      "creado_en": 1793700000,
+      "precio": 0.3,
+      "compras_h1": 4,
+      "ventas_h1": 5,
+      "volumen_24h": 99.5,
+      "cambio_m5": -1.5
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "dex",
+     "mint": "RaroCuatro1111111111111111111111111111111111",
+     "valor": {
+      "dex_id": 7,
+      "etiquetas": [],
+      "precio": 0.4,
+      "t_dato": 1793747460
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "dex",
+     "mint": "RaroCinco11111111111111111111111111111111111",
+     "valor": {
+      "dex_id": "meteora_dlmm",
+      "etiquetas": [
+       "DLMM"
+      ],
+      "pool": "x",
+      "precio": 1.5,
+      "t_dato": 1793747455,
+      "liq_quote": 3.5,
+      "quote_contrato": "So11111111111111111111111111111111111111112",
+      "liquidez": 400
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "dex",
+     "mint": "RaroSeis111111111111111111111111111111111111",
+     "valor": {
+      "dex_id": "raydium",
+      "etiquetas": [
+       "CPMM"
+      ],
+      "precio": 2.5,
+      "t_dato": 1793747455,
+      "liq_quote": 1,
+      "quote_contrato": "otro",
+      "liquidez": 5
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "dex",
+     "mint": "RaroSiete11111111111111111111111111111111111",
+     "valor": {
+      "dex_id": "pumpswap",
+      "pool": "PoolSiete",
+      "precio": 3.5,
+      "t_dato": 1793747455,
+      "compras_m5": "NaN",
+      "ventas_m5": 1
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "jup",
+     "mint": "RaroSiete11111111111111111111111111111111111",
+     "valor": {
+      "graduated_pool": "PoolSiete",
+      "launchpad": "pump.fun",
+      "t_stats": 1793747450,
+      "actualizado_en": 1793747440,
+      "ops5": 7,
+      "precio": 3.6,
+      "t_precio": 1793747449
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "dex",
+     "mint": "RaroOcho111111111111111111111111111111111111",
+     "valor": {
+      "dex_id": "pumpswap",
+      "pool": "PoolOcho",
+      "precio": 3.5,
+      "t_dato": 1793747455
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "jup",
+     "mint": "RaroOcho111111111111111111111111111111111111",
+     "valor": {
+      "graduated_pool": "OtroPool",
+      "creado_en": 1793747400
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "shield",
+     "mint": "RaroNueve11111111111111111111111111111111111",
+     "valor": {
+      "t": 1793747000,
+      "graves": "abc"
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "jup",
+     "mint": "RaroNueve11111111111111111111111111111111111",
+     "valor": {
+      "precio": 1,
+      "t_precio": 1793747460
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "shield",
+     "mint": "RaroDiez111111111111111111111111111111111111",
+     "valor": [
+      "lista"
+     ]
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "venta",
+     "mint": "RaroOnce111111111111111111111111111111111111",
+     "valor": {
+      "ok": true,
+      "t": 1793747400.5,
+      "r": "NaN",
+      "extra": 1,
+      "fallos": 2
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "precios",
+     "mint": "RaroOnce111111111111111111111111111111111111",
+     "valor": [
+      "NaN",
+      1793747460,
+      "j",
+      5
+     ]
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "precios",
+     "mint": "RaroDoce111111111111111111111111111111111111",
+     "valor": [
+      0.1,
+      1793747400,
+      "j",
+      1
+     ]
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "dex",
+     "mint": "RaroDoce111111111111111111111111111111111111",
+     "valor": {
+      "dex_id": "raydium",
+      "precio": 0.11,
+      "t_dato": 1793747450,
+      "creado_en": 1793000000
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "jup",
+     "mint": "RaroTrece11111111111111111111111111111111111",
+     "valor": []
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "dex",
+     "mint": "RaroTrece11111111111111111111111111111111111",
+     "valor": {
+      "dex_id": "orca",
+      "precio": 5,
+      "t_dato": 1793747400,
+      "compras_h1": 3,
+      "ventas_h1": 4
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "jup",
+     "mint": "RaroCatorce111111111111111111111111111111111",
+     "valor": "hola"
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "velas",
+     "mint": "RaroQuince1111111111111111111111111111111111",
+     "valor": {
+      "sigma_h": "0.3"
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "velas",
+     "mint": "RaroDieciseis1111111111111111111111111111111",
+     "valor": {
+      "sigma_h": 0.21
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "gt_info",
+     "mint": "RaroDieciseis1111111111111111111111111111111",
+     "valor": {
+      "holders": 5.5,
+      "top10": "7",
+      "mint": "no",
+      "freeze": "yes",
+      "honeypot": "yes"
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "dex",
+     "mint": "RaroDiecisiete111111111111111111111111111111",
+     "valor": {
+      "dex_id": "pumpfun",
+      "precio": 0.001,
+      "t_dato": 1793747460,
+      "liq_quote": 30,
+      "quote_contrato": "So11111111111111111111111111111111111111112"
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "jup",
+     "mint": "RaroDieciocho1111111111111111111111111111111",
+     "valor": {
+      "graduated_pool": "P18"
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "dex",
+     "mint": "RaroDieciocho1111111111111111111111111111111",
+     "valor": {
+      "dex_id": "pumpfun",
+      "precio": 0.002,
+      "t_dato": 1793747460
+     }
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "precios",
+     "mint": "RaroDiecinueve111111111111111111111111111111",
+     "valor": [
+      0.5,
+      1793747465,
+      "j",
+      9
+     ]
+    },
+    {
+     "tipo": "inyectar",
+     "mapa": "jup",
+     "mint": "RaroDiecinueve111111111111111111111111111111",
+     "valor": {
+      "creado_en": 1793747900,
+      "precio": 0.6,
+      "t_precio": 1793747468
+     }
+    }
+   ]
+  },
+  {
+   "id": "sol_raro",
+   "descripcion": "vivo.sol con forma de diccionario: Python lanza KeyError en cada ent (ent vacío).",
+   "historial_final": "vivo",
+   "ahora": 1793747470,
+   "precio_si": 30,
+   "mints": [
+    "AMD8XwJXgQ9WV45Wyj9yFLejxzf2J6VM1PJY8bJEjeES",
+    "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij"
+   ],
+   "pasos": [
+    {
+     "tipo": "search",
+     "t1": 1793747449.5,
+     "fuente": "fixtures/jup_search.json",
+     "mints": [
+      "AMD8XwJXgQ9WV45Wyj9yFLejxzf2J6VM1PJY8bJEjeES",
+      "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij"
+     ]
+    },
+    {
+     "tipo": "sol",
+     "valor": {
+      "a": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "sol_texto",
+   "descripcion": "vivo.sol como texto: s_usd sale null y la liquidez en SOL no se mide; age de DexScreener no numérica.",
+   "historial_final": "vivo",
+   "ahora": 1793747470,
+   "precio_si": 15,
+   "mints": [
+    "AMD8XwJXgQ9WV45Wyj9yFLejxzf2J6VM1PJY8bJEjeES",
+    "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+    "DDmGnuvroxVrb7CSyjYcezFU8gnAfhKasg4ZZezmpump",
+    "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+    "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+    "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
+   ],
+   "pasos": [
+    {
+     "tipo": "dex",
+     "t1": 1793747458,
+     "age": "abc",
+     "fuente": "fixtures/dex_tokens.json",
+     "mints": [
+      "AMD8XwJXgQ9WV45Wyj9yFLejxzf2J6VM1PJY8bJEjeES",
+      "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "DDmGnuvroxVrb7CSyjYcezFU8gnAfhKasg4ZZezmpump",
+      "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+      "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
+     ]
+    },
+    {
+     "tipo": "sol",
+     "valor": "x"
+    }
+   ]
+  }
+ ],
+ "funciones": {
+  "num": [
+   " 1_000.5 ",
+   "1e400",
+   "nan",
+   "inf",
+   ".5",
+   "5.",
+   "+1.5",
+   "1__0",
+   "0x10",
+   "",
+   " ",
+   true,
+   false,
+   null,
+   [],
+   {},
+   "1e5",
+   "-0",
+   "12abc",
+   3,
+   2.5,
+   -1e-320
+  ],
+  "epoca": [
+   "2026-11-04T23:30:56.684791462Z",
+   "2025-01-29T00:42:42Z",
+   "2024-06-05T08:55:25.527Z",
+   "2026-11-04T23:30:56.1Z",
+   "2026-11-04 23:30:56Z",
+   "20261104T233056Z",
+   "2026-11-04T23:30Z",
+   "2026-11-04T23:30:56+02:00",
+   "2026-11-04T23Z",
+   "2026-11-04T2330Z",
+   "2026-11-04T23:30:56,5Z",
+   "2026-11-04T23:30:56.Z",
+   "2026-11-04T23:30:56+0000",
+   "2026-11-04T23:30:56-06",
+   "2026-11-04T23:30:56+05:30:15",
+   "2026-02-30T00:00:00Z",
+   "2026-11-04T24:00:00Z",
+   "2026-11-04T23:60:00Z",
+   "2026-11-04T23:30:60Z",
+   "2026-11-04T23:30:56Z ",
+   "0001-01-01T00:00:00Z",
+   "9999-12-31T23:59:59Z",
+   "2026-1-4T00:00:00Z",
+   "+2026-11-04",
+   "2026-11-04T23:30:5",
+   "None",
+   "",
+   "ZZ",
+   "2028-02-29T12:00:00Z",
+   "2027-02-29T12:00:00Z",
+   "2026-11-04T23:30:56.123+05:30",
+   "2026-11-04T23:30:56+24:00",
+   1738111362
+  ],
+  "limpiar": [
+   [
+    "  Hola\u0000mundo\u001f ",
+    80
+   ],
+   [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    20
+   ],
+   [
+    "ÁÉÍÓÚñ😀ÁÉÍÓÚñ😀ÁÉÍÓÚñ😀ÁÉÍÓÚñ😀ÁÉÍÓÚñ😀",
+    12
+   ],
+   [
+    null,
+    10
+   ],
+   [
+    0,
+    5
+   ],
+   [
+    false,
+    5
+   ],
+   [
+    12,
+    10
+   ],
+   [
+    " espacio ",
+    20
+   ],
+   [
+    "abc",
+    3
+   ],
+   [
+    "abcd",
+    3
+   ]
+  ],
+  "fase": [
+   [
+    {
+     "dex_id": "pumpfun"
+    },
+    null
+   ],
+   [
+    {
+     "dex_id": "pumpswap",
+     "pool": "A"
+    },
+    {
+     "graduated_pool": "A"
+    }
+   ],
+   [
+    {
+     "dex_id": "pumpswap",
+     "pool": "A"
+    },
+    {
+     "graduated_pool": "B"
+    }
+   ],
+   [
+    {
+     "dex_id": "pumpswap",
+     "pool": "A"
+    },
+    null
+   ],
+   [
+    {
+     "dex_id": "raydium",
+     "etiquetas": [
+      "CLMM"
+     ]
+    },
+    null
+   ],
+   [
+    {
+     "dex_id": "raydium",
+     "etiquetas": [
+      "CPMM"
+     ]
+    },
+    null
+   ],
+   [
+    {
+     "dex_id": "raydium"
+    },
+    null
+   ],
+   [
+    {
+     "dex_id": "raydium",
+     "etiquetas": [
+      "LaunchLab"
+     ]
+    },
+    null
+   ],
+   [
+    {
+     "dex_id": "meteora",
+     "etiquetas": [
+      "DBC"
+     ]
+    },
+    null
+   ],
+   [
+    {
+     "dex_id": "meteora",
+     "etiquetas": [
+      "DLMM"
+     ]
+    },
+    null
+   ],
+   [
+    {
+     "dex_id": "meteoradyn",
+     "etiquetas": [
+      "DYN2"
+     ]
+    },
+    null
+   ],
+   [
+    {
+     "dex_id": "orca",
+     "etiquetas": [
+      "wp"
+     ]
+    },
+    null
+   ],
+   [
+    null,
+    {
+     "launchpad": "pump.fun"
+    }
+   ],
+   [
+    null,
+    {
+     "launchpad": "bonk"
+    }
+   ],
+   [
+    null,
+    null
+   ],
+   [
+    {},
+    null
+   ],
+   [
+    {
+     "dex_id": "pumpfun"
+    },
+    {
+     "graduated_pool": "X"
+    }
+   ],
+   [
+    null,
+    {
+     "graduated_pool": "X"
+    }
+   ],
+   [
+    {
+     "x": 1
+    },
+    null
+   ],
+   [
+    {
+     "dex_id": 5
+    },
+    null
+   ],
+   [
+    {
+     "dex_id": 5,
+     "etiquetas": "LaunchLab"
+    },
+    null
+   ],
+   [
+    {
+     "dex_id": "raydium",
+     "etiquetas": "CLMMx"
+    },
+    null
+   ],
+   [
+    {
+     "dex_id": "raydium",
+     "etiquetas": 3
+    },
+    null
+   ],
+   [
+    {
+     "dex_id": "pumpswap"
+    },
+    {
+     "graduated_pool": "X"
+    }
+   ],
+   [
+    [
+     "lista"
+    ],
+    null
+   ],
+   [
+    null,
+    "texto"
+   ],
+   [
+    {
+     "dex_id": "pumpfun"
+    },
+    {
+     "graduated_pool": ""
+    }
+   ]
+  ],
+  "shield": [
+   [],
+   null,
+   "x",
+   [
+    {
+     "type": "NOT_VERIFIED"
+    }
+   ],
+   [
+    {
+     "type": "freeze_authority"
+    },
+    {
+     "type": "HAS_FREEZE_AUTHORITY"
+    },
+    {
+     "type": "TRANSFER_FEE_HIGH",
+     "severity": "warning"
+    }
+   ],
+   [
+    {
+     "type": "raro",
+     "severity": "Critical"
+    },
+    {
+     "type": "otro",
+     "severity": "critical"
+    }
+   ],
+   [
+    {
+     "type": 5,
+     "severity": null
+    },
+    3,
+    null,
+    {
+     "severity": "critical"
+    }
+   ],
+   [
+    {
+     "type": "PERMANENT_DELEGATE"
+    },
+    {
+     "type": "MINT_AUTHORITY"
+    },
+    {
+     "type": "NOT_SELLABLE"
+    },
+    {
+     "type": "NON_TRANSFERABLE"
+    },
+    {
+     "type": "TRANSFER_HOOK"
+    },
+    {
+     "type": "LOW_LIQUIDITY"
+    },
+    {
+     "type": "NEW_LISTING"
+    },
+    {
+     "type": "HIGH_SUPPLY_CONCENTRATION"
+    },
+    {
+     "type": "LOW_ORGANIC_ACTIVITY"
+    }
+   ]
+  ],
+  "resumir_jupiter": {
+   "t": 1793747449.5,
+   "fuentes": [
+    "fixtures/jup_search.json",
+    "fixtures/jup_lista.json",
+    "fixtures-pro/jup_search_redes.json",
+    "fixtures-pro/jup_toptrending_1h.json"
+   ]
+  },
+  "resumir_par": {
+   "ahora": 1793747458,
+   "fuentes": [
+    "fixtures/dex_tokens.json",
+    "fixtures-pro/dex_tokens_redes.json"
+   ]
+  },
+  "gt_info": {
+   "t": 1793835150,
+   "fuentes": [
+    "fixtures-pro/gt_info_gta6.json",
+    "fixtures-pro/gt_info_trend.json",
+    "fixtures-pro/gt_429.json"
+   ]
+  },
+  "velas": [
+   [
+    "fixtures/gt_ohlcv.json",
+    1793747700
+   ],
+   [
+    "fixtures/gt_ohlcv.json",
+    1793746000
+   ],
+   [
+    "fixtures-pro/gt_ohlcv_min1.json",
+    1793835180
+   ],
+   [
+    "fixtures-pro/gt_ohlcv_min1.json",
+    1793700000
+   ]
+  ],
+  "redondeo": [
+   0.125,
+   2.675,
+   10.03125,
+   -0.125,
+   1793747451.05,
+   1793747451.15,
+   0.0014222883209244507,
+   95.42296800151573,
+   999999.5,
+   1e-7,
+   123456789.123,
+   -0.000499999
+  ]
+ }
+}
