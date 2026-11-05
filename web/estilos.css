@@ -31,7 +31,7 @@
   --foco: #8a8a93;
   --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   --sans: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
-  --ancho: 1480px;
+  --ancho: 92.5rem;
   --gut: 24px;
   --gut-i: max(var(--gut), env(safe-area-inset-left));
   --gut-d: max(var(--gut), env(safe-area-inset-right));
@@ -40,10 +40,14 @@
   --toque: 30px;
   --mascara: linear-gradient(to right, #000 calc(100% - 48px), transparent);
 }
-@media (max-width: 767px) { :root { --gut: 16px; --barra-alto: 56px; } }
+/* Texto al 200 % (§7.4): los cortes de ancho van en em (767 px = 47,9375 em con la letra normal) y los anchos fijos
+   en rem. Con la letra del navegador o del sistema al doble, la página se reordena como si la pantalla midiera la
+   mitad (igual que con el zoom): a 1440 px sale la vista del teléfono y nada se corta ni se solapa. app.js usa los
+   mismos cortes en em. Los de alto (max-height: 500px, teléfono en horizontal) siguen en px: dependen de la pantalla. */
+@media (max-width: 47.9375em) { :root { --gut: 16px; --barra-alto: 56px; } }
 /* En pantallas táctiles todo lo que se toca mide 44 px o más (§7.3). */
-@media (max-width: 767px), (pointer: coarse) { :root { --toque: 44px; } }
-@media (max-width: 767px) { div.seg button { min-height: var(--toque); } .estado { min-width: 44px; } }
+@media (max-width: 47.9375em), (pointer: coarse) { :root { --toque: 44px; } }
+@media (max-width: 47.9375em) { div.seg button { min-height: var(--toque); } .estado { min-width: 44px; } }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -101,7 +105,7 @@ main:focus { outline: 0; }
 /* El campo quita el contorno de su input, así que lo pone la caja (§2.5: nunca se quita sin poner otro). */
 .campo:focus-within, .b-campo:focus-within { outline: 2px solid var(--foco); outline-offset: 2px; }
 .campo input { height: 100%; }
-.campo input { width: 64px; min-width: 0; border: 0; background: transparent; outline: 0; text-align: right; font-family: var(--mono); font-size: .8125rem; color: #fff; }
+.campo input { width: 4rem; min-width: 0; border: 0; background: transparent; outline: 0; text-align: right; font-family: var(--mono); font-size: .8125rem; color: #fff; }
 .campo input::-webkit-inner-spin-button, .campo input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .campo input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .seg { display: flex; min-height: var(--toque); border: 1px solid var(--line2); border-radius: 6px; overflow: hidden; flex: none; }
@@ -113,14 +117,14 @@ main:focus { outline: 0; }
 .seg button:disabled { color: var(--tx3); cursor: default; opacity: .55; }
 
 /* Buscador (§4.5) */
-.buscar { position: relative; flex: 0 1 230px; min-width: 150px; }
+.buscar { position: relative; flex: 0 1 14.375rem; min-width: 9.375rem; }
 .b-campo { display: flex; align-items: center; gap: 7px; height: var(--toque); padding: 0 6px 0 9px; border: 1px solid var(--line2); border-radius: 6px; background: var(--s1); color: var(--tx3); }
 .b-campo:focus-within { border-color: var(--line3); color: var(--tx2); }
 .b-campo input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--tx); font-size: .8125rem; }
 .b-campo input::placeholder { color: var(--tx3); }
 .b-campo input::-webkit-search-cancel-button { display: none; }
 kbd { font-family: var(--mono); font-size: .6875rem; color: var(--tx3); border: 1px solid var(--line2); border-radius: 4px; padding: 0 5px; line-height: 17px; }
-.b-res { position: absolute; top: calc(100% + 6px); right: 0; width: max(100%, 380px); max-width: calc(100vw - 32px); max-height: min(70vh, 520px); overflow-y: auto; background: var(--ficha); border: 1px solid var(--line2); border-radius: 8px; z-index: 40; }
+.b-res { position: absolute; top: calc(100% + 6px); right: 0; width: max(100%, 23.75rem); max-width: calc(100vw - 32px); max-height: min(70vh, 520px); overflow-y: auto; background: var(--ficha); border: 1px solid var(--line2); border-radius: 8px; z-index: 40; }
 .b-op { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; color: var(--tx); }
 .b-op:last-child { border-bottom: 0; }
 .b-op:hover, .b-op[aria-selected="true"] { background: var(--s2); }
@@ -132,7 +136,7 @@ kbd { font-family: var(--mono); font-size: .6875rem; color: var(--tx3); border: 
 .b-nada b { display: block; color: var(--tx2); font-weight: 500; }
 
 /* Desplegable de fuentes (§4.2) */
-.pop { position: absolute; top: calc(100% + 8px); right: 0; width: 310px; max-width: calc(100vw - 32px); background: var(--ficha); border: 1px solid var(--line2); border-radius: 8px; padding: 6px 0; z-index: 40; font-size: .75rem; }
+.pop { position: absolute; top: calc(100% + 8px); right: 0; width: 19.375rem; max-width: calc(100vw - 32px); background: var(--ficha); border: 1px solid var(--line2); border-radius: 8px; padding: 6px 0; z-index: 40; font-size: .75rem; }
 .pop-f { display: flex; align-items: flex-start; gap: 8px; padding: 7px 14px; color: var(--tx2); }
 .pop-f .punto { margin-top: 5px; --c: var(--up); }
 .pop-f.ambar .punto { --c: var(--warn); }
@@ -205,21 +209,23 @@ section { margin-bottom: 40px; scroll-margin-top: calc(var(--cab-alto) + 12px); 
 .dup { font-family: var(--mono); font-size: .6875rem; color: var(--tx3); font-weight: 400; white-space: nowrap; }
 
 /* ---------- Lo que más se mueve (§4.9) ---------- */
-.movers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.movers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17.5rem, 100%), 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .mv { position: relative; background: var(--s1); padding: 14px 16px; cursor: pointer; min-width: 0; }
 .mv:hover { background: var(--s2); }
 .mv:focus-visible { outline-offset: -2px; border-radius: 0; }
 .mv.es-si::before, .fm.es-si::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 2px; border-radius: 0 2px 2px 0; background: var(--up); }
 .mv-cab { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .mv-id { min-width: 0; flex: 1; }
-.mv-tk { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.mv-tk b { font-weight: 600; font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* El ticker nunca se corta con «…»: si no cabe con la X, la X baja; si no cabe solo, se parte (F1). */
+.mv-tk { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+.mv-tk b { font-weight: 600; font-size: .875rem; max-width: 100%; overflow-wrap: break-word; }
 .mv-id .sub { color: var(--tx3); font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mv-ver { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex: none; text-align: right; }
 .mv-ver .vivo { font-size: .75rem; color: var(--tx2); }
 .mv-pl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
 .mv-pl > div { min-width: 0; }
-.mv-pl span { display: block; color: var(--tx3); font-size: .6875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* El rótulo («$100 en FOMO hace 24 h») pasa a dos líneas si no cabe: cortado, no se sabría de qué lapso es. */
+.mv-pl > div > span { display: block; color: var(--tx3); font-size: .6875rem; overflow-wrap: break-word; }
 .mv-pl strong { display: block; font-family: var(--mono); font-size: 1.125rem; font-weight: 500; letter-spacing: -.02em; margin-top: 2px; white-space: nowrap; width: fit-content; max-width: 100%; }
 /* Lo pequeño bajo la cifra pasa a dos líneas si no cabe («sin liquidez medible ·» / «+80,4 % en 1 h»), nunca «…». */
 .mv-pl em { display: block; font-style: normal; font-size: .6875rem; color: var(--tx3); font-family: var(--mono); overflow-wrap: break-word; }
@@ -234,14 +240,14 @@ section { margin-bottom: 40px; scroll-margin-top: calc(var(--cab-alto) + 12px); 
 /* Estado vacío de «Para entrar» (§4.10) */
 .vacio-si { padding: 20px; }
 .vacio-si h3 { font-size: .9375rem; font-weight: 600; }
-.vacio-si > p { color: var(--tx2); margin-top: 6px; max-width: 760px; }
+.vacio-si > p { color: var(--tx2); margin-top: 6px; max-width: 47.5rem; }
 .vs-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; margin-top: 16px; }
 .vs-grid h4 { font-size: .75rem; font-weight: 500; color: var(--tx3); margin-bottom: 8px; }
 .condiciones { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 24px; counter-reset: c; font-size: .75rem; color: var(--tx2); }
 .condiciones li { break-inside: avoid; position: relative; padding-left: 22px; margin-bottom: 6px; counter-increment: c; }
 .condiciones li::before { content: counter(c); position: absolute; left: 0; top: 0; font-family: var(--mono); color: var(--tx3); }
 .frenos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: .75rem; color: var(--tx2); }
-.frenos li { display: grid; grid-template-columns: minmax(0, 1fr) 120px 28px; gap: 10px; align-items: center; }
+.frenos li { display: grid; grid-template-columns: minmax(0, 1fr) 120px minmax(1.75rem, auto); gap: 10px; align-items: center; }
 .frenos li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .frenos .b { height: 6px; border-radius: 3px; background: var(--s3); overflow: hidden; }
 .frenos .b i { display: block; height: 100%; background: var(--warn); border-radius: 3px; }
@@ -262,7 +268,7 @@ section { margin-bottom: 40px; scroll-margin-top: calc(var(--cab-alto) + 12px); 
 .ico-x:hover { border-color: var(--line3); }
 .ico-x::after, .estrella::after { content: ""; position: absolute; inset: -7px; }
 .estrella::after { inset: -2px; }
-@media (pointer: coarse), (max-width: 767px) { .ico-x::after, .estrella::after { inset: -13px; } }
+@media (pointer: coarse), (max-width: 47.9375em) { .ico-x::after, .estrella::after { inset: -13px; } }
 
 /* ---------- Tabla «Todas las monedas» (§4.12) ---------- */
 .tabla { border: 1px solid var(--line); border-radius: 8px; overflow: clip; }
@@ -287,23 +293,27 @@ td.c-pre .vivo { font-size: .8125rem; font-weight: 500; }
 /* El precio nunca se corta con «…»: la columna mide lo que pide la cifra más larga («• 0,00003245»). */
 tbody td.c-pre { overflow: visible; text-overflow: clip; }
 .th-mon { width: auto; }
-.th-ver { width: 210px; }
-.th-pre { width: 118px; }
-.th-spark { width: 84px; }
-.th-cam { width: 76px; }
-.th-e { width: 84px; }
-.th-g { width: 96px; }
-.th-enl { width: 150px; }
+/* Anchos de columna en rem: con el texto al 200 % crecen con la letra y las cifras no se montan en la columna de al lado. */
+.th-ver { width: 13.125rem; }
+.th-pre { width: 7.375rem; }
+.th-spark { width: 5.25rem; }
+.th-cam { width: 4.75rem; }
+.th-e { width: 5.25rem; }
+.th-g { width: 6rem; }
+.th-enl { width: 9.375rem; }
 .moneda { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .moneda .estrella { margin: 0 -2px 0 -8px; }
 .moneda > div { min-width: 0; }
 .moneda small { display: block; color: var(--tx3); font-size: .75rem; overflow: hidden; text-overflow: ellipsis; }
-.m-tk { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.link-ficha { border: 0; background: none; padding: 0; font-weight: 600; color: var(--tx); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* El ticker de la tabla tampoco se corta: la celda de la moneda admite dos líneas. */
+td.c-mon { white-space: normal; }
+.m-tk { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+.link-ficha { border: 0; background: none; padding: 0; font-weight: 600; color: var(--tx); text-align: left; max-width: 100%; overflow-wrap: break-word; }
+.moneda small { white-space: nowrap; }
 .link-ficha:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--tx3); }
 /* La línea de «¿Le meto?» admite 2 líneas antes de cortarse (con el texto entero en el title). */
 td.c-ver { white-space: normal; padding-top: 6px; padding-bottom: 6px; }
-.c-ver small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; color: var(--tx3); font-size: .75rem; line-height: 1.35; max-width: 220px; overflow: hidden; overflow-wrap: anywhere; }
+.c-ver small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; color: var(--tx3); font-size: .75rem; line-height: 1.35; max-width: 13.75rem; overflow: hidden; overflow-wrap: anywhere; }
 .spark { width: 64px; height: 20px; display: block; margin-left: auto; overflow: visible; }
 .spark path { fill: none; stroke: var(--tx3); stroke-width: 1.4; stroke-linejoin: round; }
 .spark.up path { stroke: var(--up); }
@@ -326,7 +336,7 @@ td.c-ver { white-space: normal; padding-top: 6px; padding-bottom: 6px; }
 .col-der > section { margin-bottom: 24px; }
 .panel { border: 1px solid var(--line); border-radius: 8px; background: var(--s1); overflow: hidden; }
 .mt-panel { margin-top: 16px; }
-.p-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 11px 16px; border-bottom: 1px solid var(--line); }
+.p-cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; padding: 11px 16px; border-bottom: 1px solid var(--line); }
 .p-cab h3 { font-size: .8125rem; font-weight: 600; flex: none; white-space: nowrap; }
 .p-cab .t3 { font-size: .75rem; text-align: right; }
 .fila { display: flex; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); align-items: flex-start; position: relative; }
@@ -375,7 +385,7 @@ td.c-ver { white-space: normal; padding-top: 6px; padding-bottom: 6px; }
 .kv > div { padding: 12px 16px; border-right: 1px solid var(--line); min-width: 0; }
 .kv > div:last-child { border-right: 0; }
 .kv > div > span { display: block; color: var(--tx3); font-size: .75rem; }
-.kv strong { display: block; font-family: var(--mono); font-size: 1.0625rem; font-weight: 500; margin: 2px 0 1px; white-space: nowrap; }
+.kv strong { display: block; font-family: var(--mono); font-size: 1.0625rem; font-weight: 500; margin: 2px 0 1px; overflow-wrap: break-word; }
 .kv small { display: block; color: var(--tx3); font-size: .75rem; }
 .ttwo-cuerpo { padding: 12px 16px 14px; }
 .t-ttwo { table-layout: auto; font-size: .8125rem; }
@@ -438,7 +448,7 @@ td.c-ver { white-space: normal; padding-top: 6px; padding-bottom: 6px; }
 .avisos[popover]:not(:popover-open) { display: none; }
 /* Con la ficha abierta, el aviso sube para no tapar su barra de botones. */
 body:has(.ficha[open]) .avisos { bottom: calc(80px + env(safe-area-inset-bottom)); }
-.aviso { position: relative; pointer-events: auto; width: min(380px, calc(100vw - 32px)); display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 8px; align-items: center; padding: 12px 8px 12px 16px; background: var(--ficha); border: 1px solid var(--line2); border-radius: 8px; animation: entra .22s ease-out; }
+.aviso { position: relative; pointer-events: auto; width: min(23.75rem, calc(100vw - 32px)); container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 8px; align-items: center; padding: 12px 8px 12px 16px; background: var(--ficha); border: 1px solid var(--line2); border-radius: 8px; animation: entra .22s ease-out; }
 .aviso::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 2px; border-radius: 0 2px 2px 0; background: var(--c, var(--up)); }
 .aviso.n-riesgo { --c: var(--dn); }
 .aviso.n-aviso { --c: var(--warn); }
@@ -457,7 +467,7 @@ body:has(.ficha[open]) .avisos { bottom: calc(80px + env(safe-area-inset-bottom)
 /* ---------- Ficha (§4.23) ---------- */
 .ficha {
   position: fixed; inset: 0 0 0 auto; margin: 0 0 0 auto; padding: 0;
-  width: min(640px, 100%); max-width: 100%; height: 100%; max-height: 100%;
+  width: min(40rem, 100%); max-width: 100%; height: 100%; max-height: 100%;
   border: 0; border-left: 1px solid var(--line2); background: var(--ficha); color: var(--tx);
   overflow-y: auto; overscroll-behavior: contain;
   transform: translateX(100%);
@@ -473,8 +483,8 @@ body:has(.ficha[open]) .avisos { bottom: calc(80px + env(safe-area-inset-bottom)
 .f-f1 { display: flex; gap: 12px; align-items: center; min-width: 0; }
 .f-f1 > .logo { width: 36px; height: 36px; font-size: 12px; }
 .f-nom { min-width: 0; flex: 1; }
-.f-tk { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.f-tk h3 { font-size: 1.125rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.f-tk { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+.f-tk h3 { font-size: 1.125rem; font-weight: 600; max-width: 100%; overflow-wrap: break-word; }
 .f-tk .estrella { margin-left: 2px; }
 .f-sub { font-size: .75rem; color: var(--tx3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .f-f2 { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; margin-top: 8px; }
@@ -525,7 +535,7 @@ ul.lista.en-contra li::before { background: var(--warn); }
 .montos button { min-height: var(--toque); min-width: var(--toque); padding: 0 10px; border: 1px solid var(--line2); border-radius: 6px; background: var(--s1); color: var(--tx2); font-family: var(--mono); }
 .montos button[aria-pressed="true"], .montos button:hover { color: #fff; border-color: var(--line3); }
 .montos button[aria-pressed="true"] { background: var(--s3); }
-.montos .campo input { width: 72px; }
+.montos .campo input { width: 4.5rem; }
 .rango { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
 .rango input { flex: 1; min-width: 0; height: var(--toque); accent-color: #d4d4d8; }
 .rango span { flex: 1.4; min-width: 0; color: var(--tx2); }
@@ -567,9 +577,10 @@ ul.lista.en-contra li::before { background: var(--warn); }
 .checks li > .der-c { margin-left: auto; color: var(--tx3); font-size: .75rem; white-space: nowrap; padding-left: 8px; }
 .contrato { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
 .contrato code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: .75rem; color: var(--tx2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; background: var(--s1); }
-.f-acc { position: sticky; bottom: 0; z-index: 3; display: flex; gap: 8px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: rgba(5, 5, 5, .95); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
+/* Ningún botón se corta (F1): si no caben en una fila, pasan a la siguiente; el principal nunca baja de su texto. */
+.f-acc { container: facc / inline-size; position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: rgba(5, 5, 5, .95); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
 .f-acc .btn { min-height: 40px; min-width: 40px; flex: none; }
-.f-acc .btn.pri { flex: 1; }
+.f-acc .btn.pri { flex: 1 0 auto; max-width: 100%; white-space: normal; }
 .f-acc .corta { display: none; }
 
 /* ---------- Hoja «Monto y app» (§4.4) ---------- */
@@ -580,43 +591,48 @@ ul.lista.en-contra li::before { background: var(--warn); }
 .hoja-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .hoja-cab h3 { font-size: .9375rem; font-weight: 600; }
 .hoja > .t3 { font-size: .75rem; }
-.hoja .montos { margin: 14px 0 10px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* 4 por fila; con el texto grande, las que quepan sin que «$1000» se salga del botón. */
+.hoja .montos { margin: 14px 0 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr)); }
 .hoja .montos button { min-height: 44px; }
 .ancho { width: 100%; }
 .campo.ancho input { flex: 1; width: auto; }
-.seg.ancho button { flex: 1; }
-@media (min-width: 768px) { .hoja { width: 420px; inset: 0; margin: auto; border: 1px solid var(--line2); border-radius: 12px; height: fit-content; } }
+/* A todo el ancho («Veredicto · Movimiento · Nuevas», «Pump.fun · FOMO»): si los rótulos no caben en una fila (texto
+   grande), pasan a dos; las rayas entre botones son el fondo que asoma por el hueco de 1 px. */
+.seg.ancho { flex-wrap: wrap; gap: 1px; background: var(--line2); }
+.seg.ancho button { flex: 1 1 0%; min-width: max-content; }
+.seg.ancho button + button { border-left: 0; }
+@media (min-width: 48em) { .hoja { width: 26.25rem; inset: 0; margin: auto; border: 1px solid var(--line2); border-radius: 12px; height: fit-content; } }
 
 /* ---------- Barra inferior (teléfono, §3.5) ---------- */
 .barra { display: none; }
 .btn-ico, .btn-ajustes { display: none; }
 
 /* ---------- Anchos intermedios ---------- */
-@media (max-width: 1280px) {
-  .buscar { flex-basis: 190px; }
+@media (max-width: 80em) {
+  .buscar { flex-basis: 11.875rem; }
   .b-campo kbd { display: none; }
 }
 /* Tableta y portátil estrecho: cabecera de dos filas (marca, anclas y pulso; buscador a la izquierda y USD y app a la
    derecha). El diseño la ponía hasta 1080 px, pero con el buscador la fila única no cabe por debajo de unos 1240 px. */
-@media (max-width: 1260px) {
+@media (max-width: 78.75em) {
   .top-in { flex-wrap: wrap; column-gap: 16px; row-gap: 2px; padding-bottom: 8px; }
   .top-in::after { content: ""; order: 1; flex-basis: 100%; height: 0; }
   .nav { flex: 0 1 auto; }
-  .buscar { order: 2; flex: 1 1 260px; max-width: 360px; }
+  .buscar { order: 2; flex: 1 1 16.25rem; max-width: 22.5rem; }
   .der { order: 3; margin-left: auto; }
 }
-@media (max-width: 1000px) {
+@media (max-width: 62.5em) {
   .dos { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .vs-grid { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 700px) {
+@media (max-width: 43.75em) {
   .kv { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kv > div:nth-child(2) { border-right: 0; }
   .kv > div:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
 }
 
 /* ---------- Teléfono (≤ 767 px) ---------- */
-@media (max-width: 767px) {
+@media (max-width: 47.9375em) {
   /* Una sola fila arriba: marca, pulso, lupa y «$100 · Pump.fun». */
   .top-in { display: flex; flex-wrap: nowrap; gap: 8px; min-height: 52px; padding-bottom: 0; }
   .top-in::after { display: none; }
@@ -679,8 +695,9 @@ ul.lista.en-contra li::before { background: var(--warn); }
   .fm:hover { background: var(--s2); }
   .fm > .logo { width: 32px; height: 32px; font-size: 11px; }
   .fm-a { min-width: 0; }
-  .fm-1 { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .fm-1 b { font-weight: 600; font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  /* El ticker va entero: si no cabe con la X y el veredicto, estos bajan a otra línea (F1). */
+  .fm-1 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+  .fm-1 b { font-weight: 600; font-size: .875rem; max-width: 100%; overflow-wrap: break-word; }
   .fm-2 { color: var(--tx2); font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
   .fm-b { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
   .fm-b .vivo { font-size: .8125rem; }
@@ -716,18 +733,15 @@ ul.lista.en-contra li::before { background: var(--warn); }
   .grafico svg { height: 112px; }
   .fuentes { gap: 4px 12px; }
 }
-@media (max-width: 400px) {
+@media (max-width: 25em) {
   .marca-txt { display: none; }
   /* Unos px más para el pulso: «Reconectando» cabe entero a 390. */
   .top-in { gap: 6px; }
   .estado { padding: 0 3px; gap: 6px; }
   .btn-ajustes { padding: 0 6px 0 10px; gap: 5px; }
-  .f-acc .larga { display: none; }
-  .f-acc .corta { display: inline; }
   .f-f2 .f-hace { display: none; }
-  .f-acc .btn.pri { min-width: 0; }
 }
-@media (max-width: 340px) {
+@media (max-width: 21.25em) {
   .top-in { gap: 6px; }
   .estado { padding: 0 4px; }
   .btn-ajustes .aj-app { display: none; }
@@ -736,7 +750,7 @@ ul.lista.en-contra li::before { background: var(--warn); }
   .f-acc .btn { padding: 0 9px; }
 }
 /* Poco alto (teléfono en horizontal): nada queda fijo, ni la cabecera (de dos filas, sería un 25 % de la pantalla). */
-@media (max-height: 500px) and (max-width: 1080px) {
+@media (max-height: 500px) and (max-width: 67.5em) {
   .barra { position: static; }
   :root { --barra-alto: 0px; }
 }
@@ -745,7 +759,7 @@ ul.lista.en-contra li::before { background: var(--warn); }
 /* ================================================================== Radar Pro (§6 de la v3) */
 .sin-alertas .solo-alertas { display: none !important; }
 /* Sin avisos locales, la parte baja es [Monedas de GTA | Lo más buscado] (§6.5). */
-@media (min-width: 1001px) { .sin-alertas #dos-bajo .col-der { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; } }
+@media (min-width: 62.5625em) { .sin-alertas #dos-bajo .col-der { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; } }
 section { scroll-margin-top: calc(var(--cab-alto) + var(--lapsos-alto, 0px) + 12px); }
 
 /* Selector de 10 lapsos (§6.2): chips en mono de 12 px; a la derecha del título desde 1024 px. */
@@ -753,7 +767,7 @@ section { scroll-margin-top: calc(var(--cab-alto) + var(--lapsos-alto, 0px) + 12
 .lapsos::-webkit-scrollbar { display: none; }
 .lapsos button { min-width: 0; min-height: 26px; padding: 0 9px; font-family: var(--mono); font-size: .75rem; }
 .fila-lapsos { display: none; }
-@media (max-width: 1023px) and (min-width: 768px) {
+@media (max-width: 63.9375em) and (min-width: 48em) {
   #monedas .cab-der { width: 100%; margin-left: 0; }
   .lapsos { flex: 1; }
   .lapsos button { flex: 1; min-width: 44px; }
@@ -773,16 +787,16 @@ section { scroll-margin-top: calc(var(--cab-alto) + var(--lapsos-alto, 0px) + 12
 
 /* Tabla de Pro (§6.2 de la v3): Moneda, ¿Le meto?, Precio, {lapso}, $100 hace {lapso} · Vol. (1024) · Compras,
    Última hora y $100 hace 24 h (1280) · Abrir en (1360). */
-.th-vol { width: 84px; }
-.th-pc { width: 92px; }
-.th-ops { width: 120px; }
+.th-vol { width: 5.25rem; }
+.th-pc { width: 5.75rem; }
+.th-ops { width: 7.5rem; }
 .th-cam small { font-weight: 400; color: var(--tx3); }
 td .pc { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 3px; }
 .pc-b { display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--s3); overflow: hidden; }
 .pc-b i { display: block; height: 100%; background: var(--tx3); }
-@media (max-width: 1359px) { .c-enl { display: none; } }
-@media (max-width: 1279px) { .c-pc, .c-spark, .c-g2, .c-ops { display: none; } }
-@media (max-width: 1023px) { .c-vol { display: none; } .th-ver { width: 180px; } .th-pre { width: 96px; } .th-g { width: 92px; } }
+@media (max-width: 84.9375em) { .c-enl { display: none; } }
+@media (max-width: 79.9375em) { .c-pc, .c-spark, .c-g2, .c-ops { display: none; } }
+@media (max-width: 63.9375em) { .c-vol { display: none; } .th-ver { width: 11.25rem; } .th-pre { width: 6rem; } .th-g { width: 5.75rem; } }
 
 /* Ficha: tabla de lapsos (§6.4 de Pro), con su propio desplazamiento y «Más» en anchos estrechos. */
 .t-lapsos-caja { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
@@ -804,7 +818,7 @@ td .pc { display: inline-flex; flex-direction: column; align-items: flex-end; ga
 /* La ficha mide como mucho 640 px en cualquier ancho (v3 §6.1), así que Holders, Liquidez y Orgánicos van siempre en
    «Más»; por debajo de 768 px, también Compras / ventas, Billeteras, Netos y Fuente. */
 .t-lapsos:not(.abierta) .c-mas2 { display: none; }
-@media (max-width: 767px) { .t-lapsos:not(.abierta) .c-mas { display: none; } }
+@media (max-width: 47.9375em) { .t-lapsos:not(.abierta) .c-mas { display: none; } }
 /* 5.ª casilla de «Si hubieras metido» con el lapso elegido (§6.4 de Pro). */
 .res4.res5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
@@ -817,18 +831,29 @@ td .pc { display: inline-flex; flex-direction: column; align-items: flex-end; ga
 .f-sec .nota.warn + .nota.warn { margin-top: 4px; }
 .nota.legal { color: var(--tx3); }
 
-/* Barra de la ficha: X, Compartir y Copiar con su texto; en el teléfono estrecho, solo el icono (44 × 44). */
+/* Barra de la ficha: X, Compartir y Copiar con su texto; si la barra es estrecha, solo el icono (44 × 44). Se mide la
+   barra en rem, así que con el texto grande se acorta antes: Compartir y Copiar, a solo icono por debajo de 31,5 rem
+   (unos 520 px de pantalla); «En X», por debajo de 25 rem (unos 440 px); «Abrir en Pump.fun» pasa a «Pump.fun» por
+   debajo de 23 rem; y por debajo de 18,5 rem (320 px o texto grande) el principal va solo en su fila, entero, y los
+   demás se reparten la de abajo (§6.3 y §7.4). */
 .f-acc .btn.ico { gap: 6px; }
-/* Compartir y Copiar pasan a solo icono por debajo de 520 px; «En X» conserva su texto hasta 440 px (§6.3). */
-@media (max-width: 520px) { .f-acc .btn.ico:not(.btn-x) .larga { display: none; } .f-acc .btn.ico:not(.btn-x) { padding: 0; width: 44px; } }
-@media (max-width: 440px) { .f-acc .btn.btn-x .larga { display: none; } .f-acc .btn.btn-x { padding: 0; width: 44px; } }
+@container facc (max-width: 31.5rem) { .f-acc .btn.ico:not(.btn-x) .larga { display: none; } .f-acc .btn.ico:not(.btn-x) { padding: 0; width: 44px; } }
+@container facc (max-width: 25rem) { .f-acc .btn.btn-x .larga { display: none; } .f-acc .btn.btn-x { padding: 0; width: 44px; } }
+@container facc (max-width: 23rem) { .f-acc .larga { display: none; } .f-acc .corta { display: inline; } }
+@container facc (max-width: 18.5rem) {
+  .f-acc .btn.pri { flex-basis: 100%; }
+  .f-acc .btn.pri .larga { display: inline; }
+  .f-acc .btn.pri .corta { display: none; }
+  .f-acc .btn:not(.pri) { flex: 1 0 auto; }
+}
 
 /* Hoja «Ajustes» (§6.5 de la v3). */
 .hoja { max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; }
 .aj-bloque { display: grid; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .aj-tit { font-weight: 500; }
-.aj-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--toque); }
-.sel-campo { min-height: var(--toque); max-width: 60%; border: 1px solid var(--line2); border-radius: 6px; background: var(--s1); color: var(--tx); padding: 0 8px; font: inherit; }
+.aj-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: var(--toque); }
+/* Si «El último que elegí» no cabe junto al rótulo (texto grande), el selector baja a su propia línea, entero. */
+.sel-campo { min-height: var(--toque); max-width: 100%; border: 1px solid var(--line2); border-radius: 6px; background: var(--s1); color: var(--tx); padding: 0 8px; font: inherit; }
 .sel-campo:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .aj-datos b { display: block; font-weight: 500; }
 .aj-datos .t3 { display: block; font-size: .75rem; margin-top: 2px; }
@@ -841,11 +866,18 @@ td .pc { display: inline-flex; flex-direction: column; align-items: flex-end; ga
 .aj-version { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
 .ancho.btn { width: 100%; }
 
-/* Avisos con un botón («Actualizar», «Importar 7 ★», «Instalar Radar»). Los textos llegan a 3 líneas. */
+/* Avisos con un botón («Actualizar», «Importar 7 ★», «Instalar Radar»). Sus textos son cortos y van enteros; los
+   que llegan de fuera (alertas) se cortan a 3 líneas, con el texto entero en el title. */
 .aviso.con-accion { grid-template-columns: minmax(0, 1fr) auto auto; }
 .aviso.con-accion .btn { grid-column: 2; grid-row: 1 / 3; }
 .aviso.con-accion .cerrar-a { grid-column: 3; grid-row: 1 / 3; }
 .al-txt, .aviso p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.aviso.con-accion p { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; }
+/* Aviso estrecho (teléfono con el texto grande): el botón baja a su propia fila y el texto ocupa todo el ancho. */
+@container (max-width: 22rem) {
+  .aviso .btn, .aviso.con-accion .btn { grid-column: 1 / -1; grid-row: 3; justify-self: start; margin-top: 6px; white-space: normal; }
+  .aviso p { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; }
+}
 
 /* Medidas de ?medir=1 en el desplegable del pulso. */
 .pop-medir { display: grid; gap: 2px; margin-top: 4px; padding: 8px 14px 4px; border-top: 1px solid var(--line); color: var(--tx3); font-size: .6875rem; }
@@ -853,16 +885,16 @@ td .pc { display: inline-flex; flex-direction: column; align-items: flex-end; ga
 /* «Cómo funciona», en el pie: el texto está en el HTML para los buscadores (§9 de Pro). */
 .como { margin-top: 14px; padding-top: 4px; border-top: 1px solid var(--line); }
 .como summary { display: flex; align-items: center; min-height: max(32px, var(--toque)); color: var(--tx2); font-weight: 500; cursor: pointer; }
-.como-in { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px 24px; margin-top: 8px; }
+.como-in { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16.25rem, 100%), 1fr)); gap: 12px 24px; margin-top: 8px; }
 .como h3 { margin: 0 0 4px; color: var(--tx2); font-size: .8125rem; font-weight: 600; }
 
 /* Página 404. */
-.no-existe { max-width: 520px; margin: 18vh auto 0; padding: 0 var(--gut-d) 0 var(--gut-i); text-align: center; }
+.no-existe { max-width: 32.5rem; margin: 18vh auto 0; padding: 0 var(--gut-d) 0 var(--gut-i); text-align: center; }
 .no-existe h1 { margin: 0; font-size: 1.125rem; font-weight: 600; }
 .no-existe p { margin-top: 10px; color: var(--tx3); }
 
 /* Teléfono: la fila de 10 lapsos queda fija bajo la cabecera en Monedas, Pump.fun y Cripto (§6.2 de la v3). */
-@media (max-width: 767px) {
+@media (max-width: 47.9375em) {
   #cab-lapsos { display: none; }
   .fila-lapsos { display: block; position: sticky; top: var(--cab-alto); z-index: 29; padding: 4px var(--gut-d) 4px var(--gut-i); background: rgba(0, 0, 0, .92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
   body:not([data-vista="monedas"]):not([data-vista="pump"]):not([data-vista="cripto"]) .fila-lapsos { display: none; }
@@ -879,17 +911,31 @@ td .pc { display: inline-flex; flex-direction: column; align-items: flex-end; ga
 /* Poco alto (teléfono en horizontal): la fila de lapsos deja de ser fija. */
 @media (max-height: 500px) { .fila-lapsos { position: static; } }
 
-/* Texto grande (200 %): se decide por el sitio en rem, que crece con la letra (consultas de contenedor). */
+/* Texto grande (200 %): se decide por el sitio en rem, que crece con la letra (consultas de contenedor). En una
+   tarjeta estrecha, el veredicto y el precio bajan a su propia fila y nada se corta con «…». */
 .mv { container-type: inline-size; }
 @container (max-width: 15rem) {
+  .mv-cab { flex-wrap: wrap; row-gap: 6px; }
+  .mv-id { flex-basis: 8rem; }
+  .mv-ver { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 10px; padding-left: 34px; text-align: left; }
+  .mv-id .sub { white-space: normal; overflow-wrap: break-word; }
   .mv-pl { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .mv-pie .l1, .mv-pie .l2 { white-space: normal; }
+}
+/* Lista del teléfono estrecha (texto grande): el precio y el cambio bajan bajo el ticker, que va entero. */
+.lista-movil { container-type: inline-size; }
+@container (max-width: 17rem) {
+  .fm { grid-template-columns: 32px minmax(0, 1fr); row-gap: 4px; }
+  .fm > .logo { grid-row: 1 / 3; align-self: start; }
+  .fm-a, .fm-b { grid-column: 2; }
+  .fm-b { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 10px; text-align: left; }
+  .fm-2 { white-space: normal; }
 }
 @container cab (max-width: 21.5rem) { .btn-ajustes .aj-app { display: none; } }
 /* Con el texto al 200 %, el subtítulo de la cabecera de la ficha ocupa dos líneas en lugar de cortarse (§7.4). */
 .f-cab { container: fcab / inline-size; }
 @container fcab (max-width: 20rem) { .f-sub { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; } }
-@media (max-width: 767px) {
+@media (max-width: 47.9375em) {
   .barra a { container-type: inline-size; }
   @container (max-width: 3.2rem) { .barra a span { display: none; } }
 }

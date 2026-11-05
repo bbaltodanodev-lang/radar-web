@@ -88,7 +88,9 @@ const RE_EMOJI = new RegExp('^[\\p{Extended_Pictographic}\\s' + String.fromCharC
 const RE_X = /^https:\/\/x\.com\/(?:[A-Za-z0-9_]{1,15}(?:\/status\/\d{1,25})?|i\/(?:status|communities)\/\d{1,25})$/;
 const RE_X_BUSCA = /^https:\/\/x\.com\/search\?q=[A-Za-z0-9%._~-]{1,120}&f=live$/;
 const RE_TG = /^https:\/\/t\.me\/(?:\+|joinchat\/)?[A-Za-z0-9_-]{1,64}$/;
-const MQ_MOVIL = matchMedia('(max-width: 767px)');
+// Los cortes van en em (767 px = 47,9375 em con la letra normal): con el texto al 200 %, la página se reordena como
+// si la pantalla midiera la mitad, igual que con el zoom, y nada se corta ni se solapa (§7.4). Los de estilos.css, igual.
+const MQ_MOVIL = matchMedia('(max-width: 47.9375em)');
 const MQ_QUIETO = matchMedia('(prefers-reduced-motion: reduce)');
 const EXT = '<svg class="ext" aria-hidden="true" focusable="false"><use href="#i-ext"/></svg><span class="sr"> (se abre en otra pestaña)</span>';
 const AFUERA = 'target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"';
@@ -1283,7 +1285,7 @@ function pintarGTA() {
 // Bloques de dos columnas en el PC (§8.2, P7): en lugar de estirar filas, se ponen las que quepan (de unos 63 px)
 // para que las dos columnas acaben a la par. Pump.fun ahora: de 8 a 10 filas junto a Mercado. Monedas de GTA: de 5
 // a 8 junto a Alertas (solo si hay avisos locales). La otra columna no depende de esta, así que no hay bucle al medir.
-const MQ_DOS = matchMedia('(min-width: 1001px)');
+const MQ_DOS = matchMedia('(min-width: 62.5625em)');   // 1001 px
 function ajustarAltos() {
   if (!S.hay) return;
   const media = (fs) => fs.reduce((a, f) => a + f.offsetHeight, 0) / fs.length;
@@ -2316,15 +2318,16 @@ function bloqueDatos(c) {
     ${c.contrato ? `<div class="contrato"><code title="${esc(c.contrato)}">${esc(c.contrato)}</code><button type="button" class="btn" data-copiar="${esc(c.contrato)}">Copiar contrato</button></div>
     <p class="nota">El contrato es la dirección única de la moneda: pégalo en ${c._pump ? 'Pump.fun o FOMO' : 'FOMO'} para encontrar la exacta, porque hay muchas copias con el mismo nombre.</p>` : ''}`;
 }
-// Barra fija (§6.3 de la v3): [Abrir en Pump.fun] [FOMO] [X] [Compartir] [Copiar]; por debajo de 400 px, X,
-// Compartir y Copiar son solo iconos de 44 × 44 con su aria-label.
+// Barra fija (§6.3 de la v3): [Abrir en Pump.fun] [FOMO] [X] [Compartir] [Copiar]. Si no cabe, X, Compartir y Copiar
+// pasan a solo iconos de 44 × 44 (con su aria-label) y «Abrir en Pump.fun» a «Pump.fun»; si aun así no cabe (texto
+// grande), el botón principal ocupa su propia fila. Se decide por el ancho de la barra, en rem (estilos.css).
 function barraFicha(c) {
   const ca = c.contrato ? encodeURIComponent(c.contrato) : null;
   const enPump = !!c._pump;
   const tk = esc(c.simbolo);
   let h = '';
   if (ca) {
-    if (enPump) h += `<a class="btn pri" ${AFUERA} href="https://pump.fun/coin/${ca}" aria-label="Abrir ${tk} en Pump.fun (se abre en otra pestaña)">Abrir en Pump.fun</a>`;
+    if (enPump) h += `<a class="btn pri" ${AFUERA} href="https://pump.fun/coin/${ca}" aria-label="Abrir ${tk} en Pump.fun (se abre en otra pestaña)"><span class="larga">Abrir en Pump.fun</span><span class="corta">Pump.fun</span></a>`;
     h += `<a class="btn${enPump ? '' : ' pri'}" ${AFUERA} href="https://fomo.family/tokens/solana/${ca}" aria-label="Abrir ${tk} en FOMO (se abre en otra pestaña)"><span class="larga">${enPump ? 'FOMO' : 'Abrir en FOMO'}</span><span class="corta">${enPump ? 'FOMO' : 'Abrir en FOMO'}</span></a>`;
   }
   h += `<a class="btn ico btn-x" ${AFUERA} href="${esc(enlaceX(c))}" aria-label="${xDe(c) ? `Ver ${tk} en X` : `Buscar ${tk} en X por contrato`} (se abre en otra pestaña)"><svg aria-hidden="true"><use href="#i-x"/></svg><span class="larga">En X</span></a>`;
