@@ -341,16 +341,23 @@ function mezclarEnt(d, s, ref = null) {
 // Lectura del modelo: decidir → estabilizar (histéresis de la v2) → siHubieras. Devuelve lo que se mostraba antes.
 function calcular(c, t, porDatos) {
   const sol = S.sol ? S.sol[0] : null;
-  const s = M.decidir(c._ent, prefs.monto, prefs.app, sol, t, S.cfg);
+  let s = M.decidir(c._ent, prefs.monto, prefs.app, sol, t, S.cfg);
+  // Sin fase todavía (moneda recién llegada), modelo.js la da por «no se opera en Pump.fun» (regla 2). No es que no
+  // se opere: aún no se sabe dónde. Se enseña «Sin datos · Aún sin datos del mercado» y, cuando llega la fase, el
+  // veredicto se lee de cero (no es ruido de datos que haya que confirmar). Como en la v3 del PC.
+  const sinFase = c._ent.fase == null;
+  if (s.regla === 2 && sinFase) s = { ...s, veredicto: '?', linea: 'sin datos del mercado' };
+  if (c._sinFase === true && !sinFase && s.veredicto !== 'si') c._est = null;   // un Sí se sigue confirmando
+  c._sinFase = sinFase;
   const antes = c._est ? c._est.mostrado : null;
   c._est = M.estabilizar(c._est, s.veredicto, t, porDatos, S.cfg);
   c._sal = s;
   if (c._est.mostrado === s.veredicto || !c._salVista) c._salVista = s;
   c._ver = c._est.mostrado;
-  if (c._ver !== '?') c._ultimoVer = c._ver;
-  // Regla 2 («No se opera en Pump.fun; en FOMO sí»): sus cifras de dinero no pueden ser «en Pump.fun». Se calculan
-  // con FOMO, que es donde sí se opera, y la tarjeta y la ficha lo dicen («$100 en FOMO hace 1 h»).
-  const otra = prefs.app === 'pumpfun' && s.regla === 2 ? 'fomo' : null;
+  // Moneda que no se opera en Pump.fun (con Pump.fun elegida): sus cifras de dinero no pueden ser «en Pump.fun», sea
+  // cual sea la regla que la para (la 2, o antes un bloqueo). Se calculan con FOMO, que es donde sí se opera, y la
+  // tarjeta y la ficha lo dicen («$100 en FOMO hace 1 h»). Sin fase aún no se sabe: se queda con Pump.fun.
+  const otra = prefs.app === 'pumpfun' && !sinFase && !M.esPump(c._ent) ? 'fomo' : null;
   c._salOtra = otra ? M.decidir(c._ent, prefs.monto, otra, sol, t, S.cfg) : null;
   const app = otra || prefs.app;
   if (porDatos || !c._si || c._appCifras !== app) {
@@ -360,7 +367,7 @@ function calcular(c, t, porDatos) {
   }
   return antes;
 }
-// ¿Las cifras de esta moneda van con otra app que la elegida? (solo la regla 2: FOMO en lugar de Pump.fun)
+// ¿Las cifras de esta moneda van con otra app que la elegida? (FOMO en lugar de Pump.fun, si ahí no se opera)
 const enFomo = (c) => !!c._salOtra && c._appCifras === 'fomo' && prefs.app !== 'fomo';
 const appCifras = (c) => (enFomo(c) ? 'fomo' : prefs.app);
 // Las cifras (E, Mmax, costes, probabilidades): las de FOMO en la regla 2; si no, las del veredicto que se ve.
@@ -516,21 +523,17 @@ function faltaImpulso(c, s, u) {
   return 'más compradores que vendedores';
 }
 const enumerar = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`);
-// «Confirmando datos frescos» no es «Sin datos»: si lo que se ve es «?» pero los datos nuevos ya dan otro veredicto
-// (que la histéresis tiene en espera 12 s), se mantiene el veredicto anterior en gris con «comprobando».
-// → el veredicto que se enseña en gris ('si' | 'espera' | 'no') o null.
-function comprobando(c) {
-  if (c._fuera || c._ver !== '?' || !c._est || !c._sal) return null;
-  const p = c._est.pendiente;
-  if (!p || p === '?' || c._sal.veredicto !== p) return null;
-  return c._ultimoVer && c._ultimoVer !== '?' ? c._ultimoVer : p;
-}
+// ¿Llegaron datos frescos y el veredicto nuevo se está confirmando (histéresis)? Entonces no es «Sin datos»: el chip
+// dice «Comprobando» (en gris, con el punto hueco), como en la v3 del PC. No cuenta como Sí ni dispara avisos.
+const comprobando = (c) => !c._fuera && c._ver === '?' && !!c._sal && c._sal.veredicto !== '?' && !!c._est && !!c._est.pendiente;
+// [clase, chip, grande] del veredicto que se ve (§4.7), con «Comprobando» mientras se confirma.
+const verDe = (c) => (comprobando(c) ? ['nd', 'Comprobando', 'Comprobando'] : VER[c._ver] || VER['?']);
 // Línea del veredicto en palabras del dueño. ctx: 'tarjeta' (en Sí, el primer motivo) o 'ficha'.
 // sinCifra: la cifra del «Le falta» ya se ve al lado («Para no perder: sube +5,4 %»), así que no se repite.
 function lineaVer(c, ctx = '', sinCifra = false) {
   if (c._fuera) return 'Ya no está en la lista';
   const v = c._ver;
-  if (comprobando(c)) return 'Comprobando datos frescos';
+  if (comprobando(c)) return 'Datos nuevos: el veredicto vuelve enseguida';
   const s = salMostrada(c);
   const l = String(s.linea || '');
   const r = s.regla;
@@ -546,6 +549,7 @@ function lineaVer(c, ctx = '', sinCifra = false) {
   }
   if (v === '?') {
     if (r === 0) return 'Sin precio todavía';
+    if (r === 2) return 'Aún sin datos del mercado';
     if (r === 9) return 'Faltan datos de seguridad';
     return 'Esperando un precio reciente';
   }
@@ -553,12 +557,7 @@ function lineaVer(c, ctx = '', sinCifra = false) {
 }
 function chip(c) {
   if (c._fuera) return '<span class="ver fuera">ya no está en la lista</span>';
-  const cp = comprobando(c);
-  if (cp) {
-    const [, tc] = VER[cp];
-    return `<span class="ver comprobando"><span class="sr">¿Le meto? </span>${tc}<span class="cp"> · comprobando</span><span class="sr">: comprobando datos frescos</span></span>`;
-  }
-  const [k, t] = VER[c._ver] || VER['?'];
+  const [k, t] = verDe(c);
   const l = lineaVer(c, 'ficha');
   return `<span class="ver ${k}"><span class="sr">¿Le meto? </span>${t}<span class="sr">${l ? ': ' + esc(l.charAt(0).toLowerCase() + l.slice(1)) : ''}</span></span>`;
 }
@@ -637,7 +636,7 @@ function botonEstrella(c) {
 }
 const dupTxt = (c) => (c._dup ? `<span class="dup">${esc(c._dup)}</span>` : '');
 const segundoLapso = () => (prefs.lapso === 'h24' ? 'h1' : 'h24');
-const SIN_COT = 'Sin liquidez medible: se sabe el cambio, pero no cuánto ganabas en dólares';
+const SIN_COT = 'Sin liquidez medible: no se sabe cuánto ganabas en dólares';
 const APROX = '<span class="aprox" role="img" aria-label="aproximado">≈</span>';
 // El hueco del dinero cuando no hay cifra en dólares: {h: lo grande, e: lo pequeño, t: title, k: clase}.
 // - En una moneda «Sin datos»: «—» y «sin dato», nunca un porcentaje (no se sabe con qué precio se calcularía).
@@ -927,10 +926,14 @@ function vacioEntra() {
     'Avisos de seguridad revisados',
     'Venta comprobada',
   ];
+  // «Más compras» (compras flojas) y «más compras que ventas» (dominan las ventas) son lo mismo para el dueño: se
+  // cuentan juntas, para que la lista no repita casi la misma frase (como en la v3 del PC).
+  const GRUPO_FRENO = { 'más compras': 'más compras que ventas' };
   const cuenta = new Map();
   for (const c of S.monedas) {
     if (c._ver !== 'espera') continue;
-    const [k] = falta(salMostrada(c));
+    let [k] = falta(salMostrada(c));
+    k = GRUPO_FRENO[k] || k;
     if (k) cuenta.set(k, (cuenta.get(k) || 0) + 1);
   }
   const top = [...cuenta].sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -1036,14 +1039,14 @@ function filaTabla(c) {
     ${celdaCompras(c, w)}
     <td class="r c-spark" data-c="sp">${spark(c)}</td>
     ${celdaG(w2, 2, 'c-g2')}
-    <td class="c-enl">${ca && c.red !== 'otra' ? `${c._pump ? `<a class="lnk" ${AFUERA} href="https://pump.fun/coin/${ca}" aria-label="Abrir ${esc(c.simbolo)} en Pump.fun (se abre en otra pestaña)">Pump.fun</a>` : ''}<a class="lnk" ${AFUERA} href="https://fomo.family/tokens/solana/${ca}" aria-label="Abrir ${esc(c.simbolo)} en FOMO (se abre en otra pestaña)">FOMO</a>` : ''}</td>
+    <td class="c-enl">${ca && c.red !== 'otra' ? `${c._pump ? `<a class="lnk" ${AFUERA} href="https://pump.fun/coin/${ca}" aria-label="Abrir ${esc(c.simbolo)} en Pump.fun (se abre en otra pestaña)">Pump.fun</a>` : ''}<a class="lnk" ${AFUERA} href="https://fomo.family/tokens/solana/${ca}" aria-label="Abrir ${esc(c.simbolo)} en FOMO (se abre en otra pestaña)">FOMO</a>` : `<span class="t3" title="No se opera en Pump.fun ni en FOMO">${RAYA}</span>`}</td>
   </tr>`;
 }
 function filaMovil(c) {
   const k = esc(clave(c));
   const w = prefs.lapso;
   const l = lineaVer(c, 'tarjeta');
-  const [, vt] = VER[c._ver] || VER['?'];
+  const [, vt] = verDe(c);
   const tc = textoCambio(c, w);
   return `<div class="fm${c._ver === 'si' ? ' es-si' : ''}" data-item data-k="${k}" tabindex="0" role="button" aria-label="Ficha de ${esc(c.simbolo)}: ${esc(vt)}">
     ${logo(c)}<div class="fm-a"><div class="fm-1"><b>${esc(c.simbolo)}</b>${dupTxt(c)}${botonX(c)}<span data-c="v">${chip(c)}</span></div><div class="fm-2" data-c="lin">${esc(l)}</div></div>
@@ -1309,11 +1312,14 @@ function pintarCG() {
 
 /* ================================================================== alertas del dispositivo (§4.19 y §6.9 de Pro) */
 // En Pro no hay alertas del servidor: solo los avisos de las ★ calculados aquí («Sí: X» y «X se desploma»), que
-// fuente.js guarda (las 50 últimas). La sección, su ancla y su pestaña solo existen si hay alguno.
+// fuente.js guarda (las 50 últimas). La sección, su ancla y su pestaña solo existen si hay alguno. Cualquier otra
+// alerta que llegue en el estado (la grabación de la v2 de ?demo=1 trae las del servidor del PC) no se enseña (§6.5).
+const ALERTAS_LOCALES = new Set(['seguida', 'riesgo']);
 function mezclarAlertas(l) {
   const ids = new Set(S.alertas.map((a) => a.id));
   let nueva = false;
   for (const a of lista(l)) {
+    if (!ALERTAS_LOCALES.has(a.tipo)) continue;
     const id = a.id ?? a.t;
     if (ids.has(id)) continue;
     ids.add(id);
@@ -1479,9 +1485,10 @@ function pintarPop() {
   }
   pintarHtml($('#pop-fuentes'), out.join(''));
 }
+// Pro no tiene la revisión de X del PC (§6.5 de la v3): «X (revisión de Claude)» no sale aunque llegue (la demo la trae).
 function pintarPie() {
   const t = ahoraServidor();
-  const filas = lista(S.fuentesV1).map((f) => {
+  const filas = lista(S.fuentesV1).filter((f) => typeof f.nombre === 'string' && !/^X /.test(f.nombre)).map((f) => {
     const ed = num(f.ultimo) ? t - f.ultimo : null;
     let clase = 'ok';
     let titulo = num(ed) ? `actualizada ${hace(f.ultimo)}` : 'sin datos';
@@ -1939,12 +1946,10 @@ function bloqueVeredicto(c) {
   const s = salMostrada(c);
   const v = c._ver;
   const m = prefs.monto;
-  const cp = comprobando(c);
-  let [k, , grande_] = VER[v] || VER['?'];
+  const [k, , grande_] = verDe(c);
   // La cifra de «Le falta» ya está en la rejilla de abajo («Para no perder» o «Monto máximo sensato»).
   let linea = lineaVer(c, 'ficha', true);
-  let frase = VER_FRASE[v] || VER_FRASE['?'];
-  if (cp) { k = 'comprobando'; grande_ = `${VER[cp][2]}<span class="cp"> · comprobando</span>`; frase = 'Llegaron datos nuevos y se confirman en unos segundos; mientras, se mantiene el veredicto anterior en gris.'; }
+  let frase = comprobando(c) ? 'Llegaron datos nuevos y el veredicto se está confirmando: vuelve en unos segundos.' : VER_FRASE[v] || VER_FRASE['?'];
   if (v === 'espera' && num(s.faltan) && s.faltan > 1) {
     const l = faltasDe(c);
     frase = l.length === s.faltan ? `Le faltan ${s.faltan} cosas: ${enumerar(l)}. ${frase}` : `Le faltan ${s.faltan} de las 9 condiciones del sí. ${frase}`;
@@ -2585,7 +2590,7 @@ async function compartir(datos, copiado = 'Enlace copiado') {
 function compartirFicha(k) {
   const c = S.porClave.get(k);
   if (!c) return;
-  const [, vt] = VER[c._ver] || VER['?'];
+  const [, vt] = verDe(c);
   const l = lineaVer(c, 'ficha');
   compartir({ title: `${c.simbolo} en Radar`, text: `${vt} con ${montoTxt()} · ${l.charAt(0).toLowerCase()}${l.slice(1)} · ${AVISO_LEGAL}`, url: `https://radar-memecoins.vercel.app/#ficha=${encodeURIComponent(c.contrato)}` });
 }
