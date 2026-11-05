@@ -238,6 +238,7 @@ export class Motor {
     this.tInteraccion = this.ahoraMs() / 1000;
     this.ritmoVisto = 'activo';
     this.fallosPrecio = 0;
+    this.modoPrecio = null;          // el modo de Jupiter en la última vuelta del precio
     this.tPrecioOk = null;
     this.tInicioPrecio = null;
     this.tRespuestaPrecio = null;
@@ -1270,16 +1271,26 @@ export class Motor {
     this.tInicioPrecio = this.ahoraMs();
     const cupo = this.directo.cupo;
     const ahora = this.ahora();
-    const antes = cupo.modo;
+    // El modo de la vuelta anterior: otra llamada a Jupiter (la verificación o el slot) también puede cambiarlo.
+    const antes = this.modoPrecio ?? cupo.modo;
     cupo.revisar(ahora);
-    if (cupo.modo === 'directo' || (cupo.modo === 'sonda' && cupo.tocaSonda(ahora))) await this.precioDirecto();
-    else await this.precioRespaldo();
+    if (cupo.modo === 'directo' || (cupo.modo === 'sonda' && cupo.tocaSonda(ahora))) {
+      // Si Jupiter no responde por la red, esta vuelta el precio va por la nube: el reintento de §5.3 es en la
+      // siguiente, y si también falla directo.js pasa a respaldo.
+      if ((await this.precioDirecto()) === 'red' && this.conectado && this.enLinea()) await this.precioRespaldo();
+    } else {
+      await this.precioRespaldo();
+    }
     if (!this.conectado) return;
     if (cupo.modo !== antes) this.alCambiarModo(antes);
+    this.modoPrecio = cupo.modo;
     this.programarPrecio();
   }
 
   alCambiarModo(antes) {
+    // Los fallos eran del otro camino: el nuevo empieza sin la espera de los errores (si no, Jupiter caído por la red
+    // dejaría el precio parado 30 s más).
+    this.fallosPrecio = 0;
     if (antes === 'directo' || this.directo.cupo.modo === 'directo') this.directo.vaciarCola();
     this.programarVerificar();
     this.programarSlot();
@@ -1317,9 +1328,9 @@ export class Motor {
     let r;
     try {
       r = await this.directo.precios(ids, 4);
-    } catch {
+    } catch (e) {
       this.fallosPrecio++;
-      return false;
+      return e?.causa === 'red' ? 'red' : false;
     }
     this.fallosPrecio = 0;
     this.aplicarV3(r.datos, r.t1);

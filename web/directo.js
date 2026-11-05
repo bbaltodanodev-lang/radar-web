@@ -6,7 +6,9 @@
 //   va por /api/precios porque la red ya gasta el cupo: el monitor en casa o la red móvil) y «sonda» (al terminar la
 //   espera, dos sondas separadas 10 s; solo si las dos dan restantes ≥ 3 se vuelve a directo). Las esperas crecen
 //   5 → 10 → 20 → 60 min si vuelve a caer antes de 60 min seguidos en directo, y se guardan en
-//   localStorage['radar2.cupo'] para que una recarga no vuelva a castigar el cupo.
+//   localStorage['radar2.cupo'] para que una recarga no vuelva a castigar el cupo. Si Jupiter no responde por la red
+//   (DNS, un bloqueador o una red que lo corta), tras el reintento de §5.3 (y tras probar api.jup.ag si se puede)
+//   también se pasa a respaldo: el precio sigue llegando por la nube.
 // - Directo: la cola de huecos con prioridades (0 precio, 1 cotización de la ficha, 2 verificación de venta,
 //   3 slot): si no hay hueco, la de menor prioridad espera. Pide precios, cotiza y lee el slot.
 // - Verificador: la verificación de venta del dispositivo (§3.4 de la v2 adaptado, §5.2): qué moneda toca, el
@@ -30,6 +32,7 @@ export const RENOVAR_VENTA_S = 510;        // venta_max − 2 × 45 s: se renuev
 export const APARTAR_SIN_RUTA_S = 1800;
 export const TIEMPO_LIMITE_MS = 8000;
 export const SLIPPAGE_BPS = 300;
+export const FALLOS_RED_RESPALDO = 2;      // un error de red y su reintento (§5.3): después, el precio va por la nube
 const CLAVE_CUPO = 'radar2.cupo';
 const MODOS = ['directo', 'respaldo', 'sonda'];
 
@@ -408,6 +411,7 @@ export class Directo {
     this.orden = 0;
     this.timerCola = null;
     this.fallosBase = 0;       // fallos seguidos de lite-api (red o 404): con 3, se prueba api.jup.ag
+    this.fallosRed = 0;        // errores de red seguidos (sin respuesta de Jupiter): con 2, respaldo
     this.apiHasta = 0;         // hasta cuándo se usa api.jup.ag por esos fallos
     this.tUltimaCot = null;    // hora de la última cotización con contextSlot
   }
@@ -481,11 +485,14 @@ export class Directo {
       r = await this.fetch(url, { cache: 'no-store', credentials: 'omit', signal: ctl?.signal });
     } catch {
       this.temporizador.clearTimeout(tiempo);
-      this.cupo.errorRed(this.ahora());
+      const ahora = this.ahora();
+      this.cupo.errorRed(ahora);
       this.anotarBase(base, false);
+      this.anotarRed(base, ahora);
       throw new ErrorJupiter('red');
     }
     const t1 = this.ahora();
+    this.fallosRed = 0;
     this.cupo.registrar(r, t1);
     let datos = null;
     try {
@@ -512,6 +519,25 @@ export class Directo {
     if (this.fallosBase >= 3 && this.capacidades()?.jup_api_cors === true) {
       this.apiHasta = this.ahora() + 1800;
       this.fallosBase = 0;
+    }
+  }
+
+  /** Jupiter no responde por la red (DNS, un bloqueador o una red que lo corta; no un 429 ni un 5xx): tras el
+   *  reintento de §5.3, el precio pasa a /api/precios (respaldo) con las esperas de siempre (5 → 10 → 20 → 60 min y
+   *  dos sondas para volver). Si lite-api puede pasar a api.jup.ag (P0-10), antes se prueba api.jup.ag. Con el
+   *  dispositivo sin red no cuenta: la nube tampoco llegaría. */
+  anotarRed(base, ahora) {
+    if (!this.enLinea() || this.cupo.modo !== 'directo') return;
+    if (base === 'lite' && this.base() === 'api') {
+      this.fallosRed = 0;                       // anotarBase acaba de pasar a api.jup.ag: se prueba allí
+      return;
+    }
+    this.fallosRed++;
+    const cap = this.capacidades() || {};
+    if (base === 'lite' && cap.jup_api_cors === true) return;   // al tercer fallo, anotarBase prueba api.jup.ag
+    if (this.fallosRed >= FALLOS_RED_RESPALDO) {
+      this.fallosRed = 0;
+      this.cupo.entrarRespaldo(ahora, false);
     }
   }
 

@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Almacen } from '../../web/almacen.js';
 import {
-  BASES, CupoJupiter, Directo, ErrorJupiter, ESPERAS_MIN, PRIORIDADES, Verificador, montoEstandar, ordenIds, urlCompra,
+  BASES, CupoJupiter, Directo, ErrorJupiter, ESPERAS_MIN, FALLOS_RED_RESPALDO, PRIORIDADES, Verificador, montoEstandar,
+  ordenIds, urlCompra,
 } from '../../web/directo.js';
 import {
   AlmacenamientoFalso, Escenario, Reloj, SOL, T0, arrancar, avanzarTocando, candidatosEjemplo, crearMotor, mintValido,
@@ -299,6 +300,80 @@ test('P8: montos estándar para /api/venta y api.jup.ag solo si lite-api falla 3
   assert.equal(d.base(), 'lite');                              // sin el CORS de api.jup.ag, nunca
   const d2 = new Directo({ fetch: fetchFalla, ahora: () => reloj.s, temporizador: reloj, capacidades: () => ({ jup_base: 'api', jup_api_cors: true }) });
   assert.equal(d2.base(), 'api');                              // version.json → jup_base «api»
+});
+
+test('F4: si Jupiter no responde por la red, tras el reintento (y tras probar api.jup.ag si se puede) pasa a respaldo', async () => {
+  const reloj = new Reloj();
+  const pedidos = [];
+  const sinJupiter = async (url) => { pedidos.push(url); throw new TypeError('Failed to fetch'); };
+  const pedirPrecio = async (d) => {
+    const p = d.precios([SOL], 30).catch((e) => e.causa);
+    await reloj.avanzar(11000);
+    return p;
+  };
+  // Sin el CORS de api.jup.ag: un error y su reintento, y a respaldo (5 min la primera vez).
+  let enLinea = true;
+  const d = new Directo({ fetch: sinJupiter, ahora: () => reloj.s, temporizador: reloj, capacidades: () => ({}), enLinea: () => enLinea });
+  assert.equal(FALLOS_RED_RESPALDO, 2);
+  assert.equal(await pedirPrecio(d), 'red');
+  assert.equal(d.cupo.modo, 'directo');
+  assert.equal(await pedirPrecio(d), 'red');
+  assert.equal(d.cupo.modo, 'respaldo');
+  assert.equal(d.cupo.hasta, reloj.s - 11 + ESPERAS_MIN[0] * 60);
+  // En la sonda (al acabar la espera) sigue sin red: otra espera, más larga.
+  d.cupo.revisar(d.cupo.hasta + 1);
+  assert.equal(d.cupo.modo, 'sonda');
+  assert.equal(await pedirPrecio(d), 'red');
+  assert.deepEqual([d.cupo.modo, d.cupo.nivel], ['respaldo', 1]);
+  // Con el dispositivo sin red no cuenta: la nube tampoco llegaría.
+  const offline = new Directo({ fetch: sinJupiter, ahora: () => reloj.s, temporizador: reloj, capacidades: () => ({}), enLinea: () => false });
+  for (let i = 0; i < 4; i++) assert.equal(await pedirPrecio(offline), 'red');
+  assert.equal(offline.cupo.modo, 'directo');
+  // Con el CORS de api.jup.ag: lite-api falla 3 veces → api.jup.ag; falla 2 → respaldo.
+  pedidos.length = 0;
+  const conApi = new Directo({ fetch: sinJupiter, ahora: () => reloj.s, temporizador: reloj, capacidades: () => ({ jup_api_cors: true }) });
+  for (let i = 0; i < 3; i++) assert.equal(await pedirPrecio(conApi), 'red');
+  assert.deepEqual([conApi.base(), conApi.cupo.modo], ['api', 'directo']);
+  assert.equal(await pedirPrecio(conApi), 'red');
+  assert.equal(conApi.cupo.modo, 'directo');
+  assert.equal(await pedirPrecio(conApi), 'red');
+  assert.equal(conApi.cupo.modo, 'respaldo');
+  assert.deepEqual(pedidos.map((u) => (u.startsWith(BASES.api) ? 'api' : 'lite')), ['lite', 'lite', 'lite', 'api', 'api']);
+  // Una respuesta de Jupiter (aunque sea un 5xx) vuelve a contar desde cero.
+  let falla = true;
+  const aRatos = new Directo({ fetch: async () => { if (falla) throw new TypeError('Failed to fetch'); return responder(503, { error: 'x' }); },
+    ahora: () => reloj.s, temporizador: reloj, capacidades: () => ({}) });
+  assert.equal(await pedirPrecio(aRatos), 'red');
+  falla = false;
+  await pedirPrecio(aRatos);
+  falla = true;
+  assert.equal(await pedirPrecio(aRatos), 'red');
+  assert.equal(aRatos.cupo.modo, 'directo');
+});
+
+test('F4 (motor): con Jupiter inalcanzable el precio pasa a /api/precios y Ajustes dice respaldo', async () => {
+  const reloj = new Reloj();
+  const red = new Escenario(reloj, { latenciaMs: 50 });
+  const esJup = (url) => { try { return /(^|\.)jup\.ag$/.test(new URL(String(url), 'https://radar-memecoins.vercel.app').host); } catch { return false; } };
+  let aJupiter = 0;
+  const fetchSinJup = (url, o) => (esJup(url) ? (aJupiter++, Promise.reject(new TypeError('Failed to fetch'))) : red.fetch(url, o));
+  const sim = crearMotor({ reloj, red, fetch: fetchSinJup, opcionesRed: { latenciaMs: 50 } });
+  const { conexion } = await arrancar(sim);
+  const t0 = sim.reloj.s;
+  await avanzarTocando(sim, 60, 20);
+  assert.equal(sim.motor.estadoTransporte().modo, 'respaldo');
+  const precios = sim.red.llamadas.filter((x) => x.ruta === '/api/precios');
+  // Desde la primera vuelta (la nube cubre los reintentos) y cada 6 s en respaldo.
+  assert.ok(precios.length >= 8, `/api/precios en 60 s: ${precios.length}`);
+  assert.ok(precios[0].t - t0 <= 2, `primer /api/precios a los ${precios[0].t - t0} s`);
+  // 3 a lite-api, 2 a api.jup.ag (con el CORS de P0-10) y alguna verificación de venta.
+  assert.ok(aJupiter <= 6, `intentos a Jupiter: ${aJupiter}`);
+  const f = sim.eventos.filter((e) => e.nombre === 'fuentes').at(-1).datos;
+  assert.equal(f.jup.modo, 'respaldo');
+  // El precio sigue llegando: el último evento de precios es de hace pocos segundos.
+  const ultimo = sim.eventos.filter((e) => e.nombre === 'precios').at(-1);
+  assert.ok(ultimo && sim.reloj.s - ultimo.t <= 10);
+  conexion.cerrar();
 });
 
 test('P8 (motor): gasto ≤ 18/min con la ficha abierta y ≈ 14,7/min sin ella; nunca > 3 en 10 s', async () => {
