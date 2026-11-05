@@ -45,6 +45,8 @@ async function base() {
     'web/manifest.webmanifest': '{"id":"/"}\n',
     'web/google7a5a7a2012528fae.html': await readFile(path.join(RAIZ, 'web', 'google7a5a7a2012528fae.html')),
     'web/iconos/icono-192.png': 'png',
+    'web/fuentes/inter-v20.woff2': 'woff2',
+    'web/fuentes/OFL-Inter.txt': 'licencia',
     'web/v1/index.html': '<!doctype html><link rel="stylesheet" href="/v1/estilos.css"><script src="/v1/app.js" defer></script>\n',
     'web/v1/app.js': 'console.log("v1");\n',
     'web/v1/estilos.css': 'p{}\n',
@@ -138,6 +140,8 @@ describe('VERSION, SERIE y version.json', () => {
     const activos = JSON.parse(/const ACTIVOS = (\[.*\]);/.exec(sw)[1]);
     assert.ok(activos.includes(`/assets/${r.nombres['app.js']}`) && activos.includes(`/assets/${r.nombres['nucleo/ent.js']}`));
     assert.ok(activos.includes('/iconos/icono-192.png'));
+    assert.ok(activos.includes('/fuentes/inter-v20.woff2'), 'la letra va a la caché de la PWA (D15)');
+    assert.ok(!activos.some((a) => a.endsWith('.txt')), 'las licencias no');
     const html = await leer(dir, 'index.html');
     assert.ok(html.includes(`<meta name="radar-version" content="${r.version}" data-serie="${r.serie}">`));
     assert.equal(html.match(/name="radar-version"/g).length, 1);
@@ -343,6 +347,8 @@ describe('dist/ real', async () => {
     assert.ok(v.capacidades.jup_base === 'lite' || v.capacidades.jup_base === 'api');
     const sw = await readFile(path.join(RAIZ, 'dist', 'sw.js'), 'utf8');
     assert.ok(sw.includes(`const VERSION = '${v.version}';`) && sw.includes(`const SERIE = ${v.serie};`));
+    const activos = JSON.parse(/const ACTIVOS = (\[.*\]);/.exec(sw)[1]);
+    for (const letra of ['/fuentes/inter-v20.woff2', '/fuentes/jetbrains-mono-v24.woff2']) assert.ok(activos.includes(letra), letra);
     const html = await readFile(path.join(RAIZ, 'dist', 'index.html'), 'utf8');
     assert.ok(html.includes(`<meta name="radar-version" content="${v.version}" data-serie="${v.serie}">`));
     assert.match(html, /src="\/assets\/app\.[0-9a-f]{10}\.js"/);

@@ -1,6 +1,7 @@
 // web/sw.js (§7.2 de spec-radar-pro.md) en un contexto vm con caches, fetch y self falsos, sin navegador ni red.
 // install sin skipWaiting (salvo que el SW activo sea el de la v1), activate, los mensajes SKIP_WAITING y VERSION
 // y la tabla de fetch, con los tiempos límite acortados (3 s → 40 ms y 4 s → 50 ms) para no esperar.
+// La letra va en /fuentes/ (D15 de spec-diseno-v3.md): se guarda al instalar y Google Fonts ya no tiene caché.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -11,6 +12,7 @@ const RAIZ = path.resolve(import.meta.dirname, '..', '..');
 const FUENTE = await readFile(path.join(RAIZ, 'web', 'sw.js'), 'utf8');
 const ORIGEN = 'https://radar-memecoins.vercel.app';
 const ACTIVO = '/assets/app.abc1234567.js';
+const LETRAS = ['/fuentes/inter-v20.woff2', '/fuentes/jetbrains-mono-v24.woff2'];
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const abs = (u) => new URL(typeof u === 'string' ? u : u.url, ORIGEN).href;
 
@@ -58,7 +60,7 @@ function entorno({ activo = false, red = async () => new Response('ok') } = {}) 
   const codigo = FUENTE
     .replace("const VERSION = 'radar-dev';", "const VERSION = 'radar-nueva';")
     .replace('const SERIE = 0;', 'const SERIE = 1793750000;')
-    .replace('const ACTIVOS = [];', `const ACTIVOS = ${JSON.stringify([ACTIVO, '/iconos/i.png'])};`)
+    .replace('const ACTIVOS = [];', `const ACTIVOS = ${JSON.stringify([ACTIVO, ...LETRAS, '/iconos/i.png'])};`)
     .replace('const LIMITE_HTML_MS = 3000;', 'const LIMITE_HTML_MS = 40;')
     .replace('const LIMITE_ESTADO_MS = 4000;', 'const LIMITE_ESTADO_MS = 50;');
   vm.createContext(contexto);
@@ -84,7 +86,7 @@ test('los tiempos límite y la cadencia de la copia son los de §7.2', () => {
   assert.match(FUENTE, /const LIMITE_HTML_MS = 3000;/);
   assert.match(FUENTE, /const LIMITE_ESTADO_MS = 4000;/);
   assert.match(FUENTE, /const COPIA_CADA_MS = 30000;/);
-  assert.match(FUENTE, /const FUENTES = 'radar-fuentes-v1';/);
+  assert.ok(!/fonts\.(googleapis|gstatic)\.com|FUENTES/.test(FUENTE), 'sin la rama ni la caché de Google Fonts (D15)');
   assert.ok(!/skipWaiting\(\)\)\s*\);?\s*\}\);/.test(FUENTE), 'install no termina con skipWaiting como la v1');
 });
 
@@ -92,12 +94,13 @@ describe('install', () => {
   test('sin SW activo: guarda BASE y la marca, y no llama a skipWaiting', async () => {
     const e = entorno();
     await e.disparar('install').fin();
-    for (const ruta of ['/', '/manifest.webmanifest', '/favicon.ico', ACTIVO, '/iconos/i.png', MARCA]) {
+    for (const ruta of ['/', '/manifest.webmanifest', '/favicon.ico', ACTIVO, ...LETRAS, '/iconos/i.png', MARCA]) {
       assert.ok(await e.enCache('radar-nueva', ruta), ruta);
     }
     assert.equal(e.cuenta.skipWaiting, 0);
     assert.equal(e.pedidas.find((p) => p.url === `${ORIGEN}/`).init.cache, 'no-cache');
     assert.equal(e.pedidas.find((p) => p.url === `${ORIGEN}${ACTIVO}`).init, undefined, 'lo que lleva hash usa la caché HTTP');
+    assert.equal(e.pedidas.find((p) => p.url === `${ORIGEN}${LETRAS[0]}`).init, undefined, 'la letra también');
   });
 
   test('con el SW de la v1 activo (su caché no tiene la marca): skipWaiting para que la página v1 recargue', async () => {
@@ -113,11 +116,14 @@ describe('install', () => {
     const e = entorno({ activo: true });
     await e.guardar('radar-vieja', MARCA, '1793740000');
     await e.guardar('radar-vieja', ACTIVO, 'asset ya guardado');
+    await e.guardar('radar-vieja', LETRAS[1], 'letra ya guardada');
     await e.guardar('radar-vieja', '/api/estado', '{"generado":5}');
     await e.disparar('install').fin();
     assert.equal(e.cuenta.skipWaiting, 0);
     assert.equal(await (await e.enCache('radar-nueva', ACTIVO)).text(), 'asset ya guardado');
     assert.ok(!e.pedidas.some((p) => p.url === `${ORIGEN}${ACTIVO}`), 'no se vuelve a bajar');
+    assert.equal(await (await e.enCache('radar-nueva', LETRAS[1])).text(), 'letra ya guardada');
+    assert.ok(!e.pedidas.some((p) => p.url === `${ORIGEN}${LETRAS[1]}`), 'la letra tampoco');
     assert.equal(await (await e.enCache('radar-nueva', '/api/estado')).text(), '{"generado":5}');
   });
 
@@ -130,11 +136,11 @@ describe('install', () => {
   });
 });
 
-test('activate borra las cachés que no son VERSION ni FUENTES y toma el control', async () => {
+test('activate borra las cachés que no son VERSION (también la de Google Fonts de antes) y toma el control', async () => {
   const e = entorno();
   for (const n of ['radar-nueva', 'radar-vieja', 'radar-fuentes-v1', 'otra']) await e.caches.open(n);
   await e.disparar('activate').fin();
-  assert.deepEqual(await e.caches.keys(), ['radar-nueva', 'radar-fuentes-v1']);
+  assert.deepEqual(await e.caches.keys(), ['radar-nueva']);
   assert.equal(e.cuenta.claim, 1);
 });
 
@@ -166,6 +172,9 @@ describe('fetch: qué pasa sin tocar', () => {
     assert.ok(!e.pedir('/api/precios?ids=a,b').respondio());
     assert.ok(!e.pedir('/api/logo?u=x&f=y&i=z').respondio());
     assert.ok(!e.pedir('/x', { cache: 'only-if-cached', mode: 'no-cors' }).respondio());
+    // Google Fonts ya no tiene rama propia (D15): es otro origen más.
+    assert.ok(!e.pedir('https://fonts.googleapis.com/css2?family=Inter').respondio());
+    assert.ok(!e.pedir('https://fonts.gstatic.com/s/inter/v20/a.woff2').respondio());
   });
 
   test('/version.json siempre de la red, con no-store', async () => {
@@ -269,29 +278,17 @@ describe('fetch: interfaz', () => {
   });
 });
 
-describe('fetch: caché primero y fuentes', () => {
+describe('fetch: caché primero', () => {
   test('/assets/, /fuentes/ e /iconos/: de la copia sin ir a la red; si no está, se pide y se guarda', async () => {
     const e = entorno({ red: async () => new Response('de la red') });
     await e.guardar('radar-nueva', ACTIVO, 'guardado');
+    await e.guardar('radar-nueva', LETRAS[1], 'letra guardada');
     assert.equal(await (await e.pedir(ACTIVO).respuesta()).text(), 'guardado');
+    assert.equal(await (await e.pedir(LETRAS[1]).respuesta()).text(), 'letra guardada');
     assert.equal(e.pedidas.length, 0);
     const r = e.pedir('/fuentes/inter-v20.woff2');
     assert.equal(await (await r.respuesta()).text(), 'de la red');
     await r.fin();
     assert.ok(await e.enCache('radar-nueva', '/fuentes/inter-v20.woff2'));
-  });
-
-  test('Google Fonts: los archivos de la copia; la hoja, de la copia y renovada por detrás', async () => {
-    const e = entorno({ red: async () => new Response('nueva') });
-    const fuente = 'https://fonts.gstatic.com/s/ibmplexsans/v1/a.woff2';
-    await e.guardar('radar-fuentes-v1', fuente, 'woff2');
-    assert.equal(await (await e.pedir(fuente).respuesta()).text(), 'woff2');
-    assert.equal(e.pedidas.length, 0);
-    const hoja = 'https://fonts.googleapis.com/css2?family=Archivo';
-    await e.guardar('radar-fuentes-v1', hoja, 'vieja');
-    const r = e.pedir(hoja);
-    assert.equal(await (await r.respuesta()).text(), 'vieja');
-    await r.fin();
-    assert.equal(await (await e.enCache('radar-fuentes-v1', hoja)).text(), 'nueva');
   });
 });

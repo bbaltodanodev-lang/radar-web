@@ -7,6 +7,8 @@
 //    estilos.css va igual a assets/estilos.<hash>.css, y el HTML de la raíz se reescribe con los nombres nuevos.
 // 3. VERSION (qué es: hash de index.html, los nombres con hash, sw.js, config/cadencias.json y pruebas/p0.json)
 //    y SERIE (cuál es más nueva: la hora del build). Van a sw.js, a version.json y a la meta radar-version.
+//    sw.js recibe además ACTIVOS: los módulos con hash, las fuentes de web/fuentes/ (*.woff2) y los iconos, que
+//    guarda al instalarse para abrir sin conexión con su letra (D15 de spec-diseno-v3.md).
 // 4. version.json: cadencias, capacidades (de pruebas/p0.json, con las de config/cadencias.json encima),
 //    minima_serie y avisos.
 // 5. sitemap.xml con la fecha del despliegue.
@@ -343,7 +345,14 @@ export async function construir({ raiz, salida, ahora = Date.now(), avisar = con
   try {
     for (const a of await readdir(path.join(web, 'iconos'), { withFileTypes: true })) if (a.isFile()) iconos.push(`/iconos/${a.name}`);
   } catch (e) { if (e.code !== 'ENOENT') throw e; }
-  const activos = [...conHash.map((n) => `/assets/${n}`), ...iconos.sort()];
+  // Inter y JetBrains Mono (D15): solo los woff2; las licencias (OFL-*.txt) se publican, pero no van a la caché.
+  const fuentes = [];
+  try {
+    for (const a of await readdir(path.join(web, 'fuentes'), { withFileTypes: true })) {
+      if (a.isFile() && a.name.endsWith('.woff2')) fuentes.push(`/fuentes/${a.name}`);
+    }
+  } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  const activos = [...conHash.map((n) => `/assets/${n}`), ...fuentes.sort(), ...iconos.sort()];
   let sw = swFuente;
   for (const [clave, texto] of Object.entries(MARCAS_SW)) {
     if (sw.split(texto).length !== 2) fallo(`web/sw.js debe tener una sola vez «${texto}» (${clave})`);
