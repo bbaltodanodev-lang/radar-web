@@ -1,0 +1,301 @@
+// web/fuente.js: la API de §2.15 (la misma que vivo.js de la v2 y la nueva), la mezcla de §3.5, los eventos, las ★,
+// la ficha, el reanclaje del respaldo, los avisos de las ★ y la demo. Sin red: fetch falso y tiempo simulado.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { ErrorFuente } from '../../web/fuente.js';
+import {
+  AlmacenamientoFalso, RAIZ, Reloj, SOL, T0, VentanaFalsa, arrancar, avanzarTocando, crearMotor, mintValido, responder,
+} from './simulador.test.mjs';
+
+const GATO = mintValido('GATOxyPMb4Ts9dEXq1aQvTMuHk2ScZbD7nRuTfLwpump');
+const B58 = ['123456789', 'ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz'].join('');
+const mint = (i) => `Fte${B58[Math.floor(i / 58) % 58]}${B58[i % 58]}abcdefghijkmnopqrstuvwxyzABCDEFGH`;
+
+// fetch que responde lo que diga la prueba para /api/estado y deja el resto a la red simulada.
+function conEstado(sim, fn) {
+  const original = sim.red.fetch;
+  return (url, o) => (String(url).startsWith('/api/estado') ? fn(url, o) : original(url, o));
+}
+
+test('cargarEstado: nuevo (guarda el ETag), igual (304), copia (X-Radar-Copia, sin ETag), vacío y error', async () => {
+  const reloj = new Reloj();
+  let respuesta = null;
+  let visto = null;
+  const base = crearMotor({ reloj });
+  const estado = { v: 2, generado: T0 - 5, publicado: T0 - 4, candidatos: [], decision: base.red.decision };
+  const sim = crearMotor({ reloj, red: base.red, fetch: (url, o) => (String(url).startsWith('/api/estado') ? (visto = o?.headers ?? null, Promise.resolve(respuesta())) : base.red.fetch(url, o)) });
+  const cargar = async () => { const p = sim.motor.cargarEstado(); await reloj.avanzar(10); return p; };
+  respuesta = () => responder(200, estado, { ETag: '"r-1"' });
+  let r = await cargar();
+  assert.equal(r.tipo, 'nuevo');
+  assert.equal(r.estado.publico, true);
+  assert.equal(visto, null);
+  respuesta = () => responder(304, null, { ETag: '"r-1"' });
+  r = await cargar();
+  assert.equal(r.tipo, 'igual');
+  assert.deepEqual(visto, { 'If-None-Match': '"r-1"' });
+  respuesta = () => responder(200, estado, { 'X-Radar-Copia': '1' });
+  r = await cargar();
+  assert.equal(r.tipo, 'copia');
+  respuesta = () => responder(200, estado, { ETag: '"r-2"' });
+  r = await cargar();
+  assert.equal(visto, null, 'tras una copia no se manda el ETag viejo');
+  respuesta = () => responder(200, {});
+  assert.equal((await cargar()).tipo, 'vacio');
+  respuesta = () => responder(500, { error: 'x' });
+  assert.equal((await cargar()).tipo, 'error');
+  respuesta = () => { throw new TypeError('Failed to fetch'); };
+  assert.equal((await cargar()).tipo, 'error');
+});
+
+test('conectar: los manejadores se llaman después de que conectar vuelva; hola una vez; ronda con un ETag nuevo y el estado mezclado', async () => {
+  const sim = crearMotor({ opcionesRed: { latenciaMs: 30 } });
+  sim.almacen.guardarSeguidas([GATO]);
+  const p = sim.motor.cargarEstado();
+  await sim.reloj.avanzar(200);
+  await p;
+  let dentro = true;
+  const llamados = [];
+  const conexion = sim.motor.conectar({ conexion: (c) => llamados.push([c, dentro]), hola: (h) => llamados.push(['hola', h]),
+    ronda: (d) => llamados.push(['ronda', d]), precios: (d) => llamados.push(['precios', d]), actividad: (d) => llamados.push(['actividad', d]) }, { m: 100, app: 'pumpfun' });
+  dentro = false;
+  assert.equal(llamados.length, 0);
+  await sim.reloj.avanzar(100);
+  assert.deepEqual(llamados[0], ['vivo', false]);
+  const hola = llamados.filter((x) => x[0] === 'hola');
+  assert.equal(hola.length, 1);
+  assert.deepEqual(Object.keys(hola[0][1]).sort(), ['ahora', 'cadencia', 'etag', 'ronda', 'sse_activas', 'v']);
+  assert.equal(hola[0][1].sse_activas, 0);
+  await avanzarTocando(sim, 330, 30);                         // el spark necesita ≥ 300 s de serie
+  assert.equal(llamados.filter((x) => x[0] === 'hola').length, 1);
+  const ronda = llamados.find((x) => x[0] === 'ronda');
+  assert.ok(ronda && typeof ronda[1].etag === 'string');
+  const precios = llamados.filter((x) => x[0] === 'precios').at(-1)[1];
+  assert.equal(precios.m[GATO].length, 8);
+  assert.deepEqual(precios.sol.length, 2);
+  const act = llamados.filter((x) => x[0] === 'actividad').at(-1)[1];
+  const ent = Object.values(act.m)[0];
+  for (const k of ['precio', 't_precio', 'contrato']) assert.equal(k in ent, false);
+  // El estado que recibe app.js tras «ronda»: ents mezclados, spark del buffer, w completo, ★ y alertas del dispositivo.
+  const r = await sim.motor.cargarEstado();
+  assert.equal(r.tipo, 'nuevo');
+  const g = r.estado.candidatos.find((c) => c.contrato === GATO);
+  assert.equal(Object.keys(g.w).length, 10);
+  assert.ok(g.spark && g.spark.p.length >= 3);
+  assert.ok(g.redes && typeof g.redes.buscar_x === 'string');
+  assert.deepEqual(r.estado.seguidas, [GATO]);
+  assert.ok(Array.isArray(r.estado.alertas));
+  assert.equal(g.ent.t_precio > T0, true);
+  conexion.cerrar();
+});
+
+test('§3.5: el precio directo gana mientras tenga ≤ 30 s; Shield y venta, los más nuevos (nunca null); honeypot de la ficha', () => {
+  const sim = crearMotor();
+  const m = sim.motor;
+  const c = mint(1);
+  const ahora = sim.reloj.s;
+  const ent = { contrato: c, precio: 1.0, t_precio: ahora - 20, t_act: ahora - 15, t_shield: ahora - 100, shield_graves: ['x'],
+    venta: { ok: null, t: null, r: null, m: null, app: null, fallos: 0, trampa: false }, honeypot: null, edad_h: 30, hist: {} };
+  m.registrarNube({ contrato: c, simbolo: 'C', ent }, 'estado', ahora, ahora);
+  m.vivo.precios[c] = [1.1, ahora - 25, 'j', 9];
+  assert.equal(m.entMezclado(c, ahora).precio, 1.1);              // price v3 con 25 s gana aunque search sea más nueva
+  assert.equal(m.entMezclado(c, ahora + 10).precio, 1.0);         // con 35 s, gana el más nuevo
+  // Una nube sin Shield (instancia nueva) no borra el que ya se tenía.
+  m.registrarNube({ contrato: c, simbolo: 'C', ent: { ...ent, t_shield: null, shield_graves: [] } }, 'estado', ahora + 5, ahora + 5);
+  const e2 = m.entMezclado(c, ahora + 5);
+  assert.equal(e2.t_shield, ahora - 100);
+  assert.deepEqual(e2.shield_graves, ['x']);
+  m.directo.verificador.guardar(c, { venta_ok: true, t: ahora + 1, r: 0.95, m: 100, app: 'pumpfun' });
+  assert.equal(m.entMezclado(c, ahora + 5).venta.ok, true);
+  m.honeypot.set(c, 'no');
+  assert.equal(m.entMezclado(c, ahora + 5).honeypot, 'no');
+  // c_m5 y hist del buffer; sin buffer, los de la nube y hist en null (otra moneda, con la serie desde el principio).
+  const d = mint(2);
+  m.historial.agregar(d, ahora - 400, 0.8);
+  m.registrarNube({ contrato: d, simbolo: 'D', ent: { ...ent, contrato: d, c_m5: 7, t_precio: ahora - 10 } }, 'estado', ahora, ahora);
+  const e3 = m.entMezclado(d, ahora);
+  assert.equal(e3.hist.m5, 0.8);
+  assert.ok(Math.abs(e3.c_m5 - ((1.0 / 0.8 - 1) * 100)) < 1e-9);
+  const e4 = m.entMezclado(mint(9), ahora);
+  assert.equal(e4.hist.m5, null);
+  m.registrarNube({ contrato: mint(9), simbolo: 'E', ent: { ...ent, contrato: mint(9), c_m5: 7 } }, 'estado', ahora, ahora);
+  assert.equal(m.entMezclado(mint(9), ahora).c_m5, 7);
+});
+
+test('★: como mucho 30 (lanza {error: «máximo 30»}), código R1 y enlace #seguir= que suman sin reemplazar', () => {
+  const sim = crearMotor();
+  const m = sim.motor;
+  for (let i = 0; i < 30; i++) m.seguir(mint(i), true);
+  assert.throws(() => m.seguir(mint(99), true), (e) => e instanceof ErrorFuente && e.error === 'máximo 30');
+  assert.equal(m.seguir(mint(0), true).seguidas.length, 30);        // repetir no cuenta
+  const codigo = m.exportarSeguidas();
+  assert.match(codigo, /^R1\.[A-Za-z0-9_-]+$/);
+  assert.equal(m.enlaceSeguidas(), `https://radar-memecoins.vercel.app/#seguir=${codigo}`);
+  const otro = crearMotor();
+  otro.motor.seguir(mint(200), true);
+  assert.equal(otro.motor.importarSeguidas(m.enlaceSeguidas()), 29);  // suma hasta 30, nunca reemplaza
+  assert.equal(otro.motor.seguidasLista()[0], mint(200));
+  assert.equal(otro.motor.importarSeguidas(codigo), 0);
+  assert.deepEqual(m.leerCodigoSeguidas('R1.basura'), []);
+  assert.deepEqual(m.leerCodigoSeguidas('hola'), []);
+  const raro = `R1.${Buffer.from(JSON.stringify([mint(5), 'no', mint(5), 7])).toString('base64url')}`;
+  assert.deepEqual(m.leerCodigoSeguidas(raro), [mint(5)]);
+  m.seguir(mint(0), false);
+  assert.equal(m.seguidasLista().length, 29);
+  assert.equal(JSON.parse(sim.local.getItem('radar2.seguidas')).length, 29);
+});
+
+test('pedirFicha: forma de la ficha v2, velas a 1 s y pool a 3 s; 404 → ErrorFuente; abortar → AbortError', async () => {
+  const sim = crearMotor({ opcionesRed: { latenciaMs: 40 } });
+  const { conexion } = await arrancar(sim);
+  const c = [...sim.red.monedas.keys()][5];
+  conexion.foco(c);
+  const p = sim.motor.pedirFicha(c);
+  await sim.reloj.avanzar(200);
+  const f = await p;
+  for (const k of ['moneda', 'seguridad', 'velas', 'cot', 'ops', 'pool', 'pendiente']) assert.ok(k in f, `falta ${k}`);
+  assert.equal(Object.keys(f.moneda.w).length, 10);
+  assert.ok(f.moneda.ent.contrato === c && f.moneda.redes);
+  await avanzarTocando(sim, 8, 4);
+  const rutas = sim.red.llamadas.map((x) => x.ruta);
+  assert.ok(rutas.includes('/api/velas') && rutas.includes('/api/pool'));
+  const f2p = sim.motor.pedirFicha(c);
+  await sim.reloj.avanzar(200);
+  const f2 = await f2p;
+  assert.equal(f2.velas.res, '1m');
+  assert.ok(f2.velas.puntos.length >= 50);
+  assert.ok(f2.pool && f2.pool.w.m5);
+  assert.equal(f2.moneda.w.m15.f, 'gt');                            // en la ficha, el pool de GT da 15m
+  // 404 y abortar.
+  const p404 = sim.motor.pedirFicha(mint(400)).catch((e) => e);
+  await sim.reloj.avanzar(200);
+  const e = await p404;
+  assert.ok(e instanceof ErrorFuente && e.status === 404 && e.message === 'no encontrada');
+  const ctl = new AbortController();
+  ctl.abort();
+  await assert.rejects(sim.motor.pedirFicha(c, { senal: ctl.signal }), (x) => x.name === 'AbortError');
+  await assert.rejects(sim.motor.pedirFicha('no válido'), (x) => x.status === 400);
+  conexion.cerrar();
+});
+
+test('buscar: la consulta no válida no sale a la red; la válida va codificada', async () => {
+  const sim = crearMotor({ opcionesRed: { latenciaMs: 0 } });
+  assert.deepEqual(await sim.motor.buscar('a'), []);
+  assert.deepEqual(await sim.motor.buscar('<script>'), []);
+  assert.equal(sim.red.llamadas.length, 0);
+  const p = sim.motor.buscar('  gato con botas ');
+  await sim.reloj.avanzar(10);
+  assert.deepEqual(await p, []);
+  assert.equal(sim.red.llamadas[0].url, '/api/buscar?q=gato%20con%20botas');
+});
+
+test('respaldo: /api/precios se reancla con slot_ahora (delta) y sin él se deja la hora de la nube', () => {
+  const sim = crearMotor();
+  const m = sim.motor;
+  const c = mint(3);
+  const t = sim.reloj.s;
+  const datos = { v: 1, ahora: t, sol: [93, t - 2], slot_sol: 1000, t_sol: t - 2, m: { [c]: [0.5, t - 12, 'j', null, null] } };
+  m.aplicarRespaldo(datos, t);
+  assert.equal(m.vivo.precios[c][1], t - 12);                     // sin slot_ahora: la hora de la nube
+  m.vivo.slots.push([1010, t]);                                     // el navegador sabe que ahora el slot es 1010
+  const c2 = mint(4);
+  m.aplicarRespaldo({ ...datos, m: { [c2]: [0.5, t - 12, 'j', null, null] } }, t);
+  // delta = (t − (1010 − 1000) × 0,4) − (t − 2) = −2 → t_precio = t − 14
+  assert.ok(Math.abs(m.vivo.precios[c2][1] - (t - 14)) < 1e-9);
+});
+
+test('/api/hora: el desfase sale de la muestra de menor rtt (3 al abrir)', async () => {
+  const sim = crearMotor({ opcionesRed: { latenciaMs: 100, desfaseServidor: 7 } });
+  const p = sim.motor.cargarEstado();
+  await sim.reloj.avanzar(3000);
+  await p;
+  assert.equal(sim.red.llamadas.filter((x) => x.ruta === '/api/hora').length, 3);
+  assert.ok(Math.abs(sim.motor.ahora() - (sim.reloj.s + 7)) < 0.2, `desfase ${sim.motor.desfase}`);
+});
+
+test('avisos de las ★: «SÍ: GATO» una vez (como mucho 1 cada 30 min) y «se desploma» con nivel riesgo', async () => {
+  const sim = crearMotor({ opcionesRed: { latenciaMs: 80, semilla: 27, sigma: 0.12, deriva: 0.03 } });
+  sim.almacen.guardarSeguidas([GATO]);
+  const { conexion } = await arrancar(sim);
+  await avanzarTocando(sim, 45 * 60, 60);
+  const alertas = sim.eventos.filter((e) => e.nombre === 'alerta').map((e) => e.datos);
+  const si = alertas.filter((a) => a.tipo === 'seguida');
+  assert.ok(si.length >= 1, 'hubo un «Nuevo SÍ» de la ★');
+  assert.equal(si[0].titulo, 'SÍ: GATO');
+  assert.match(si[0].texto, /^Con \$100 en Pump\.fun necesita \+.* Peor caso 1 de 20 \(1 h\): .*\. No es consejo\.$/);
+  assert.equal(si[0].activo, GATO);
+  for (let i = 1; i < si.length; i++) assert.ok(si[i].t - si[i - 1].t >= 1800);
+  assert.ok(JSON.parse(sim.local.getItem('radar2.alertas')).length >= 1);
+  // Se desploma: −40 % en 5 min.
+  const c = GATO;
+  const t = sim.motor.ahora();
+  sim.motor.historial.agregar(c, t + 1, sim.motor.historial.ultimo(c)[1] * 0.6);
+  sim.motor.vivo.precios[c] = [sim.motor.historial.ultimo(c)[1], t + 1, 'j', null];
+  sim.motor.revisarDesplomes(t + 2, [c], sim.motor.cfg.umbrales);
+  const cae = sim.eventos.filter((e) => e.nombre === 'alerta').map((e) => e.datos).filter((a) => a.nivel === 'riesgo');
+  assert.equal(cae.length, 1);
+  assert.equal(cae[0].titulo, 'GATO se desploma');
+  assert.match(cae[0].texto, /^−\d.*% en 5 min$/);
+  sim.motor.revisarDesplomes(t + 3, [c], sim.motor.cfg.umbrales);
+  assert.equal(sim.eventos.filter((e) => e.nombre === 'alerta' && e.datos.nivel === 'riesgo').length, 1, 'no se repite en 30 min');
+  conexion.cerrar();
+});
+
+test('estadoTransporte y fuentes: modo, ritmo, cupo de Jupiter, edad de la nube', async () => {
+  const sim = crearMotor({ opcionesRed: { latenciaMs: 30 } });
+  const { conexion } = await arrancar(sim);
+  await avanzarTocando(sim, 25, 10);
+  const e = sim.motor.estadoTransporte();
+  assert.equal(e.modo, 'directo');
+  assert.equal(e.ritmo, 'activo');
+  assert.ok(e.jup.llamadas_10s >= 1 && e.jup.llamadas_10s <= 3);
+  assert.equal(typeof e.jup.restantes, 'number');
+  assert.ok(e.nube.edad_s >= 0);
+  const f = sim.eventos.filter((x) => x.nombre === 'fuentes').at(-1).datos;
+  assert.equal(f.jup.modo, 'directo');
+  assert.equal(f.jup.cada_s, 5);
+  assert.ok(f.gt && typeof f.gt.edad_s === 'number' && f.nube.edad_s >= 0);
+  conexion.cerrar();
+});
+
+test('demo (?demo=1): lee demo/estado.json sin iconos y reproduce demo/vivo.txt sin pedir nada más', async () => {
+  const reloj = new Reloj();
+  const pedidos = [];
+  const fetchDemo = async (url) => {
+    pedidos.push(String(url));
+    const archivo = path.join(RAIZ, 'web', String(url));
+    return new Response(readFileSync(archivo), { status: 200 });
+  };
+  const sim = crearMotor({ reloj, fetch: fetchDemo, demo: true, ventana: new VentanaFalsa('?demo=1') });
+  const p = sim.motor.cargarEstado();
+  await reloj.avanzar(50);
+  const r = await p;
+  assert.equal(r.tipo, 'nuevo');
+  assert.ok(r.estado.candidatos.length >= 20);
+  assert.ok(r.estado.candidatos.every((c) => c.icono === ''));
+  assert.ok(Math.abs(reloj.s - 2 - r.estado.publicado) < 1);
+  const g = r.estado.candidatos.find((c) => c.simbolo === 'GATO');
+  assert.equal(typeof g.w.h1.p, 'number');
+  const conexion = sim.motor.conectar(sim.manejadores, { m: 100, app: 'pumpfun' });
+  await reloj.avanzar(20000);
+  const nombres = new Set(sim.eventos.map((e) => e.nombre));
+  for (const n of ['hola', 'precios', 'conexion']) assert.ok(nombres.has(n), `falta ${n}`);
+  assert.equal(sim.eventos.find((e) => e.nombre === 'conexion').datos, 'demo');
+  assert.deepEqual([...new Set(pedidos)].sort(), ['demo/estado.json', 'demo/vivo.txt']);
+  const f = await sim.motor.pedirFicha(g.contrato);
+  assert.equal(f.moneda.simbolo, 'GATO');
+  conexion.cerrar();
+});
+
+test('modo privado: sin localStorage ni IndexedDB todo sigue funcionando en memoria', async () => {
+  const sim = crearMotor({ local: new AlmacenamientoFalso(true), opcionesRed: { latenciaMs: 20 } });
+  const { conexion, primero } = await arrancar(sim);
+  assert.equal(primero.tipo, 'nuevo');
+  sim.motor.seguir(SOL === mint(0) ? mint(1) : mint(2), true);
+  assert.equal(sim.motor.seguidasLista().length, 1);
+  await avanzarTocando(sim, 130, 60);
+  assert.ok(sim.eventos.some((e) => e.nombre === 'precios'));
+  conexion.cerrar();
+});
