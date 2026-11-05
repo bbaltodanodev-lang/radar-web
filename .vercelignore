@@ -1,0 +1,14 @@
+# Archivos que no se suben a Vercel. Siguen en el repo: aquí no se borra nada.
+
+# F0-9 (por defecto): las funciones de la v1 se quedan en el repo, pero no se publican. Si se publicaran,
+# Vercel las usaría antes que el rewrite de /api/estado y /api/moneda a api/radar.js (§8.2).
+api/estado.js
+api/moneda.js
+
+# Lo mismo que .gitignore, por si alguien despliega con la CLI desde esta carpeta.
+.env*
+node_modules/
+dist/
+.vercel/
+.claude/
+*.log

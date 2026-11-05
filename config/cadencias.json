@@ -1,0 +1,23 @@
+{
+  "cadencias": {
+    "precios_s": 5,
+    "precios_reposo_s": 30,
+    "respaldo_s": 6,
+    "estado_s": 30,
+    "estado_rapido_s": 15,
+    "estado_reposo_s": 60,
+    "venta_s": 45,
+    "ficha_s": 30,
+    "seguidas_s": 60,
+    "grandes_s": 3,
+    "velas_estrellas_s": 120,
+    "pausa_min": 12,
+    "pausa_larga_min": 60,
+    "version_s": 600
+  },
+  "capacidades": {
+    "jup_base": "lite"
+  },
+  "minima_serie": 0,
+  "avisos": []
+}

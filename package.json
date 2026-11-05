@@ -2,11 +2,15 @@
   "name": "radar-web",
   "version": "1.0.0",
   "private": true,
-  "description": "Radar: memecoins de Solana en vivo, con señal y calculadora. Web pública de solo lectura.",
+  "description": "Radar Pro: memecoins de Solana y cripto en vivo, de 1 min a 7 días. Web pública de solo lectura.",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "dev": "node scripts/build.mjs && node scripts/servidor-local.mjs"
+    "dev": "node scripts/build.mjs && node scripts/servidor-local.mjs",
+    "test": "node scripts/pruebas.mjs",
+    "test:build": "node scripts/pruebas.mjs build",
+    "revisar": "node scripts/revisar.mjs",
+    "p0": "node scripts/p0.mjs"
   },
   "engines": {
     "node": "24.x"
