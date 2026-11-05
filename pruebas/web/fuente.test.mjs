@@ -1,5 +1,7 @@
-// web/fuente.js: la API de §2.15 (la misma que vivo.js de la v2 y la nueva), la mezcla de §3.5, los eventos, las ★,
-// la ficha, el reanclaje del respaldo, los avisos de las ★ y la demo. Sin red: fetch falso y tiempo simulado.
+// web/fuente.js: la API de §2.15 (la misma que vivo.js de la v2 y la nueva), la mezcla de §3.5 (con la regla 4: las
+// monedas más jóvenes que el lapso), el precio desviado, los eventos, las ★, la ficha (sin pedir pool ni velas sin pool
+// conocido), el reanclaje del respaldo, los avisos de las ★ y la demo (sin lo privado del PC). Sin red: fetch falso y
+// tiempo simulado.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -369,10 +371,28 @@ test('demo (?demo=1): lee demo/estado.json sin iconos y reproduce demo/vivo.txt 
   assert.ok(Math.abs(reloj.s - 2 - r.estado.publicado) < 1);
   const g = r.estado.candidatos.find((c) => c.simbolo === 'GATO');
   assert.equal(typeof g.w.h1.p, 'number');
+  // R1 (§6.5 de la v3): nada de X en vivo, revisión de Claude, alertas del servidor ni posiciones; ★ del dispositivo.
+  const e = r.estado;
+  assert.ok(e.fuentes.length >= 5);
+  assert.ok(e.fuentes.every((x) => !/claude|^X\b/i.test(x.nombre)), JSON.stringify(e.fuentes.map((x) => x.nombre)));
+  assert.deepEqual([e.x.actualizado, e.x.monedas, e.x.noticias, e.x.tendencias], [null, [], [], []]);
+  assert.deepEqual([e.alertas, e.posiciones, e.seguidas, e.seguidas_meta], [[], [], [], []]);
+  assert.deepEqual(e.fuentes_vivo.x, { edad_s: null });
+  assert.ok(!JSON.stringify(e).includes('revisión de Claude'));
+  // Regla 4 (F2) en la demo: HARRIET (6 min) dice «no existía» en la lista.
+  const harriet = e.candidatos.find((c) => c.simbolo === 'HARRIET');
+  for (const l of ['m15', 'm30', 'h1', 'h4', 'h6', 'h12', 'h24', 'd7']) assert.equal(harriet.w[l].motivo, 'no_existia', l);
   const conexion = sim.motor.conectar(sim.manejadores, { m: 100, app: 'pumpfun' });
   await reloj.avanzar(20000);
   const nombres = new Set(sim.eventos.map((e) => e.nombre));
   for (const n of ['hola', 'precios', 'conexion']) assert.ok(nombres.has(n), `falta ${n}`);
+  assert.equal(sim.eventos.filter((x) => x.nombre === 'alerta').length, 0, 'sin alertas del servidor de la grabación');
+  assert.ok(sim.eventos.filter((x) => x.nombre === 'fuentes').every((x) => x.datos.x?.edad_s === null));
+  // …y en la ficha, el mismo «desde que nació» en todos los lapsos más largos que su vida.
+  conexion.foco(harriet.contrato);
+  const fh = await sim.motor.pedirFicha(harriet.contrato);
+  for (const l of ['m15', 'm30', 'h1', 'h4', 'h6', 'h12', 'h24', 'd7']) assert.deepEqual([fh.moneda.w[l].p, fh.moneda.w[l].ini], [13.54, true], l);
+  conexion.foco(null);
   assert.equal(sim.eventos.find((e) => e.nombre === 'conexion').datos, 'demo');
   assert.deepEqual([...new Set(pedidos)].sort(), ['demo/estado.json', 'demo/vivo.txt']);
   const f = await sim.motor.pedirFicha(g.contrato);

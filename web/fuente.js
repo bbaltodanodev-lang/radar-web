@@ -270,7 +270,6 @@ export class Motor {
     this.demoEstado = null;
     this.demoGuion = null;
     this.demoFactores = new Map();
-    this.demoAlertas = new Set();
     this.demoUltimosPrecios = null;
     this.demoSesion = 0;
     if (this.cripto && typeof this.cripto.enlazar === 'function') {
@@ -2110,7 +2109,12 @@ export class Motor {
         this.registrarNube(c, 'estado', estado.generado, ahora);
       }
       estado.publico = true;
-      estado.alertas = arr(estado.alertas);
+      // Pro no tiene lo privado del PC (R1 y §6.5 de la v3): ni X en vivo ni la revisión de Claude, ni alertas del
+      // servidor ni posiciones. Las ★ y sus avisos son los del dispositivo, como fuera de la demo.
+      sinLoPrivado(estado);
+      estado.seguidas = this.seguidasLista();
+      estado.seguidas_meta = [];
+      estado.alertas = this.almacen.alertas();
       for (const c of estado.candidatos || []) {
         if (!esObj(c)) continue;
         c.redes = esObj(c.redes) ? c.redes : construirRedes({ mint: c.contrato, simbolo: c.simbolo });
@@ -2241,13 +2245,10 @@ export class Motor {
           datos.jup.edad_s = redondear1(Math.max(0, datos.ahora - this.demoUltimosPrecios.ahora));
         }
         if (esObj(datos.jup)) datos.jup.modo = 'demo';
+        if (esObj(datos)) datos.x = { edad_s: null };             // sin la revisión de Claude en X (R1)
         break;
       case 'alerta':
-        if (!esObj(datos) || this.demoAlertas.has(datos.id)) return;
-        this.demoAlertas.add(datos.id);
-        correrHoras(datos, d);
-        if (typeof datos.t === 'number') datos.fecha = fechaCR(datos.t);
-        break;
+        return;                                                  // alertas del servidor de la v2: Pro no las tiene (R1)
       default:
         if (esObj(datos)) correrHoras(datos, d);
     }
@@ -2314,6 +2315,20 @@ function correrEstado(e, d) {
     for (const n of arr(e.x.noticias)) if (esObj(n) && typeof n.hora === 'string') n.hora = correrHoraCorta(n.hora, d, anio);
   }
   for (const a of arr(e.alertas)) if (esObj(a) && typeof a.t === 'number') a.fecha = fechaCR(a.t);
+}
+
+// Lo que Pro no tiene (R1 y §6.5 de la v3): «X en vivo», la revisión de Claude (también en las fuentes), alertas del
+// servidor y posiciones. Queda como lo manda /api/estado.
+function sinLoPrivado(e) {
+  e.x = { actualizado: null, fuente: null, monedas: [], noticias: [], tendencias: [], ttwo: null };
+  e.posiciones = [];
+  e.alertas = [];
+  e.fuentes = arr(e.fuentes).filter((f) => !(esObj(f) && /^X\b|claude/i.test(String(f.nombre ?? ''))));
+  if (esObj(e.fuentes_vivo)) e.fuentes_vivo = { ...e.fuentes_vivo, x: { edad_s: null } };
+  e.pro = 1;
+  e.origen = 'nube';
+  e.pc = { en_linea: false };
+  e.sse_activas = 0;
 }
 
 function congelarEstado(e, precios) {
