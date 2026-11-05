@@ -268,8 +268,9 @@ const joven = (edadH, s) => finito(edadH) !== null && edadH * 3600 < s;
 
 /** Velas [[ts, apertura, máximo, mínimo, cierre, volumen_usd], …] (rellenadas; 1 min o 15 min) → los lapsos que
  *  cubren (s ≥ paso). p usa como precio de hace s el cierre de la última vela con ts + paso ≤ ahora − s y como
- *  precio de ahora `precio` (el del ent). Si la primera vela es posterior a ahora − s y la moneda es más joven que
- *  el lapso, la apertura de la primera con ini. vol suma las velas con ts > ahora − s. f «velas», alcance «pool». */
+ *  precio de ahora `precio` (el del ent). Si la primera vela es posterior a ahora − s, la moneda es más joven que
+ *  el lapso y la primera vela es de cuando nació (± max(2 pasos, 0,1 × s)), la apertura de la primera con ini.
+ *  vol suma las velas con ts > ahora − s. f «velas», alcance «pool». */
 export function deVelas(puntos, precio, ahora, edadH = null) {
   const w = {};
   try {
@@ -305,8 +306,8 @@ export function deVelas(puntos, precio, ahora, edadH = null) {
       } else if (velas[0][0] <= objetivo) {
         base = velas[0][1];                                     // el objetivo cae dentro de la primera vela
         desde = velas[0][0];
-      } else if (joven(edadH, s + paso)) {
-        base = velas[0][1];
+      } else if (joven(edadH, s + paso) && velas[0][0] - (ahora - edadH * 3600) <= Math.max(2 * paso, 0.1 * s)) {
+        base = velas[0][1];                                     // la moneda nació con la primera vela
         desde = velas[0][0];
         ini = true;
       } else {

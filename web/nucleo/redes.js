@@ -191,7 +191,9 @@ const sinWww = (dominio) => dominio.replace(/^www\./, '');
  *  - gt: GT tokens/{c}/info (solo en la ficha): twitter_handle, telegram_handle y websites.
  *  El principal `x` es el primer enlace de X válido que no sea de una cuenta genérica; los demás distintos van a
  *  x_otras (≤ 3). web ≤ 2 y telegram ≤ 2. Con {genericas: false} (las grandes) no se descarta ninguna cuenta. */
-export function construirRedes({ mint = '', simbolo = null, dex = null, jup = null, gt = null } = {}, { genericas = true } = {}) {
+export function construirRedes(fuentes = {}, opciones = {}) {
+  const { mint = '', simbolo = null, dex = null, jup = null, gt = null } = esDict(fuentes) ? fuentes : {};
+  const genericas = !(esDict(opciones) && opciones.genericas === false);
   const xs = [], webs = [], tgs = [];
   try {
     const info = infoDex(dex);

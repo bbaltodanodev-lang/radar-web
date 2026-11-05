@@ -9,7 +9,7 @@
 // `vivo` es un objeto con los mismos campos que Vivo de monitor_v2.py (crearVivo()); sus mapas pueden ser objetos
 // o Map. Las tuplas de Python son listas: precios[mint] = [precio, t_precio, fuente, block_id], sol = [precio, t,
 // c24] y slots = [[slot, t_obs], …].
-import { clave, finito, leer, maxPy, minPy, o, obtener, verdadero } from './validar.js';
+import { clave, finito, leer, maxPy, minPy, numero, o, obtener, verdadero } from './validar.js';
 
 export const SOL_MINT = 'So11111111111111111111111111111111111111112';
 export const ESTABLES = Object.freeze(['EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
@@ -66,7 +66,7 @@ export function horaDeBloque(obs, t1, blockId, respaldo = null) {
  *  ≤ t_resp − Age, donde `referencia` es el blockId más alto del lote (search) o el de SOL (price v3) y Age, la
  *  cabecera de la respuesta de Jupiter (0 si no viene). Es horaDeBloque sin observaciones. */
 export function horaEnNube(tResp, age, blockId, referencia) {
-  const a = finito(age);
+  const a = numero(age);                                  // la cabecera llega como texto
   const t1 = tResp - (a !== null && a > 0 ? a : 0);
   return horaDeBloque([], t1, blockId, finito(referencia));
 }
