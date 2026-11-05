@@ -37,7 +37,8 @@ export const HOSTS_ENLACES = ['www.coingecko.com', 'radar-memecoins.vercel.app']
 const PROHIBIDOS = ['pump.fun', 'fomo.family', 'x.com', 'twitter.com'];
 const ENLACES_APP = ['pump.fun', 'fomo.family', 'x.com', 'radar-memecoins.vercel.app'];
 const SVG = 'http://www.w3.org/2000/svg';
-export const CSP = "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://lite-api.jup.ag https://api.jup.ag https://api.binance.com https://data-api.binance.vision https://fonts.googleapis.com https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests";
+// La de §8.2 sin Google Fonts: Inter y JetBrains Mono van autoalojadas en /fuentes/ (D15 de spec-diseno-v3.md).
+export const CSP ="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://lite-api.jup.ag https://api.jup.ag https://api.binance.com https://data-api.binance.vision; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests";
 const VERIFICACION = 'google7a5a7a2012528fae.html';
 
 const TEXTO = new Set(['.js', '.mjs', '.cjs', '.json', '.html', '.css', '.md', '.txt', '.yml', '.yaml', '.xml', '.webmanifest']);

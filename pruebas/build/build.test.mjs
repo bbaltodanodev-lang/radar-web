@@ -277,6 +277,10 @@ describe('configuración del repo', () => {
     const regla = (source) => v.headers.find((h) => h.source === source)?.headers ?? [];
     const valor = (source, key) => regla(source).find((h) => h.key === key)?.value;
     assert.equal(valor('/(.*)', 'Content-Security-Policy'), CSP);
+    // D15 de la v3: la letra va en /fuentes/, así que la CSP no deja pedir nada a Google Fonts.
+    assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(CSP), 'sin Google Fonts');
+    assert.ok(CSP.includes("style-src 'self';") && CSP.includes("font-src 'self';"));
+    assert.ok(CSP.endsWith('; upgrade-insecure-requests'));
     assert.equal(valor('/(.*)', 'Referrer-Policy'), 'no-referrer');
     assert.equal(valor('/(.*)', 'Strict-Transport-Security'), 'max-age=63072000; includeSubDomains');
     assert.equal(valor('/(.*)', 'X-Content-Type-Options'), 'nosniff');
