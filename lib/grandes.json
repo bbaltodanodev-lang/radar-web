@@ -1,0 +1,161 @@
+{
+  "v": 1,
+  "actualizado": "2026-11-05",
+  "fuente": "CoinGecko coins/<id> (scripts/grandes.mjs). x_verificado lo pone a mano el dueño tras revisar cada cuenta (F0-7).",
+  "monedas": [
+    {
+      "id": "BTC",
+      "nombre": "Bitcoin",
+      "binance": "BTCUSDT",
+      "coingecko": "bitcoin",
+      "icono": "https://coin-images.coingecko.com/coins/images/1/small/bitcoin.png?1696501400",
+      "x": null,
+      "x_verificado": false,
+      "x_nota": "Bitcoin no tiene cuenta oficial; CoinGecko lista «bitcoin». Se usa la búsqueda $BTC.",
+      "web": null
+    },
+    {
+      "id": "ETH",
+      "nombre": "Ethereum",
+      "binance": "ETHUSDT",
+      "coingecko": "ethereum",
+      "icono": "https://coin-images.coingecko.com/coins/images/279/small/ethereum.png?1696501628",
+      "x": "https://x.com/ethereum",
+      "x_verificado": false,
+      "x_nota": null,
+      "web": "https://www.ethereum.org/"
+    },
+    {
+      "id": "SOL",
+      "nombre": "Solana",
+      "binance": "SOLUSDT",
+      "coingecko": "solana",
+      "icono": "https://coin-images.coingecko.com/coins/images/4128/small/solana.png?1718769756",
+      "x": null,
+      "x_verificado": false,
+      "x_nota": "CoinGecko no lista ninguna cuenta de X",
+      "web": "https://solana.com/"
+    },
+    {
+      "id": "BNB",
+      "nombre": "BNB",
+      "binance": "BNBUSDT",
+      "coingecko": "binancecoin",
+      "icono": "https://coin-images.coingecko.com/coins/images/825/small/bnb-icon2_2x.png?1696501970",
+      "x": "https://x.com/binance",
+      "x_verificado": false,
+      "x_nota": null,
+      "web": "https://www.binance.com/"
+    },
+    {
+      "id": "XRP",
+      "nombre": "XRP",
+      "binance": "XRPUSDT",
+      "coingecko": "ripple",
+      "icono": "https://coin-images.coingecko.com/coins/images/44/small/xrp-symbol-white-128.png?1696501442",
+      "x": "https://x.com/Ripple",
+      "x_verificado": false,
+      "x_nota": null,
+      "web": "https://ripple.com/currency/"
+    },
+    {
+      "id": "DOGE",
+      "nombre": "Dogecoin",
+      "binance": "DOGEUSDT",
+      "coingecko": "dogecoin",
+      "icono": null,
+      "x": null,
+      "x_verificado": false,
+      "x_nota": "sin datos de CoinGecko (CoinGecko respondió 429; no se pidió más)",
+      "web": null
+    },
+    {
+      "id": "ADA",
+      "nombre": "Cardano",
+      "binance": "ADAUSDT",
+      "coingecko": "cardano",
+      "icono": null,
+      "x": null,
+      "x_verificado": false,
+      "x_nota": "sin datos de CoinGecko (CoinGecko respondió 429; no se pidió más)",
+      "web": null
+    },
+    {
+      "id": "TRX",
+      "nombre": "TRON",
+      "binance": "TRXUSDT",
+      "coingecko": "tron",
+      "icono": null,
+      "x": null,
+      "x_verificado": false,
+      "x_nota": "sin datos de CoinGecko (CoinGecko respondió 429; no se pidió más)",
+      "web": null
+    },
+    {
+      "id": "LINK",
+      "nombre": "Chainlink",
+      "binance": "LINKUSDT",
+      "coingecko": "chainlink",
+      "icono": null,
+      "x": null,
+      "x_verificado": false,
+      "x_nota": "sin datos de CoinGecko (CoinGecko respondió 429; no se pidió más)",
+      "web": null
+    },
+    {
+      "id": "AVAX",
+      "nombre": "Avalanche",
+      "binance": "AVAXUSDT",
+      "coingecko": "avalanche-2",
+      "icono": null,
+      "x": null,
+      "x_verificado": false,
+      "x_nota": "sin datos de CoinGecko (CoinGecko respondió 429; no se pidió más)",
+      "web": null
+    },
+    {
+      "id": "SHIB",
+      "nombre": "Shiba Inu",
+      "binance": "SHIBUSDT",
+      "coingecko": "shiba-inu",
+      "icono": null,
+      "x": null,
+      "x_verificado": false,
+      "x_nota": "sin datos de CoinGecko (CoinGecko respondió 429; no se pidió más)",
+      "web": null
+    },
+    {
+      "id": "PEPE",
+      "nombre": "Pepe",
+      "binance": "PEPEUSDT",
+      "coingecko": "pepe",
+      "icono": null,
+      "x": null,
+      "x_verificado": false,
+      "x_nota": "sin datos de CoinGecko (CoinGecko respondió 429; no se pidió más)",
+      "web": null
+    },
+    {
+      "id": "BONK",
+      "nombre": "Bonk",
+      "binance": "BONKUSDT",
+      "coingecko": "bonk",
+      "icono": null,
+      "x": null,
+      "x_verificado": false,
+      "x_nota": "sin datos de CoinGecko (CoinGecko respondió 429; no se pidió más)",
+      "web": null
+    },
+    {
+      "id": "WIF",
+      "nombre": "dogwifhat",
+      "binance": "WIFUSDT",
+      "coingecko": "dogwifcoin",
+      "icono": null,
+      "x": null,
+      "x_verificado": false,
+      "x_nota": "sin datos de CoinGecko (CoinGecko respondió 429; no se pidió más)",
+      "web": null
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+ "version": 1,
+ "descripcion": "Esquema de lo que Radar Pro añade al contrato de la v2 (§2, §3.2 y §4.1 de spec-radar-pro.md): los campos nuevos de la raíz de /api/estado, redes y w de cada candidato, y la forma de las rutas nuevas. Lo comprueban pruebas/api/esquema.test.mjs (P4, junto con pruebas/datos/ejemplos/esquema.json de la v2) y pruebas/api/rutas.test.mjs (P5).",
+ "como_leerlo": "Como esquema.json: cada bloque es un mapa campo → tipo; los campos del mapa son obligatorios (pueden valer null solo si el tipo acaba en «?»). Los bloques de «estrictos» no admiten campos que no estén en su mapa, y los de «en_orden» además llevan sus campos en ese orden. Las «reglas» dicen lo que hay que comprobar además de los tipos.",
+ "tipos": {
+  "num": "número finito",
+  "int": "número entero",
+  "str": "texto",
+  "bool": "true o false",
+  "obj": "objeto que no es null ni lista",
+  "lista": "lista",
+  "lista_str": "lista de textos",
+  "lista_num": "lista de números finitos",
+  "?": "al final de un tipo: también puede ser null"
+ },
+ "estrictos": ["pc", "x_nube", "redes", "redes_x", "redes_web", "redes_telegram", "lapso", "error_bloque", "trades"],
+ "en_orden": ["lapso"],
+
+ "estado_pro": {"pro": "int", "publico": "bool", "origen": "str", "pc": "obj"},
+ "pc": {"en_linea": "bool"},
+ "x_nube": {"actualizado": "str?", "fuente": "str?", "monedas": "lista", "noticias": "lista", "tendencias": "lista", "ttwo": "obj?"},
+ "candidato_pro": {"redes": "obj?", "w": "obj"},
+
+ "redes": {"x": "obj?", "x_otras": "lista", "web": "lista", "telegram": "lista", "buscar_x": "str", "buscar_cashtag": "str?", "avisos": "lista_str"},
+ "redes_x": {"url": "str", "tipo": "str", "usuario": "str?", "fuente": "str"},
+ "redes_web": {"url": "str", "dominio": "str", "fuente": "str"},
+ "redes_telegram": {"url": "str", "fuente": "str"},
+
+ "lapso": {
+  "p": "num?", "vol": "num?", "vc": "num?", "vv": "num?", "nc": "int?", "nv": "int?", "bil": "int?", "net": "int?",
+  "pc": "num?", "pc_base": "str?", "hold": "num?", "liq": "num?", "dvol": "num?", "org": "int?", "vco": "num?", "ops": "int?",
+  "f": "str?", "a": "str?", "t": "num?", "aprox": "lista_str", "ini": "bool", "motivo": "str?", "faltan": "int?", "desde": "num?"
+ },
+ "error_bloque": {"causa": "str", "reintento_s": "int"},
+
+ "precios": {"v": "int", "ahora": "num", "sol": "lista_num?", "slot_sol": "num?", "t_sol": "num?", "m": "obj"},
+ "moneda": {"v": "int", "pro": "int", "ahora": "num", "contrato": "str", "pendiente": "lista_str", "moneda": "obj", "seguridad": "obj", "ops": "obj", "velas": "obj?", "cot": "obj?"},
+ "moneda_moneda": {"simbolo": "str", "nombre": "str", "icono": "str", "pool": "str?", "dex": "str?", "ent": "obj", "spark": "obj?", "redes": "obj?", "w": "obj"},
+ "moneda_seguridad": {"t": "num?", "holders": "int?", "top10": "num?", "honeypot": "str?", "gt_score": "num?", "gt_verificado": "bool?", "web": "lista_str", "twitter": "str", "shield": "lista?", "error": "obj?"},
+ "moneda_ops": {"t": "num?", "ops5": "int?", "compras5": "int?", "ventas5": "int?", "fuente": "str?"},
+ "moneda_v1": {"contrato": "str"},
+ "pool": {"v": "int", "ahora": "num", "c": "str", "p": "str", "t": "num?", "dex": "str?", "reserva_usd": "num?", "liquidez_bloqueada_pct": "num?", "w": "obj", "trades": "obj?", "error": "obj?"},
+ "trades": {"t": "num?", "n": "int", "cubre_s": "num?", "truncado": "bool", "m1": "obj?", "error": "obj?"},
+ "velas": {"v": "int", "ahora": "num", "c": "str", "p": "str", "res": "str", "fuente": "str", "t": "num?", "rellenadas": "int", "aprox": "bool", "puntos": "lista", "error": "obj?"},
+ "seguidas": {"v": "int", "ahora": "num", "candidatos": "lista", "error": "obj?"},
+ "buscar": {"v": "int", "q": "str", "resultados": "lista"},
+ "buscar_resultado": {"simbolo": "str", "nombre": "str", "contrato": "str", "icono": "str", "mcap": "num?", "liquidez": "num?", "launchpad": "str?", "verificado": "bool"},
+ "venta": {"v": "int", "ahora": "num", "c": "str", "m": "int", "app": "str", "t": "num?", "r": "num?", "ruta": "lista_str", "venta_ok": "bool?", "slot": "num?", "error": "obj?"},
+ "grandes": {"v": "int", "ahora": "num", "t": "num?", "monedas": "lista", "error": "obj?"},
+ "grande": {"id": "str", "nombre": "str", "binance": "str", "coingecko": "str?", "icono": "str", "x": "obj?", "buscar_x": "str", "web": "str?", "precio": "num?", "c24": "num?"},
+ "grande_x": {"url": "str", "usuario": "str?", "verificada": "bool"},
+ "hora": {"ahora": "num"},
+ "salud": {"v": "int", "version": "str?", "serie": "num?", "funcion": "str", "region": "str?", "instancia": "obj", "fuentes": "obj", "memo": "obj", "pc": "obj"},
+ "salud_pc": {"configurado": "bool"},
+
+ "enumeraciones": {
+  "estado.origen": ["nube", "pc"],
+  "lapso.clave": ["m1", "m5", "m15", "m30", "h1", "h4", "h6", "h12", "h24", "d7"],
+  "lapso.clave_nube": ["m5", "m15", "m30", "h1", "h6", "h24"],
+  "lapso.f": ["buf", "jup", "jsum", "dex", "gt", "gtt", "velas", "pc", "bin", null],
+  "lapso.a": ["token", "pool", null],
+  "lapso.pc_base": ["vol", "ops", null],
+  "lapso.motivo": ["calentando", "ficha", "no_existia", "sin_fuente", "limite", null],
+  "lapso.aprox[]": ["p", "vol", "vc", "vv", "nc", "nv", "bil", "net", "pc"],
+  "redes.avisos[]": ["tuit", "generica", "distintas", "repetido", "sin_x"],
+  "redes_x.tipo": ["perfil", "tuit", "comunidad"],
+  "redes_x.fuente": ["dex", "jup", "gt"],
+  "redes_web.fuente": ["dex", "jup", "gt"],
+  "redes_telegram.fuente": ["dex", "jup", "gt"],
+  "moneda.pendiente[]": ["moneda", "seguridad"],
+  "velas.res": ["1m", "15m", "1h"],
+  "venta.app": ["pumpfun", "fomo"],
+  "moneda_ops.fuente": ["dex", "jup", null],
+  "moneda_seguridad.honeypot": ["yes", "no", null]
+ },
+
+ "reglas": {
+  "R1": "Raíz de /api/estado: además del mapa «estado» de esquema.json, el de estado_pro, con v = 2, pro = 1, publico = true, origen en estado.origen y pc con el mapa pc (en la nube, origen «nube» y pc.en_linea false). seguidas, seguidas_meta, posiciones y alertas van vacías y sse_activas = 0. x cumple x_nube (no el mapa «x» de esquema.json: en la nube actualizado es null) y x.monedas va vacía.",
+  "R2": "Cada candidato cumple candidato_pro: redes con el mapa redes (o null si falló al armarlo) y w un objeto ({} si falló).",
+  "R3": "w: solo claves de lapso.clave (en /api/estado y /api/seguidas, solo de lapso.clave_nube: los lapsos que la nube no conoce no se mandan). Cada bloque cumple «lapso», con sus 24 campos en ese orden, y sus enumeraciones.",
+  "R4": "En los w mezclados (/api/estado, /api/seguidas, /api/moneda y /api/pool), si p es null, motivo no es null. faltan solo con motivo «calentando». aprox ⊂ lapso.aprox[].",
+  "R5": "redes: x_otras ≤ 3, web ≤ 2, telegram ≤ 2; x.url y cada x_otras[].url empiezan por https://x.com/; buscar_x = https://x.com/search?q=<contrato>&f=live; buscar_cashtag es null o empieza por https://x.com/search?q=%24; web[].url empieza por https:// y su dominio es el host; telegram[].url empieza por https://t.me/.",
+  "R6": "redes.avisos: «sin_x» si y solo si x es null; «tuit» si y solo si x.tipo es «tuit».",
+  "R7": "Horas: cada w[l].t y w[l].desde de los candidatos es ≤ publicado.",
+  "R8": "icono (candidatos, /api/moneda, /api/buscar y /api/grandes) es «» o empieza por /api/logo? (D17).",
+  "R9": "Los errores de un bloque cumplen error_bloque. Una respuesta con un bloque en error (o con pendiente) lleva Vercel-CDN-Cache-Control max-age=min(reintento_s, 10) (o max-age=5) sin stale-while-revalidate."
+ }
+}
