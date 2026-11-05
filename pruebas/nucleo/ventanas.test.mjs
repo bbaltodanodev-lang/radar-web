@@ -1,6 +1,6 @@
 // P2 · Lapsos (spec-radar-pro.md, §3): regla de los contadores (también org y vco), hold, liq y dvol con los
 // fixtures, pc, trades truncados, velas rellenadas, ini, motivos, tolerancia proporcional de los anillos con aprox,
-// suma de fotos (con una foto que falta), Binance y mezclar.
+// suma de fotos (con una foto que falta), Binance, mezclar y la regla 4 de §3.5 (monedas más jóvenes que el lapso).
 //
 //   node --test pruebas/nucleo/ventanas.test.mjs
 import { test } from 'node:test';
@@ -10,8 +10,8 @@ import { Anillos } from '../../web/nucleo/anillos.js';
 import { Historial } from '../../web/nucleo/historial.js';
 import { redondear } from '../../web/nucleo/validar.js';
 import {
-  LAPSOS, SEGUNDOS, bloqueVacio, completar, deBinance, deBuffer, deDex, deFotos, deGtPool, deJupiter, dePrecioV3,
-  deTrades, deVelas, mezclar, porcentajeCompras,
+  LAPSOS, SEGUNDOS, aplicarEdad, bloqueVacio, completar, deBinance, deBuffer, deDex, deFotos, deGtPool, deJupiter,
+  dePrecioV3, deTrades, deVelas, desdeQueNacio, mezclar, porcentajeCompras,
 } from '../../web/nucleo/ventanas.js';
 
 const leer = (r) => JSON.parse(readFileSync(new URL(`../datos/${r}`, import.meta.url), 'utf8'));
@@ -264,6 +264,56 @@ test('mezclar: orden por lapso y por fuente, sin mezclar la actividad, y motivos
   assert.deepEqual([mezclar(roto).h1.p, mezclar(roto).h1.motivo], [null, 'sin_fuente']);
 });
 
+// Stonkies, de los fixtures: se guardó a los ~9 min de nacer, así que stats1h, stats6h y stats24h cuentan lo mismo
+// (todo desde que nació).
+const STONKIES = leer('fixtures/jup_search.json').find((x) => x.symbol === 'Stonkies');
+
+test('regla 4 de §3.5: más joven que el lapso → «no existía» en la lista y el mismo «desde que nació» en la ficha', () => {
+  const tGuardado = Date.parse(STONKIES.updatedAt) / 1000;
+  const edad = (tGuardado - Date.parse(STONKIES.createdAt) / 1000) / 3600;
+  assert.ok(edad > 0.1 && edad < 0.2, `edad ${edad}`);
+  const jup = deJupiter(STONKIES, tGuardado);
+  assert.deepEqual([jup.h1.p, jup.h6.p, jup.h24.p], [1337.55, 1337.55, 1337.55]);
+  // El buffer empezó 5 min después de que naciera: no la vio nacer (en ningún lapso, con la misma tolerancia).
+  const h = new Historial(), m = 'Mint';
+  for (let t = tGuardado - 240; t <= tGuardado; t += 5) h.agregar(m, t, 4.9e-5 * (1 + (t - tGuardado) / 1e5));
+  const buf = deBuffer(h, null, m, 4.93e-5, tGuardado, edad);
+  for (const l of ['m15', 'm30', 'h1', 'h4', 'd7']) assert.equal(buf[l].motivo, 'no_existia', l);
+  const gt = { h6: { ...bloqueVacio('gt', 'pool', tGuardado), p: 55, nc: 3, nv: 1 } };   // un pool: no cuenta
+  const partes = [jup, buf, gt];
+  const w = completar(mezclar(...partes), 'sin_fuente');
+  const jovenes = LAPSOS.filter((l) => edad * 3600 < SEGUNDOS[l]);
+  assert.deepEqual(jovenes, ['m15', 'm30', 'h1', 'h4', 'h6', 'h12', 'h24', 'd7']);
+
+  // Lista: «—» con «no_existia» en todos los lapsos más largos que su vida; la actividad (de toda su vida) se queda.
+  const lista = aplicarEdad(w, edad, 'lista');
+  for (const l of jovenes) assert.deepEqual([lista[l].p, lista[l].ini, lista[l].motivo], [null, false, 'no_existia'], l);
+  assert.equal(lista.h1.nc, jup.h1.nc);
+  assert.deepEqual([lista.m5.p, lista.m5.motivo], [jup.m5.p, null]);   // 5 min: ya existía
+
+  // Ficha: el mismo cambio desde que nació en todos (el de Jupiter, que cuenta desde la primera operación).
+  const nacio = desdeQueNacio(partes, edad);
+  assert.deepEqual([nacio.p, nacio.f, nacio.a], [1337.55, 'jup', 'token']);
+  const ficha = aplicarEdad(w, edad, 'ficha', nacio);
+  for (const l of jovenes) assert.deepEqual([ficha[l].p, ficha[l].ini, ficha[l].motivo], [1337.55, true, null], l);
+  assert.deepEqual([ficha.m5.p, ficha.m5.ini], [jup.m5.p, false]);
+  assert.equal(ficha.h6.f, 'jup');                                  // la actividad sigue siendo la de Jupiter
+  // Sin Jupiter: el buffer que sí la vio nacer (con el precio de ahora), igual en todos.
+  const h2 = new Historial();
+  for (let t = tGuardado - edad * 3600 + 30; t <= tGuardado; t += 5) h2.agregar(m, t, 2e-5);
+  const buf2 = deBuffer(h2, null, m, 4e-5, tGuardado, edad);
+  const n2 = desdeQueNacio([buf2, gt], edad);
+  assert.deepEqual([n2.p, n2.f], [100, 'buf']);
+  const f2 = aplicarEdad(completar(mezclar(buf2, gt)), edad, 'ficha', n2);
+  for (const l of jovenes) assert.deepEqual([f2[l].p, f2[l].ini], [100, true], l);
+  // Sin nada que la viera nacer (solo un pool): «no existía» también en la ficha.
+  const f3 = aplicarEdad(completar(mezclar(buf, gt)), edad, 'ficha', desdeQueNacio([buf, gt], edad));
+  assert.deepEqual([f3.h6.p, f3.h6.motivo, f3.h6.nc], [null, 'no_existia', 3]);
+  // Sin edad, nada cambia.
+  assert.deepEqual(aplicarEdad(w, null, 'lista'), w);
+  assert.equal(desdeQueNacio(partes, null), null);
+});
+
 test('ninguna función lanza con entradas raras', () => {
   const raros = [null, undefined, 0, -1, NaN, Infinity, '', 'x', true, [], {}, [[]], [null], [[1, 2]], { data: 5 }, { data: [null, 5, {}] },
     { stats5m: 'x', stats1h: [], stats24h: { priceChange: {} } }, { txns: { h1: 'x' }, volume: [], priceChange: null }, Object.create(null)];
@@ -272,7 +322,7 @@ test('ninguna función lanza con entradas raras', () => {
       assert.doesNotThrow(() => {
         deJupiter(x, y); dePrecioV3(x, y); deDex(x, y); deGtPool(x, y); deTrades(x, y); deVelas(x, y, y, y);
         deBuffer(x, y, x, y, y, y); deFotos(x, y, y); deFotos(x, 'm15', y); deBinance(x); mezclar(x, y); completar(x, y);
-        porcentajeCompras(x, y, x, y);
+        porcentajeCompras(x, y, x, y); aplicarEdad(x, y, 'ficha', x); desdeQueNacio([x, y], y); desdeQueNacio(x, 0.1);
       });
     }
   }

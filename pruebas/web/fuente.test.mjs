@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { DESVIO_MAX, ErrorFuente } from '../../web/fuente.js';
+import { bloqueVacio } from '../../web/nucleo/ventanas.js';
 import {
   AlmacenamientoFalso, RAIZ, Reloj, SOL, T0, VentanaFalsa, arrancar, avanzarTocando, crearMotor, mintValido, responder,
 } from './simulador.test.mjs';
@@ -125,6 +126,29 @@ test('§3.5: el precio directo gana mientras tenga ≤ 30 s; Shield y venta, los
   assert.equal(e4.hist.m5, null);
   m.registrarNube({ contrato: mint(9), simbolo: 'E', ent: { ...ent, contrato: mint(9), c_m5: 7 } }, 'estado', ahora, ahora);
   assert.equal(m.entMezclado(mint(9), ahora).c_m5, 7);
+});
+
+test('regla 4 de §3.5 (F2): una moneda de 6 min dice «no existía» en la lista y el mismo «desde que nació» en la ficha', () => {
+  const sim = crearMotor();
+  const m = sim.motor;
+  const c = mint(20);
+  const ahora = sim.reloj.s;
+  const jup = (p, extra = {}) => ({ ...bloqueVacio('jup', 'token', ahora - 10), p, ...extra });
+  // Lo que manda la nube: Jupiter cuenta 1 h, 6 h y 24 h desde que nació (+13,54 %); 5 min ya existía.
+  const w = { m5: jup(14.22), h1: jup(13.54, { nc: 40, nv: 12, vol: 900 }), h6: jup(13.54), h24: jup(13.54) };
+  const ent = { contrato: c, precio: 1.1e-5, t_precio: ahora - 5, t_act: ahora - 10, edad_h: 0.1, hist: {} };
+  m.registrarNube({ contrato: c, simbolo: 'HARRIET', precio: 1.1e-5, ent, w }, 'estado', ahora, ahora);
+  // El buffer empezó 5 min después de que naciera: no la vio nacer.
+  for (let t = ahora - 30; t <= ahora; t += 5) m.historial.agregar(c, t, 1.1e-5);
+  const jovenes = ['m15', 'm30', 'h1', 'h4', 'h6', 'h12', 'h24', 'd7'];
+  const lista = m.wDe(c, ahora);
+  for (const l of jovenes) assert.deepEqual([lista[l].p, lista[l].motivo], [null, 'no_existia'], `lista ${l}`);
+  assert.equal(lista.m5.p, 14.22);
+  assert.equal(lista.h1.nc, 40);                                  // la actividad (de toda su vida) se queda
+  m.fichaC = c;
+  const ficha = m.wDe(c, ahora);
+  for (const l of jovenes) assert.deepEqual([ficha[l].p, ficha[l].ini], [13.54, true], `ficha ${l}`);
+  assert.deepEqual([ficha.m5.p, ficha.m5.ini], [14.22, false]);
 });
 
 test('precio desviado (> 100× del de la lista): no entra en el buffer ni se enseña; con la nube rota, el de la lista sin hora', () => {

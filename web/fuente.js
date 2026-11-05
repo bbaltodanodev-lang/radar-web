@@ -34,7 +34,9 @@ import { Historial, sigmaDeVelas } from './nucleo/historial.js';
 import { SOL_MINT, crearVivo, deltaReanclaje, elegirPrecio, observarSlot, reanclar } from './nucleo/precio.js';
 import { construirRedes } from './nucleo/redes.js';
 import { esMint, validarBusqueda } from './nucleo/validar.js';
-import { LAPSOS, SEGUNDOS, bloqueVacio, completar, dePrecioV3, deBuffer, deFotos, deVelas, mezclar } from './nucleo/ventanas.js';
+import {
+  LAPSOS, SEGUNDOS, aplicarEdad, bloqueVacio, completar, dePrecioV3, deBuffer, deFotos, deVelas, desdeQueNacio, mezclar,
+} from './nucleo/ventanas.js';
 
 // Cadencias del código (§5.2); version.json → cadencias las sobrescribe (§7.4).
 export const CADENCIAS = Object.freeze({
@@ -787,13 +789,15 @@ export class Motor {
   }
 
   /** El `w` de una moneda: el de la ficha (con pool, operaciones y velas) si es la de la ficha; si no, el de la
-   *  lista, donde 4h, 12h y 7d sin historia dicen «abre la ficha». */
+   *  lista, donde 4h, 12h y 7d sin historia dicen «abre la ficha». En los lapsos más largos que la vida de la moneda
+   *  (regla 4 de §3.5), la lista dice «no existía» y la ficha, en todos, el mismo cambio desde que nació. */
   wDe(mint, ahora, ent = null) {
     try {
       ent = ent || this.entMezclado(mint, ahora);
       const partes = this.partesW(mint, ahora, ent);
       const edadH = num(ent.edad_h) ? ent.edad_h : null;
-      if (mint === this.fichaC) {
+      const enFicha = mint === this.fichaC;
+      if (enFicha) {
         const pool = this.pool.get(mint)?.datos;
         if (esObj(pool?.w)) partes.push(pool.w);
         if (esObj(pool?.trades?.m1)) partes.push({ m1: pool.trades.m1 });
@@ -808,7 +812,8 @@ export class Motor {
         for (const l of SOLO_FICHA) if (!(edadH !== null && edadH * 3600 < SEGUNDOS[l])) ficha[l] = this.bloqueMotivo('ficha');
         partes.push(ficha);
       }
-      return completar(mezclar(...partes), 'sin_fuente');
+      const w = completar(mezclar(...partes), 'sin_fuente');
+      return aplicarEdad(w, edadH, enFicha ? 'ficha' : 'lista', enFicha ? desdeQueNacio(partes, edadH) : null);
     } catch {
       return completar({}, 'sin_fuente');
     }
@@ -2019,10 +2024,13 @@ export class Motor {
     const seg = this.seguidasLista().filter((c) => this.pools.has(c));
     const por = {};
     const ws = new Map(filas.map((c) => [c, this.wDe(c, ahora)]));
-    for (const l of LAPSOS) por[l] = filas.length ? r1d((100 * filas.filter((c) => num(ws.get(c)?.[l]?.p)).length) / filas.length) : null;
+    // Con valor: un cambio, o una moneda más joven que el lapso («no existía»: no le falta ningún dato), como cuenta
+    // app.js las filas para «4 H · abre la ficha».
+    const conValor = (b) => num(b?.p) || b?.motivo === 'no_existia';
+    for (const l of LAPSOS) por[l] = filas.length ? r1d((100 * filas.filter((c) => conValor(ws.get(c)?.[l])).length) / filas.length) : null;
     const estrellas = {};
     for (const l of SOLO_FICHA) {
-      estrellas[l] = seg.length ? r1d((100 * seg.filter((c) => num((ws.get(c) || this.wDe(c, ahora))?.[l]?.p)).length) / seg.length) : null;
+      estrellas[l] = seg.length ? r1d((100 * seg.filter((c) => conValor((ws.get(c) || this.wDe(c, ahora))?.[l])).length) / seg.length) : null;
     }
     // Botón X (P18): el perfil declarado o, si no hay, la búsqueda del contrato en X.
     const pct = (f) => (filas.length ? r1d((100 * filas.filter(f).length) / filas.length) : null);

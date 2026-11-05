@@ -11,6 +11,9 @@
 // - mezclar(...ws) junta varios `w` lapso por lapso con el orden de §3.3 (que depende del lapso y de la fuente `f`,
 //   no del orden de los argumentos) y la regla de §3.5: p del primero que lo tenga; la actividad, del primer bloque
 //   con actividad, sin mezclar fuentes dentro del bloque. Un p imposible (≤ −100 %: precio ≤ 0) no cuenta.
+// - aplicarEdad(w, edad_h, 'lista'|'ficha', desdeQueNacio(ws, edad_h)) aplica la regla 4 de §3.5 a un `w` ya mezclado:
+//   en los lapsos más largos que la vida de la moneda, la lista dice «no existía» y la ficha, en todos, el mismo cambio
+//   desde que nació.
 // - Redondeo (§3.4): p, pc, hold, liq y dvol a 0,01; volúmenes a 2 decimales; t a 0,1 s.
 //
 // Módulo ES puro (sin DOM, sin red y sin node:). Ninguna función lanza excepciones.
@@ -267,11 +270,15 @@ export function deTrades(lista, ahora) {
 }
 
 const joven = (edadH, s) => finito(edadH) !== null && edadH * 3600 < s;
+// ¿El primer dato (vela o punto del buffer) es de cuando nació la moneda? Como mucho `minimo` s o el 2 % de su vida
+// después de nacer. No depende del lapso: así el «desde que nació» es el mismo en todos.
+const vioNacer = (tPrimero, ahora, edadH, minimo) => finito(edadH) !== null
+  && tPrimero - (ahora - edadH * 3600) <= Math.max(minimo, 0.02 * edadH * 3600);
 
 /** Velas [[ts, apertura, máximo, mínimo, cierre, volumen_usd], …] (rellenadas; 1 min o 15 min) → los lapsos que
  *  cubren (s ≥ paso). p usa como precio de hace s el cierre de la última vela con ts + paso ≤ ahora − s y como
  *  precio de ahora `precio` (el del ent). Si la primera vela es posterior a ahora − s, la moneda es más joven que
- *  el lapso y la primera vela es de cuando nació (± max(2 pasos, 0,1 × s)), la apertura de la primera con ini.
+ *  el lapso y la primera vela es de cuando nació (± max(2 pasos, 2 % de su vida)), la apertura de la primera con ini.
  *  vol suma las velas con ts > ahora − s. f «velas», alcance «pool». */
 export function deVelas(puntos, precio, ahora, edadH = null) {
   const w = {};
@@ -308,7 +315,7 @@ export function deVelas(puntos, precio, ahora, edadH = null) {
       } else if (velas[0][0] <= objetivo) {
         base = velas[0][1];                                     // el objetivo cae dentro de la primera vela
         desde = velas[0][0];
-      } else if (joven(edadH, s + paso) && velas[0][0] - (ahora - edadH * 3600) <= Math.max(2 * paso, 0.1 * s)) {
+      } else if (joven(edadH, s + paso) && vioNacer(velas[0][0], ahora, edadH, 2 * paso)) {
         base = velas[0][1];                                     // la moneda nació con la primera vela
         desde = velas[0][0];
         ini = true;
@@ -376,8 +383,7 @@ export function deBuffer(historial, anillos, mint, precio, ahora, edadH = null) 
         continue;
       }
       if (joven(edadH, s)) {
-        const nacio = ahora - edadH * 3600;
-        if (primerDato && primerDato[0] - nacio <= Math.max(120, 0.1 * s) && primerDato[1] > 0) {
+        if (primerDato && vioNacer(primerDato[0], ahora, edadH, 120) && primerDato[1] > 0) {
           b.p = pct((actual / primerDato[1] - 1) * 100);
           b.ini = true;
           b.desde = hora(primerDato[0]);
@@ -583,6 +589,82 @@ export function completar(w, motivo = 'sin_fuente') {
       b.motivo = motivo;
       salida[l] = b;
     }
+  }
+  return salida;
+}
+
+// ------------------------------------------------------------------ monedas más jóvenes que el lapso (§3.5, regla 4)
+// De dónde sale el cambio «desde que nació», por orden: Jupiter (todos los pools, desde la primera operación), y las
+// velas y el buffer que vieron nacer la moneda (con el precio de ahora). El pool de GeckoTerminal y el par de
+// DexScreener no valen: un pool más nuevo que la moneda (PumpSwap tras la curva) contaría desde que nació el pool.
+const ORDEN_NACIO = Object.freeze(['jup', 'velas', 'buf']);
+
+/** El cambio «desde que nació» de una moneda más joven que algún lapso (§3.5, regla 4), sacado de los `w` sin mezclar:
+ *  {p, f, a, t, desde, aprox} o null. Vale un bloque de Jupiter de un lapso más largo que su vida (todo su cambio cae
+ *  dentro) o uno de velas o del buffer con ini (la vieron nacer). Entre fuentes manda ORDEN_NACIO; dentro de una, el
+ *  lapso más corto. Sin edad, null. */
+export function desdeQueNacio(ws, edadH) {
+  try {
+    if (finito(edadH) === null || edadH < 0 || !Array.isArray(ws)) return null;
+    let mejor = null, rMejor = Infinity;
+    for (const w of ws) {
+      if (!esDict(w)) continue;
+      LAPSOS.forEach((l, i) => {
+        const b = propio(w, l);
+        if (!esDict(b) || !pValido(b.p) || !joven(edadH, SEGUNDOS[l])) return;
+        const k = ORDEN_NACIO.indexOf(b.f);
+        if (k === -1 || (b.f !== 'jup' && b.ini !== true)) return;
+        const r = k * LAPSOS.length + i;
+        if (r < rMejor) {
+          mejor = b;
+          rMejor = r;
+        }
+      });
+    }
+    if (!mejor) return null;
+    return { p: mejor.p, f: mejor.f, a: mejor.a ?? null, t: hora(mejor.t), desde: finito(mejor.desde),
+      aprox: Array.isArray(mejor.aprox) && mejor.aprox.includes('p') };
+  } catch {
+    return null;
+  }
+}
+
+/** Regla 4 de §3.5 sobre un `w` ya mezclado: en cada lapso más largo que la vida de la moneda (edad_h × 3600 < s), en
+ *  la lista p va en null con «no_existia»; en la ficha, todos esos lapsos llevan el mismo cambio desde que nació
+ *  (`nacio`, de desdeQueNacio) con ini, o «no_existia» si no se sabe. La actividad del bloque no cambia (es la de toda
+ *  su vida). Sin edad, el `w` queda igual. */
+export function aplicarEdad(w, edadH, donde = 'lista', nacio = null) {
+  const salida = esDict(w) ? { ...w } : {};
+  try {
+    if (finito(edadH) === null || edadH < 0) return salida;
+    const conValor = donde === 'ficha' && esDict(nacio) && pValido(nacio.p);
+    for (const l of LAPSOS) {
+      if (!joven(edadH, SEGUNDOS[l])) continue;
+      const b = esDict(salida[l]) ? { ...bloqueVacio(), ...salida[l] } : bloqueVacio();
+      const aprox = (Array.isArray(b.aprox) ? b.aprox : []).filter((k) => k !== 'p');
+      b.motivo = null;
+      b.faltan = null;
+      if (conValor) {
+        b.p = nacio.p;
+        b.ini = true;
+        b.desde = finito(nacio.desde);
+        if (nacio.aprox === true) aprox.unshift('p');
+        if (!tieneActividad(b)) {
+          b.f = nacio.f ?? null;
+          b.a = nacio.a ?? null;
+          b.t = finito(nacio.t);
+        }
+      } else {
+        b.p = null;
+        b.ini = false;
+        b.desde = null;
+        b.motivo = 'no_existia';
+      }
+      b.aprox = aprox;
+      salida[l] = b;
+    }
+  } catch {
+    // nada
   }
   return salida;
 }
