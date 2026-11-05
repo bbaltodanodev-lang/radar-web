@@ -8,8 +8,12 @@
 // - de monitor/monitor_v2.py: resumir_jupiter, resumir_par (con `ahora` como parámetro en vez del reloj), limpiar,
 //   epoca_iso y lo que hacen con `vivo` las tareas que lo llenan: aplicarPrecios (HiloPrecios.aplicar, con la
 //   moneda quieta y el arranque de §3.5 de la v2), aplicarSearch (HiloDatos.t_stats), aplicarDex
-//   (leer_dexscreener_tokens con con_hora y HiloDatos.t_dex) y aplicarShield (HiloDatos.t_shield).
+//   (leer_dexscreener_tokens con con_hora y HiloDatos.t_dex) y aplicarShield (HiloDatos.t_shield);
+// - de Monitor._ficha_info y Monitor._ficha_velas: resumirGtInfo, puntosVelas, aplicarGtInfo y aplicarVelas.
 // La paridad con Python la comprueban pruebas/paridad/ent_ref.py y pruebas/paridad/ent.test.mjs (P3).
+//
+// En la nube (§2.3.1) no hay buffer: aplicarSearch y construirEnt se llaman con historial = null, con t1 = t_resp −
+// Age y sin slots (así t_precio = t_resp − Age − (máx priceBlockId del lote − priceBlockId) × 0,4).
 //
 // Donde Python lanzaría con una entrada mal formada (KeyError, TypeError…), las funciones de traducción también
 // lanzan; construirEnt lo atrapa y devuelve el ent vacío (precio null: el modelo dirá «?»), como Python. Las
@@ -320,13 +324,13 @@ const HISTORIAL_VACIO = new Historial();
  *  null). */
 export function construirEnt(vivo, historial, mint, ahora, precioSi = PRECIO_SI) {
   try {
-    return construirEntSinRed(vivo, historial || HISTORIAL_VACIO, mint, ahora, precioSi);
+    return construirEntInterno(vivo, historial || HISTORIAL_VACIO, mint, ahora, precioSi);
   } catch {
     return entVacio(mint);
   }
 }
 
-function construirEntSinRed(vivo, historial, mint, ahora, precioSi) {
+function construirEntInterno(vivo, historial, mint, ahora, precioSi) {
   const jup = leer(vivo.jup, mint);
   const dex = leer(vivo.dex, mint);
   const j = o(jup, {}), d = o(dex, {});
