@@ -405,6 +405,20 @@ function mezclaVista(def, o) {
 }
 const cfgVista = () => S.cfgVista || M.CONFIG_POR_DEFECTO;
 const finContrato = (c) => `…${c.endsWith('pump') && c.length > 8 ? c.slice(-8, -4) : c.slice(-4)}`;
+// Una moneda sin símbolo (la nube manda «?» o nada) se llama por su contrato corto, «AbCd…pump»: nunca un «?» suelto.
+// El nombre que falta se deja vacío, y el subtítulo dice solo la edad («23 d», nunca «· 23 d»).
+const sinTexto = (s) => typeof s !== 'string' || !s.trim() || /^[\s?¿…]+$/.test(s);
+const contratoCorto = (k) => (typeof k === 'string' && k.length > 9 ? `${k.slice(0, 4)}…${k.slice(-4)}` : '');
+const nombreDe = (simbolo, contrato) => (sinTexto(simbolo) ? contratoCorto(contrato) || 'Sin nombre' : simbolo);
+function nombrar(c) {
+  c._sinSimbolo = sinTexto(c.simbolo);
+  if (c._sinSimbolo) c.simbolo = nombreDe(c.simbolo, c.contrato);
+  if (sinTexto(c.nombre)) c.nombre = '';
+  return c;
+}
+// «Leeroy Jenkins · 8 h» (tarjeta, tabla y buscador): las partes que falten no dejan un «·» de sobra.
+const juntar = (...partes) => partes.filter(Boolean).join(' · ');
+const subtitulo = (c) => juntar(c.nombre, edadH(c) != null ? edad(edadH(c)) : '');
 function marcarRepetidos() {
   const n = new Map();
   const xs = todas();
@@ -842,8 +856,8 @@ function tarjeta(c) {
   const w2 = segundoLapso();
   const [l2, l2c] = paraNoPerder(c);
   const l1 = lineaVer(c, 'tarjeta', !!l2);   // la cifra que ya dice «Para no perder» no se repite en «Le falta»
-  const sub =`${esc(c.nombre || '')}${edadH(c) != null ? ' · ' + edad(edadH(c)) : ''}`;
-  const [, vt] = VER[c._ver] || VER['?'];
+  const sub = esc(subtitulo(c));
+  const [, vt] = verDe(c);
   return `<div class="mv${c._ver === 'si' ? ' es-si' : ''}" data-item data-k="${k}" tabindex="0" role="button" aria-label="Ficha de ${esc(c.simbolo)}: ${esc(vt)}">
     <div class="mv-cab">${logo(c)}<div class="mv-id"><div class="mv-tk"><b>${esc(c.simbolo)}</b>${dupTxt(c)}${botonX(c)}</div><div class="sub" data-c="sub">${sub}</div></div>
       <div class="mv-ver"><span data-c="v">${chip(c)}</span>${precioVivo(c)}</div></div>
@@ -1030,7 +1044,7 @@ function filaTabla(c) {
   const lv = lapsoVol();
   const vol = wDe(c, lv)?.vol;
   return `<tr data-item data-k="${k}">
-    <td class="c-mon"><div class="moneda">${botonEstrella(c)}${logo(c)}<div><div class="m-tk"><button type="button" class="link-ficha" data-k="${k}">${esc(c.simbolo)}</button>${dupTxt(c)}${botonX(c)}</div><small data-c="sub">${esc(c.nombre || '')}${edadH(c) != null ? ' · ' + edad(edadH(c)) : ''}</small></div></div></td>
+    <td class="c-mon"><div class="moneda">${botonEstrella(c)}${logo(c)}<div><div class="m-tk"><button type="button" class="link-ficha" data-k="${k}">${esc(c.simbolo)}</button>${dupTxt(c)}${botonX(c)}</div><small data-c="sub">${esc(subtitulo(c))}</small></div></div></td>
     <td class="c-ver"><span data-c="v">${chip(c)}</span><small data-c="lin" title="${esc(l)}">${esc(l)}</small></td>
     <td class="r c-pre">${precioVivo(c)}</td>
     <td class="r num c-lapso ${tc.k}" data-c="cl"${tc.t ? ` title="${esc(tc.t)}"` : ''}>${tc.h}</td>
@@ -1252,10 +1266,12 @@ function pintarGTA() {
     const c = g.contrato ? S.porClave.get(g.contrato) : null;
     const en = c && !c._fuera;
     const k = esc(g.contrato || g.simbolo);
-    const dup = n.get(normTicker(g.simbolo)) > 1 && g.contrato ? `<span class="dup">${esc(finContrato(g.contrato))}</span>` : '';
+    const tk = c ? c.simbolo : nombreDe(g.simbolo, g.contrato);
+    const dup = n.get(normTicker(g.simbolo)) > 1 && g.contrato && !sinTexto(g.simbolo) ? `<span class="dup">${esc(finContrato(g.contrato))}</span>` : '';
     const cam = num(g.cambio_24h) ? `<span class="${cls(g.cambio_24h)}" data-c="c">${pct(g.cambio_24h)}</span>` : `<span class="t3" data-c="c" title="Sin datos de precio">${RAYA}</span>`;
-    return [g.contrato || g.simbolo, `<div class="fila${en ? ' clic' : ''}" data-item data-k="${k}"${en ? ` tabindex="0" role="button" aria-label="Ficha de ${esc(g.simbolo)}"` : ''}>${logo(c || g)}<div class="crece"><div class="t-fila"><b>${esc(g.simbolo)}</b>${dup}<span data-c="v">${en ? chip(c) : ''}</span></div>
-      <div class="meta">${esc(g.nombre || '')} · <span class="par">liq. <span class="num">${compacto(g.liquidez)}</span></span> · <span class="par">vol. 24${NB}h <span class="num">${compacto(g.volumen_24h)}</span></span></div></div>
+    const meta = juntar(sinTexto(g.nombre) ? '' : esc(g.nombre), `<span class="par">liq. <span class="num">${compacto(g.liquidez)}</span></span>`, `<span class="par">vol. 24${NB}h <span class="num">${compacto(g.volumen_24h)}</span></span>`);
+    return [g.contrato || g.simbolo, `<div class="fila${en ? ' clic' : ''}" data-item data-k="${k}"${en ? ` tabindex="0" role="button" aria-label="Ficha de ${esc(tk)}"` : ''}>${logo(c || { ...g, simbolo: tk })}<div class="crece"><div class="t-fila"><b>${esc(tk)}</b>${dup}<span data-c="v">${en ? chip(c) : ''}</span></div>
+      <div class="meta">${meta}</div></div>
       <div class="der-num num">${cam}<div class="meta">24${NB}h</div></div></div>`];
   }));
 }
@@ -1655,6 +1671,7 @@ function aplicarEstado(e) {
         prepararEnt(c, n.ent);
         cambiadas.add(c);
       }
+      nombrar(c);
       c._fuera = fuera;
       c._extra = false;
       c._siL = null;
@@ -2265,7 +2282,8 @@ function bloqueRedes(c) {
   }
   const avisos = (Array.isArray(r.avisos) ? r.avisos : []).filter((a) => AVISO_RED[a] && !(a === 'sin_x' && x)).map((a) => `<p class="nota warn">${AVISO_RED[a]}</p>`).join('');
   const busca = buscarXDe(c);
-  const tag = typeof r.buscar_cashtag === 'string' && RE_X_BUSCA.test(r.buscar_cashtag) ? r.buscar_cashtag : null;
+  // Sin símbolo no hay cashtag que buscar: el nombre que se ve es el contrato corto.
+  const tag = !c._sinSimbolo && typeof r.buscar_cashtag === 'string' && RE_X_BUSCA.test(r.buscar_cashtag) ? r.buscar_cashtag : null;
   return `<h4>Redes<span class="t3">Declarado por el creador · sin verificar</span></h4>
     ${filas.length ? `<ul class="redes">${filas.join('')}</ul>` : '<p class="t3">Sin redes declaradas.</p>'}${avisos}
     <div class="botones mt"><a class="btn" ${AFUERA} href="${esc(busca)}">Buscar contrato en X${EXT}</a>${tag ? `<a class="btn" ${AFUERA} href="${esc(tag)}">Buscar $${esc(c.simbolo)} en X${EXT}</a>` : ''}</div>
@@ -2435,6 +2453,7 @@ function aplicarFicha(f, d) {
     if (typeof mo.pool === 'string' && BASE58.test(mo.pool) && !c.pool) c.pool = mo.pool;
     if (c._extra) {
       for (const k of ['simbolo', 'nombre', 'icono']) if (typeof mo[k] === 'string') c[k] = mo[k];
+      nombrar(c);
       if (esObj(mo.spark)) { c.spark = mo.spark; c._sparkP = c._ent.precio; }
     }
   }
@@ -2455,7 +2474,7 @@ async function abrirContrato(k, origen) {
   let c = S.porClave.get(k);
   if (!c) {
     const m = d.moneda;
-    c = { simbolo: m.simbolo || '?', nombre: m.nombre || '', icono: m.icono, pool: m.pool, contrato: k, red: 'solana', spark: esObj(m.spark) ? m.spark : null, redes: esObj(m.redes) ? m.redes : null, w: esObj(m.w) ? m.w : null };
+    c = nombrar({ simbolo: m.simbolo, nombre: m.nombre || '', icono: m.icono, pool: m.pool, contrato: k, red: 'solana', spark: esObj(m.spark) ? m.spark : null, redes: esObj(m.redes) ? m.redes : null, w: esObj(m.w) ? m.w : null });
     prepararEnt(c, m.ent);
     c._extra = true;
     c._sparkP = c._ent.precio;
@@ -2699,8 +2718,9 @@ function pintarResultados(forzar = true) {
     <span class="crece"><b>${esc(c.simbolo)}</b>${dupTxt(c)}<small>${esc(c.nombre || '')}</small></span><span class="b-der"><span data-c="v">${chip(c)}</span>${precioVivo(c)}</span></button>`]);
   fuera.forEach((r, j) => {
     const i = B.res.length + j;
-    items.push(['nube:' + r.contrato, `<button type="button" class="b-op" role="option" id="b-op-${i}" aria-selected="${i === B.sel}" data-item data-k="nube:${esc(r.contrato)}" data-contrato="${esc(r.contrato)}">${ponerLogo({ simbolo: r.simbolo, contrato: r.contrato, icono: r.icono })}
-      <span class="crece"><b>${esc(r.simbolo || '?')}</b><small>${esc(r.nombre || '')} · fuera de la lista</small></span><span class="b-der"><span class="num t3 par">cap.${NB}${compacto(r.mcap)}</span></span></button>`]);
+    const tk = nombreDe(r.simbolo, r.contrato);
+    items.push(['nube:' + r.contrato, `<button type="button" class="b-op" role="option" id="b-op-${i}" aria-selected="${i === B.sel}" data-item data-k="nube:${esc(r.contrato)}" data-contrato="${esc(r.contrato)}">${ponerLogo({ simbolo: tk, contrato: r.contrato, icono: r.icono })}
+      <span class="crece"><b>${esc(tk)}</b><small>${esc(juntar(sinTexto(r.nombre) ? '' : r.nombre, 'fuera de la lista'))}</small></span><span class="b-der"><span class="num t3 par">cap.${NB}${compacto(r.mcap)}</span></span></button>`]);
   });
   pintarItems(caja, items);
   if (B.sel >= 0) inp.setAttribute('aria-activedescendant', `b-op-${B.sel}`); else inp.removeAttribute('aria-activedescendant');
