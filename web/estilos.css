@@ -221,7 +221,8 @@ section { margin-bottom: 40px; scroll-margin-top: calc(var(--cab-alto) + 12px); 
 .mv-pl > div { min-width: 0; }
 .mv-pl span { display: block; color: var(--tx3); font-size: .6875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mv-pl strong { display: block; font-family: var(--mono); font-size: 1.125rem; font-weight: 500; letter-spacing: -.02em; margin-top: 2px; white-space: nowrap; width: fit-content; max-width: 100%; }
-.mv-pl em { display: block; font-style: normal; font-size: .6875rem; color: var(--tx3); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Lo pequeño bajo la cifra pasa a dos líneas si no cabe («sin liquidez medible ·» / «+80,4 % en 1 h»), nunca «…». */
+.mv-pl em { display: block; font-style: normal; font-size: .6875rem; color: var(--tx3); font-family: var(--mono); overflow-wrap: break-word; }
 .mv-pie { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: center; margin-top: 12px; font-size: .75rem; }
 .mv-pie .l1 { color: var(--tx2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mv-pie .l2 { color: var(--tx3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.45em; }

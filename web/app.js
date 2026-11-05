@@ -652,16 +652,21 @@ const dupTxt = (c) => (c._dup ? `<span class="dup">${esc(c._dup)}</span>` : '');
 const segundoLapso = () => (prefs.lapso === 'h24' ? 'h1' : 'h24');
 const SIN_COT = 'Sin liquidez medible: no se sabe cuánto ganabas en dólares';
 const APROX = '<span class="aprox" role="img" aria-label="aproximado">≈</span>';
-// El hueco del dinero cuando no hay cifra en dólares: {h: lo grande, e: lo pequeño, t: title, k: clase}.
-// - En una moneda «Sin datos»: «—» y «sin dato», nunca un porcentaje (no se sabe con qué precio se calcularía).
-// - Sin liquidez medible: el cambio en % y «sin liquidez medible».
+// El hueco del dinero cuando no hay cifra en dólares: {h: lo grande, e: lo pequeño (HTML), t: title, k: clase}.
+// En el hueco grande nunca va un porcentaje: ahí solo caben dólares (o «—»).
+// - En una moneda «Sin datos»: «—» y «sin dato» (no se sabe con qué precio se calcularía).
+// - Sin liquidez medible: «—» y, en pequeño, «sin liquidez medible · +80,4 % en 1 h» (el cambio no se pierde).
 // - Si no, «—» y su motivo (§6.8 de Pro): «no existía hace 4 h», «calentando: faltan 9 min», «abre la ficha»…
 function sinDinero(c, l) {
   const v = cambioL(c, l);
   const mo = motivo(c, l);
   if (c._ver === '?' && !comprobando(c) && !masJoven(c, l)) return { h: RAYA, e: 'sin dato', t: 'Sin dato: falta un precio reciente', k: 't3' };
-  if (num(v)) { const ap = aprox(c, l); return { h: (ap ? APROX + NB : '') + pct(v), e: 'sin liquidez medible', t: SIN_COT, k: cls(v) }; }
-  return { h: RAYA, e: mo, t: cap(mo), k: 't3' };
+  if (num(v)) {
+    const ap = aprox(c, l);
+    const cam = `${pct(v)} en ${LAPSO[l].corto}`;
+    return { h: RAYA, e: `sin liquidez medible · <span class="par">${ap ? APROX + NB : ''}${cam}</span>`, t: `${SIN_COT} (${ap ? '≈ ' : ''}${cam})`, k: 't3' };
+  }
+  return { h: RAYA, e: esc(mo), t: cap(mo), k: 't3' };
 }
 // Una cifra de dinero de la tarjeta: «+$19,87» y «ganabas · +24,1 %», o el hueco sin dinero de arriba.
 // El dinero no destella (solo el precio, §2.8): así hay menos movimiento a la vez.
@@ -670,7 +675,7 @@ function celdaDinero(c, l, n) {
   const ap = aprox(c, l);
   if (!num(g)) {
     const sd = sinDinero(c, l);
-    return `<strong class="${sd.k}" data-c="g${n}" data-v="" title="${esc(sd.t)}">${sd.h}</strong><em data-c="e${n}">${esc(sd.e)}</em>`;
+    return `<strong class="${sd.k}" data-c="g${n}" data-v="" title="${esc(sd.t)}">${sd.h}</strong><em data-c="e${n}">${sd.e}</em>`;
   }
   return `<strong class="${cls(g)}" data-c="g${n}" data-v="${g}"${ap ? ` title="${esc(cap(ap))}"` : ''}>${dinero(g, true)}</strong><em data-c="e${n}">${g >= 0 ? 'ganabas' : 'perdías'} · ${ap ? APROX + NB : ''}${pct(cambio(c, l))}</em>`;
 }
@@ -2015,7 +2020,7 @@ function res4(c) {
     const sel = id === prefs.lapso ? ' class="sel"' : '';
     if (!num(g)) {
       const sd = sinDinero(c, id);
-      return `<div${sel}><span>Hace ${l.corto}</span><strong class="${sd.k}" title="${esc(sd.t)}">${sd.h}</strong><em>${esc(sd.e)}</em></div>`;
+      return `<div${sel}><span>Hace ${l.corto}</span><strong class="${sd.k}" title="${esc(sd.t)}">${sd.h}</strong><em>${sd.e}</em></div>`;
     }
     const ap = aprox(c, id);
     return `<div${sel}><span>Hace ${l.corto}</span><strong class="${cls(g)}"${ap ? ` title="${esc(cap(ap))}"` : ''}>${dinero(g, true)}</strong><em>${g >= 0 ? 'ganabas' : 'perdías'} · ${ap ? APROX + NB : ''}${pct(cambio(c, id))}</em><em>tendrías ${dinero(m + g)}</em></div>`;
