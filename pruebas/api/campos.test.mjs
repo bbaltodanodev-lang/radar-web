@@ -2,7 +2,8 @@
 // - S5 de la revisión: un número que llega como texto (transactions.h1.buyers de GeckoTerminal, txns de DexScreener)
 //   sale null, nunca el texto (la /v1/ lo ponía sin escapar en la ficha);
 // - D9: la `t` de los lapsos de Jupiter en w es la hora del dato (ent.t_act = min(updatedAt, hora de search)), no la
-//   de la respuesta.
+//   de la respuesta;
+// - con RADAR_FUENTE=fixtures, las fechas de nacimiento se corren como updatedAt: la edad sale la de cuando se guardó.
 // Sin red: fetch falso y fixtures.
 // Uso: node --test pruebas/api/campos.test.mjs
 import assert from 'node:assert/strict';
@@ -19,6 +20,7 @@ const { fijarSalida } = await import('../../lib/registro.js');
 const { reiniciarMemo } = await import('../../lib/memo.js');
 const { reiniciarLimites } = await import('../../lib/limites.js');
 const { reiniciarEstado } = await import('../../lib/estado.js');
+const { responderFixture } = await import('../../lib/fixtures.js');
 
 fijarSalida(() => {});
 afterEach(() => {
@@ -103,4 +105,25 @@ test('horaJupiter: el mínimo de updatedAt y la hora de search; null sin ninguna
   assert.equal(horaJupiter({ actualizado_en: null, t_stats: 115 }), 115);
   assert.equal(horaJupiter({}), null);
   assert.equal(horaJupiter(null), null);
+});
+
+test('fixtures: la edad de cada moneda es la de cuando se guardó (createdAt, firstPool y pairCreatedAt corridos)', async () => {
+  const r = await radar.fetch(new Request('http://127.0.0.1:3133/api/radar?ruta=estado'));
+  const estado = JSON.parse(await r.text());
+  const edad = (nombre) => estado.candidatos.find((c) => c.nombre === nombre)?.edad_horas;
+  assert.ok(edad('Stonkies') < 0.5, `Stonkies: ${edad('Stonkies')} h`);
+  assert.ok(edad('Mini Pekka') < 1.2, `Mini Pekka: ${edad('Mini Pekka')} h`);
+  assert.ok(edad('A Meme Dog') > 1.5 && edad('A Meme Dog') < 2.2, `A Meme Dog: ${edad('A Meme Dog')} h`);
+
+  // Una hora después, todo nace una hora después: la edad no cambia.
+  const t = Date.now() / 1000;
+  const listas = [t, t + 3600].map((x) => responderFixture('https://lite-api.jup.ag/tokens/v2/toptrending/1h?limit=100', x).json);
+  const [a, b] = listas.map((l) => l.find((x) => x.createdAt && x.firstPool?.createdAt));
+  assert.equal(Date.parse(b.createdAt) - Date.parse(a.createdAt), 3600e3);
+  assert.equal(Date.parse(b.firstPool.createdAt) - Date.parse(a.firstPool.createdAt), 3600e3);
+  const id = a.id;
+  const pares = [t, t + 3600].map((x) => responderFixture(`https://api.dexscreener.com/tokens/v1/solana/${id}`, x).json);
+  if (pares[0].length) assert.equal(pares[1][0].pairCreatedAt - pares[0][0].pairCreatedAt, 3600e3);
+  const precios = [t, t + 3600].map((x) => responderFixture(`https://lite-api.jup.ag/price/v3?ids=${id}`, x).json[id]);
+  assert.equal(Date.parse(precios[1].createdAt) - Date.parse(precios[0].createdAt), 3600e3);
 });
