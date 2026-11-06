@@ -9,7 +9,8 @@ import { test } from 'node:test';
 import { DESVIO_MAX, ErrorFuente } from '../../web/fuente.js';
 import { bloqueVacio } from '../../web/nucleo/ventanas.js';
 import {
-  AlmacenamientoFalso, RAIZ, Reloj, SOL, T0, VentanaFalsa, arrancar, avanzarTocando, crearMotor, mintValido, responder,
+  AlmacenamientoFalso, Escenario, RAIZ, Reloj, SOL, T0, VentanaFalsa, arrancar, avanzarTocando, candidatosEjemplo, crearMotor,
+  mintValido, responder,
 } from './simulador.test.mjs';
 
 const GATO = mintValido('GATOxyPMb4Ts9dEXq1aQvTMuHk2ScZbD7nRuTfLwpump');
@@ -297,6 +298,82 @@ test('respaldo: /api/precios se reancla con slot_ahora (delta) y sin él se deja
   m.aplicarRespaldo({ ...datos, m: { [c2]: [0.5, t - 12, 'j', null, null] } }, t);
   // delta = (t − (1010 − 1000) × 0,4) − (t − 2) = −2 → t_precio = t − 14
   assert.ok(Math.abs(m.vivo.precios[c2][1] - (t - 14)) < 1e-9);
+});
+
+// En respaldo (como en casa con el monitor), con la ficha de una moneda fuera de la lista: la lista canónica va en un
+// /api/precios y la ficha en otro (las extras). `falla(u)` dice qué peticiones responden lo que devuelva.
+async function enRespaldo(falla) {
+  const reloj = new Reloj();
+  const todos = candidatosEjemplo();
+  const red = new Escenario(reloj, { latenciaMs: 80, candidatos: todos.slice(0, 29), seguidasFuera: todos.slice(29) });
+  const local = new AlmacenamientoFalso();
+  local.setItem('radar2.cupo', JSON.stringify({ modo: 'respaldo', nivel: 3, hasta: T0 + 7200, t_directo: null }));
+  const pedidas = [];
+  const fetch = async (url, o) => {
+    const r = await red.fetch(url, o);
+    const u = new URL(String(url), 'https://radar-memecoins.vercel.app');
+    if (u.pathname.startsWith('/api/')) {
+      const ruta = u.pathname === '/api/precios' ? ((u.searchParams.get('ids') || '').split(',').includes(SOL) ? 'canon' : 'extras') : u.pathname.slice(5);
+      pedidas.push({ t: reloj.s, ruta });
+      const otra = falla(ruta);
+      if (otra) return otra;
+    }
+    return r;
+  };
+  const sim = crearMotor({ reloj, red, fetch, local });
+  const { conexion } = await arrancar(sim);
+  assert.equal(sim.motor.directo.cupo.modo, 'respaldo');
+  conexion.foco(todos[29].contrato, { tabla: true });
+  return { sim, conexion, pedidas };
+}
+const huecos = (ts) => ts.slice(1).map((t, i) => t - ts[i]);
+
+test('N3: un 503 de /api/buscar o de las extras solo frena esa ruta; la lista sigue a 6 s y /api/estado y /api/venta siguen', async () => {
+  const no503 = () => responder(503, { error: 'sin datos, reintenta en 10 s' }, { 'Retry-After': '10' });
+  const { sim, conexion, pedidas } = await enRespaldo((ruta) => (ruta === 'buscar' || ruta === 'extras' ? no503() : null));
+  const desde = sim.reloj.s;
+  const errores = [];
+  for (let i = 0; i < 6; i++) {                       // una búsqueda cada 30 s, durante 3 min
+    sim.motor.buscar(`gta ${i}`).catch((e) => errores.push(e));
+    await avanzarTocando(sim, 30, 30);
+  }
+  const en = (ruta) => pedidas.filter((p) => p.ruta === ruta && p.t >= desde).map((p) => p.t);
+  const canon = en('canon');
+  assert.ok(canon.length >= 28, `precio de la lista: ${canon.length} en 3 min`);
+  assert.ok(Math.max(...huecos(canon)) <= 7, `huecos de la lista: ${huecos(canon).map((x) => x.toFixed(1)).join(' ')}`);
+  assert.ok(Math.max(...huecos(en('estado'))) <= 25, `huecos de /api/estado: ${huecos(en('estado')).join(' ')}`);
+  assert.ok(en('venta').length >= 4, 'la verificación de venta sigue en respaldo');
+  assert.equal(en('buscar').length, 6);
+  // Las extras sí respetan su Retry-After: como mucho una cada 10 s.
+  assert.ok(Math.min(...huecos(en('extras'))) >= 10, `huecos de las extras: ${huecos(en('extras')).join(' ')}`);
+  assert.equal(errores.length, 6);
+  // Dentro de su Retry-After, otra búsqueda no sale a la red.
+  const n = en('buscar').length;
+  const p = sim.motor.buscar('otra cosa').catch((e) => e);
+  await sim.reloj.avanzar(100);
+  assert.equal(en('buscar').length, n + 1);
+  const e2 = await sim.motor.buscar('y otra').catch((e) => e);
+  assert.ok(e2 instanceof ErrorFuente && e2.status === 503, String(e2));
+  assert.equal(en('buscar').length, n + 1);
+  assert.ok((await p) instanceof ErrorFuente);
+  conexion.cerrar();
+});
+
+test('N3: el 429 del WAF (no es JSON) sí frena todas las peticiones a la nube 60 s', async () => {
+  let waf = false;
+  const { sim, conexion, pedidas } = await enRespaldo((ruta) => (waf && ruta === 'buscar' ? new Response('Too Many Requests', { status: 429 }) : null));
+  await avanzarTocando(sim, 30, 30);
+  waf = true;
+  const e = await (async () => { const p = sim.motor.buscar('gta').catch((x) => x); await sim.reloj.avanzar(200); return p; })();
+  assert.ok(e instanceof ErrorFuente);
+  const t429 = sim.reloj.s;
+  await avanzarTocando(sim, 55, 5);
+  const durante = pedidas.filter((p) => p.t > t429 && ['canon', 'extras', 'estado', 'venta', 'moneda', 'pool', 'velas'].includes(p.ruta));
+  assert.deepEqual(durante, []);
+  await assert.rejects(sim.motor.pedirFicha(candidatosEjemplo()[3].contrato), (x) => x instanceof ErrorFuente && x.status === 429 && x.message === 'límite de Radar');
+  await avanzarTocando(sim, 15, 5);
+  assert.ok(pedidas.some((p) => p.t > t429 + 60 && p.ruta === 'canon'), 'pasado el minuto, el precio vuelve');
+  conexion.cerrar();
 });
 
 test('/api/hora: el desfase sale de la muestra de menor rtt (3 al abrir)', async () => {

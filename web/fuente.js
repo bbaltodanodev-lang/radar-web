@@ -191,7 +191,8 @@ export class Motor {
     this.generado = null;
     this.tPedidoEstado = null;
     this.fallosEstado = 0;
-    this.limiteRadarHasta = 0;       // 429 del WAF de Vercel: «límite de Radar», 60 s
+    this.limiteRadarHasta = 0;       // 429 del WAF de Vercel: «límite de Radar», 60 s (frena toda la nube)
+    this.limitesRuta = new Map();    // clave de la ruta → hasta cuándo no se pide (503 con Retry-After, solo esa ruta)
     this.cfg = CONFIG_POR_DEFECTO;
     this.fuentesNube = null;
     this.holaDado = false;
@@ -391,18 +392,38 @@ export class Motor {
     }
   }
 
-  // Un 429 del WAF (no es JSON) o un 503 con Retry-After frenan todas las peticiones a la nube.
-  anotarLimite(r) {
+  // Límites de la nube (§2.2, «Errores»). El 429 del WAF de Vercel (no es JSON) frena todas las peticiones a la nube
+  // 60 s. Un 503 con Retry-After frena solo la ruta que lo dio (`clave`): el de una búsqueda o el de las extras no
+  // paran el precio de la lista, /api/estado ni la verificación de venta. Claves: estado, precios (la lista canónica),
+  // precios_extras, venta, seguidas, moneda, velas_1m, velas_15m, pool y buscar.
+  anotarLimite(r, clave) {
     if (!r) return;
     if (r.status === 429) this.limiteRadarHasta = this.ahora() + 60;
-    else if (r.status === 503) {
+    else if (r.status === 503 && clave) {
       let s = 20;
       try {
         const x = Number(r.r?.headers?.get('Retry-After'));
         if (Number.isFinite(x) && x > 0) s = Math.min(x, 300);
       } catch { /* nada */ }
-      this.limiteRadarHasta = this.ahora() + s;
+      this.limitesRuta.set(clave, this.ahora() + s);
     }
+  }
+
+  /** Hasta cuándo no se pide `clave` a la nube: el 429 del WAF (todas) o el 503 de esa ruta. */
+  limiteHasta(clave) {
+    const ruta = this.limitesRuta.get(clave);
+    return Math.max(this.limiteRadarHasta, num(ruta) ? ruta : 0);
+  }
+
+  limitado(clave) {
+    return this.ahora() < this.limiteHasta(clave);
+  }
+
+  // El error de una petición que no sale por el límite: «límite de Radar» (429 del WAF) o el 503 de la ruta.
+  errorLimite(clave) {
+    const ahora = this.ahora();
+    if (ahora < this.limiteRadarHasta) return new ErrorFuente(429, 'límite de Radar');
+    return new ErrorFuente(503, `sin datos, reintenta en ${Math.max(1, Math.ceil(this.limiteHasta(clave) - ahora))} s`);
   }
 
   // ---------------------------------------------------------------- /api/hora (§2.13)
@@ -522,7 +543,7 @@ export class Motor {
       return { tipo: 'igual' };
     }
     if (r.status !== 200) {
-      this.anotarLimite(r);
+      this.anotarLimite(r, 'estado');
       this.estadoMal();
       return { tipo: 'error' };
     }
@@ -1255,7 +1276,7 @@ export class Motor {
     const ahora = this.ahora();
     const tUlt = num(this.tPedidoEstado) ? this.tPedidoEstado : ahora;
     let cuando;
-    if (this.limiteRadarHasta > ahora) cuando = this.limiteRadarHasta;
+    if (this.limiteHasta('estado') > ahora) cuando = this.limiteHasta('estado');
     else if (this.fallosEstado > 0 && !this.copiaActiva) {
       cuando = tUlt + Math.min(cad, ESPERAS_ERROR_S[Math.min(this.fallosEstado - 1, ESPERAS_ERROR_S.length - 1)]);
     } else if (this.copiaActiva && this.enLinea()) cuando = tUlt + 5;
@@ -1279,7 +1300,7 @@ export class Motor {
 
   async tareaEstado() {
     if (!this.puedeRed()) return;
-    if (this.ahora() < this.limiteRadarHasta) {
+    if (this.limitado('estado')) {
       this.programarEstado(false);
       return;
     }
@@ -1394,18 +1415,20 @@ export class Motor {
   }
 
   async precioRespaldo() {
-    const ahora = this.ahora();
-    if (ahora < this.limiteRadarHasta) return false;
     const canon = this.idsCanonicos();
     const extras = this.idsExtras(canon);
-    const pedidos = [this.pedirJson(`/api/precios?ids=${canon.join(',')}`, { tiempoMs: 8000 })];
-    if (extras.length) pedidos.push(this.pedirJson(`/api/precios?ids=${extras.join(',')}`, { tiempoMs: 8000 }));
-    const rs = await Promise.all(pedidos);
+    // La lista canónica y las extras llevan su propio límite: un 503 de las extras (P4 en la nube) no para la lista.
+    const pedidos = [];
+    if (!this.limitado('precios')) pedidos.push(['precios', canon]);
+    if (extras.length && !this.limitado('precios_extras')) pedidos.push(['precios_extras', extras]);
+    if (!pedidos.length) return false;
+    const rs = await Promise.all(pedidos.map(([clave, ids]) => this.pedirJson(`/api/precios?ids=${ids.join(',')}`, { tiempoMs: 8000 })
+      .then((r) => ({ ...r, clave }))));
     const t = this.ahora();
     const nuevos = [];
     let bien = false;
     for (const r of rs) {
-      if (r.status === 429 || r.status === 503) this.anotarLimite(r);
+      this.anotarLimite(r, r.clave);
       if (r.status !== 200 || !esObj(r.datos)) continue;
       bien = true;
       nuevos.push(...this.aplicarRespaldo(r.datos, t));
@@ -1514,11 +1537,11 @@ export class Motor {
 
   // /api/venta (§2.11): con el monto estándar más cercano.
   async ventaRespaldo(c, m, app, ent, S) {
-    if (this.ahora() < this.limiteRadarHasta) return null;
+    if (this.limitado('venta')) return null;
     const mEst = montoEstandar(m);
     const r = await this.pedirJson(`/api/venta?c=${c}&m=${mEst}&app=${app}`, { tiempoMs: 10000 });
     if (r.status !== 200 || !esObj(r.datos)) {
-      this.anotarLimite(r);
+      this.anotarLimite(r, 'venta');
       return null;
     }
     const d = r.datos;
@@ -1585,7 +1608,7 @@ export class Motor {
   async tareaSeguidas() {
     if (!this.puedeRed()) return;
     const fuera = [...new Set(this.seguidasLista().filter((c) => !this.universo.includes(c)))].sort().slice(0, MAX_SEGUIDAS);
-    if (fuera.length && this.ahora() >= this.limiteRadarHasta) {
+    if (fuera.length && !this.limitado('seguidas')) {
       const r = await this.pedirJson(`/api/seguidas?c=${fuera.join(',')}`, { tiempoMs: 10000 });
       if (r.status === 200 && esObj(r.datos)) {
         const ahora = this.ahora();
@@ -1604,7 +1627,7 @@ export class Motor {
           this.revisarAvisos(ahora);
         }
       } else {
-        this.anotarLimite(r);
+        this.anotarLimite(r, 'seguidas');
       }
     }
     if (!this.conectado) return;
@@ -1655,10 +1678,10 @@ export class Motor {
   async pedirFicha(c, { senal = null } = {}) {
     if (this.demo) return this.fichaDemo(c);           // los contratos de la demo de la v2 son inventados
     if (!esMint(c)) throw new ErrorFuente(400, 'contrato no válido');
-    if (this.ahora() < this.limiteRadarHasta) throw new ErrorFuente(429, 'límite de Radar');
+    if (this.limitado('moneda')) throw this.errorLimite('moneda');
     const r = await this.pedirJson(`/api/moneda?c=${c}`, { senal, tiempoMs: 12000 });
     if (r.status !== 200 || !esObj(r.datos)) {
-      this.anotarLimite(r);
+      this.anotarLimite(r, 'moneda');
       const msg = r.status === 404 ? 'no encontrada' : r.status === 0 ? 'sin conexión' : esObj(r.datos) && typeof r.datos.error === 'string' ? r.datos.error : 'no se pudo abrir la ficha';
       throw new ErrorFuente(r.status, msg);
     }
@@ -1737,10 +1760,11 @@ export class Motor {
     if (!esMint(c)) throw new ErrorFuente(400, 'contrato no válido');
     if (!poolConocido(c, p)) throw new ErrorFuente(400, 'sin pool conocido');   // sin pedirlo: GT daría 404
     const res = r === '15m' ? '15m' : '1m';
-    if (this.ahora() < this.limiteRadarHasta) throw new ErrorFuente(429, 'límite de Radar');
+    const clave = `velas_${res}`;           // en la nube, las de 15 min van detrás de las de 1 min (P5 y P4 de GT)
+    if (this.limitado(clave)) throw this.errorLimite(clave);
     const resp = await this.pedirJson(`/api/velas?c=${c}&p=${p}&r=${res}`, { tiempoMs: 12000 });
     if (resp.status !== 200 || !esObj(resp.datos)) {
-      this.anotarLimite(resp);
+      this.anotarLimite(resp, clave);
       throw new ErrorFuente(resp.status, resp.status === 0 ? 'sin conexión' : 'sin velas');
     }
     const d = resp.datos;
@@ -1762,10 +1786,10 @@ export class Motor {
   async pedirPool(c, p, trades = false) {
     if (!esMint(c)) throw new ErrorFuente(400, 'contrato no válido');
     if (!poolConocido(c, p)) throw new ErrorFuente(400, 'sin pool conocido');   // sin pedirlo: GT daría 404
-    if (this.ahora() < this.limiteRadarHasta) throw new ErrorFuente(429, 'límite de Radar');
+    if (this.limitado('pool')) throw this.errorLimite('pool');
     const resp = await this.pedirJson(`/api/pool?c=${c}&p=${p}&trades=${trades ? 1 : 0}`, { tiempoMs: 12000 });
     if (resp.status !== 200 || !esObj(resp.datos)) {
-      this.anotarLimite(resp);
+      this.anotarLimite(resp, 'pool');
       throw new ErrorFuente(resp.status, resp.status === 0 ? 'sin conexión' : esObj(resp.datos) && typeof resp.datos.error === 'string' ? resp.datos.error : 'sin datos del pool');
     }
     const ahora = this.ahora();
@@ -1786,9 +1810,10 @@ export class Motor {
       return arr(this.demoEstado?.candidatos).filter((c) => `${c.simbolo} ${c.nombre}`.toLowerCase().includes(t))
         .slice(0, 20).map((c) => ({ simbolo: c.simbolo, nombre: c.nombre, contrato: c.contrato, icono: '', mcap: c.mcap ?? null, liquidez: c.liquidez ?? null }));
     }
+    if (this.limitado('buscar')) throw this.errorLimite('buscar');
     const r = await this.pedirJson(`/api/buscar?q=${encodeURIComponent(v.valor)}`, { tiempoMs: 10000 });
     if (r.status !== 200 || !esObj(r.datos)) {
-      this.anotarLimite(r);
+      this.anotarLimite(r, 'buscar');
       throw new ErrorFuente(r.status, r.status === 0 ? 'sin conexión' : 'no se pudo buscar');
     }
     return arr(r.datos.resultados).filter((x) => esObj(x) && esMint(x.contrato));
