@@ -431,15 +431,27 @@ function marcarRepetidos() {
 // (el cambio cuenta desde que nació) se trata igual en la lista; la ficha lo enseña como «desde que nació».
 const masJoven = (c, l) => (edadH(c) != null && edadH(c) < LAPSO[l].h) || wDe(c, l)?.ini === true;
 const cambioL = (c, l) => (masJoven(c, l) ? null : cambio(c, l));
-// Por qué no hay cifra (§6.8): «calentando: faltan 9 min», «abre la ficha», «no existía hace 4 h», «sin datos».
+// Por qué no hay cifra (§6.8): «calentando: faltan 9 min», «abre la ficha», «no existía hace 4 h», «sin datos» o
+// «límite de GeckoTerminal · 40 s». Lo que falta va en horas y minutos («faltan 5 h 58 min»); si es un día o más
+// (7 d sin velas), no se promete esperar con la app abierta: «sin datos de hace 7 d».
+const CALENTANDO_MAX_MIN = 24 * 60;
 function motivo(c, l) {
   if (masJoven(c, l)) return `no existía hace ${LAPSO[l].corto}`;
   const b = wDe(c, l);
   switch (b && !num(b.p) ? b.motivo : null) {
-    case 'calentando': return num(b.faltan) && b.faltan > 0 ? `calentando: faltan ${M.fmtNum(Math.ceil(b.faltan), 0)}${NB}min` : 'calentando';
+    case 'calentando': {
+      if (!num(b.faltan) || b.faltan <= 0) return 'calentando';
+      const min = Math.ceil(b.faltan);
+      return min >= CALENTANDO_MAX_MIN ? `sin datos de hace ${LAPSO[l].corto}` : `calentando: faltan ${duracion(min * 60)}`;
+    }
     case 'ficha': return 'abre la ficha';
     case 'no_existia': return `no existía hace ${LAPSO[l].corto}`;
-    case 'limite': return 'GeckoTerminal en pausa';
+    case 'limite': {
+      const F = esObj(S.fuentes) ? S.fuentes : {};
+      const corre = num(F.ahora) ? Math.max(0, ahoraServidor() - F.ahora) : 0;
+      const pausa = esObj(F.gt) && num(F.gt.pausa_s) ? Math.ceil(F.gt.pausa_s - corre) : 0;
+      return pausa > 0 ? `límite de GeckoTerminal · ${segundos(pausa)}` : 'límite de GeckoTerminal';
+    }
     default: return 'sin datos';
   }
 }
@@ -1720,6 +1732,21 @@ function aplicarEstado(e) {
   }
   requestAnimationFrame(ajustarAltos);
 }
+// Los lapsos cortos van a la edad del precio (§3.8): `precios` trae cada 5 s el cambio de 1, 5, 15 y 30 min y de 1 h
+// sacado del buffer, que es la primera fuente de esos lapsos (mezclar de ventanas.js). Se ponen en `w` en el acto, sin
+// esperar a `ventanas` (cada 60 s): así la cifra de la lista va con el precio que se ve al lado, y la cabecera de la
+// ficha y su tabla «Lapsos» dicen lo mismo. Una moneda más joven que el lapso no cambia (regla 4 de §3.5).
+function lapsosDelBuffer(c, cambios, t) {
+  let w = null;
+  for (const [l, x] of Object.entries(cambios)) {
+    if (!num(x) || x <= -100 || masJoven(c, l)) continue;
+    const b = wDe(c, l);
+    if (b && b.p === x && !b.motivo) continue;
+    w = w || { ...(esObj(c.w) ? c.w : {}) };
+    w[l] = { ...(b || { f: 'buf', a: 'token', t: num(t) ? t : null, aprox: [] }), p: x, ini: false, motivo: null, faltan: null };
+  }
+  if (w) { c.w = w; c._siL = null; }
+}
 function alPrecios(d) {
   if (!esObj(d)) return;
   let maxT = null;
@@ -1737,7 +1764,7 @@ function alPrecios(d) {
   for (const [k, v] of Object.entries(esObj(d.m) ? d.m : {})) {
     const c = S.porClave.get(k);
     if (!c || !Array.isArray(v)) continue;
-    const [p, tp, , c5, c1] = v;
+    const [p, tp, , c5, c1, cm1, cm15, cm30] = v;
     if (!num(p) || p <= 0 || !num(tp) || (num(c._ent.t_precio) && tp <= c._ent.t_precio)) continue;
     const e = c._ent;
     if (!fiableVs(p, c.precio)) {
@@ -1749,6 +1776,7 @@ function alPrecios(d) {
     e.t_precio = tp;
     if (num(c5)) { e.c_m5 = c5; if (c5 > -100) e.hist.m5 = p / (1 + c5 / 100); }
     if (num(c1)) { e.c_h1 = c1; if (c1 > -100) e.hist.h1 = p / (1 + c1 / 100); }
+    lapsosDelBuffer(c, { m1: cm1, m5: c5, m15: cm15, m30: cm30, h1: c1 }, tp);
     sucias.add(c);
   }
   for (const c of sucias) leer(c, t, true);
@@ -2074,6 +2102,12 @@ function celdaLapso(c, l, col, b) {
   const casi = (k) => (ap.includes(k) ? APROX + NB : '');
   switch (col[0]) {
     case 'p': {
+      // 5m, 1h, 6h y 24h: la cifra de la cabecera y de la lista (la del ent, que se renueva con cada precio).
+      if (LAPSO[l].campo && !masJoven(c, l) && num(cambio(c, l))) {
+        const v = cambio(c, l);
+        const apx = aprox(c, l);
+        return `<td class="${cls(v)}"${apx ? ` title="${esc(cap(apx))}"` : ''}>${apx ? APROX + NB : ''}${pct(v)}</td>`;
+      }
       if (!b || !num(b.p)) {
         if (l === 'm1' && !S.ficha.trades && (!b || b.motivo !== 'no_existia')) return `<td><button type="button" class="lnk-btn" data-trades>toca para cargar</button></td>`;
         return vacia(cap(motivo(c, l)));
@@ -2083,10 +2117,10 @@ function celdaLapso(c, l, col, b) {
       return `<td class="${cls(b.p)}"${t}>${casi('p')}${pct(b.p)}</td>`;
     }
     case 'vol': return b && num(b.vol) ? `<td class="${col[2]}">${casi('vol')}${compacto(b.vol)}</td>` : vacia('');
-    case 'cv': return b && (num(b.nc) || num(b.nv)) ? `<td class="${col[2]}">${ent(b.nc)} / ${ent(b.nv)}</td>` : vacia('');
+    case 'cv': return b && (num(b.nc) || num(b.nv)) ? `<td class="${col[2]}">${casi('nc') || casi('nv')}${ent(b.nc)} / ${ent(b.nv)}</td>` : vacia('');
     case 'pc': return b && num(b.pc) ? `<td class="${col[2]}" title="${b.pc_base === 'ops' ? 'por número de operaciones' : 'por volumen'}">${casi('pc')}${M.fmtNum(b.pc, 0)}${NB}%</td>` : vacia('');
     case 'bil': return b && num(b.bil) ? `<td class="${col[2]}">${casi('bil')}${ent(b.bil)}</td>` : vacia('');
-    case 'net': return b && num(b.net) ? `<td class="${col[2]} ${cls(b.net)}">${ent(b.net)}</td>` : vacia('');
+    case 'net': return b && num(b.net) ? `<td class="${col[2]} ${cls(b.net)}">${casi('net')}${ent(b.net)}</td>` : vacia('');
     case 'hold': return b && num(b.hold) ? `<td class="${col[2]} ${cls(b.hold)}">${pct(b.hold)}</td>` : vacia('');
     case 'liq': return b && num(b.liq) ? `<td class="${col[2]} ${cls(b.liq)}">${pct(b.liq)}</td>` : vacia('');
     case 'org': return b && (num(b.org) || num(b.vco)) ? `<td class="${col[2]}">${ent(b.org)} · ${compacto(b.vco)}</td>` : vacia('');
