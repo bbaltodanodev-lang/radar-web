@@ -439,6 +439,24 @@ describe('/api/seguidas, /api/buscar y /api/venta', () => {
     }
     const stocks = await pedir('ruta=buscar&q=stock');
     assert.equal(stocks.json.resultados.filter((r) => /stock/i.test(r.nombre)).length, 0);
+    // Jupiter sin hueco (N2): la búsqueda sale de DexScreener, con la misma forma.
+    fijarFixture((u) => u.includes('/tokens/v2/search?query=gta'), { status: 429, json: {}, headers: {} });
+    reiniciarMemo();
+    const dex = await pedir('ruta=buscar&q=gta');
+    assert.equal(dex.r.status, 200);
+    comunes(dex, { cdn: CDN.buscar });
+    assert.ok(dex.json.resultados.length >= 1);
+    for (const r of dex.json.resultados) {
+      cumple(r, 'buscar_resultado', { estricto: true });
+      assert.ok(r.icono === '' || r.icono.startsWith('/api/logo?'));
+      assert.equal(r.verificado, false);
+    }
+    assert.equal(new Set(dex.json.resultados.map((r) => r.contrato)).size, dex.json.resultados.length, 'un resultado por token');
+    fijarFixture((u) => u.includes('latest/dex/search'), { status: 429, json: {}, headers: {} });
+    reiniciarMemo();
+    const nada = await pedir('ruta=buscar&q=gta');
+    assert.equal(nada.r.status, 503, 'si las dos fallan, 503');
+    limpiarFixtures();
     for (const q of ['a', '', '%3Cscript%3E', 'x'.repeat(45)]) {
       const y = await pedir(`ruta=buscar&q=${q}`);
       assert.deepEqual(y.json, { error: 'búsqueda no válida' }, q);
@@ -515,6 +533,19 @@ describe('/api/grandes, /api/hora, /api/salud y /api/seguir', () => {
     assert.ok(x.json.instancia.por_ruta['/api/salud'] >= 1);
     assert.deepEqual(Object.keys(x.json.fuentes), ['jup', 'dex', 'gt', 'bin', 'cg', 'yahoo']);
     assert.equal(x.json.fuentes.jup.base, 'lite-api');
+    assert.equal(x.json.fuentes.jup.aviso, undefined, 'fuera de producción, sin aviso');
+    process.env.VERCEL_ENV = 'production';
+    try {
+      const p = await pedir('ruta=salud');
+      assert.match(p.json.fuentes.jup.aviso, /^falta JUP_API_KEY/, 'en producción sin clave, el aviso (N2)');
+      process.env.JUP_API_KEY = 'clave-de-prueba';
+      const c = await pedir('ruta=salud');
+      assert.equal(c.json.fuentes.jup.base, 'api');
+      assert.equal(c.json.fuentes.jup.aviso, undefined);
+    } finally {
+      delete process.env.VERCEL_ENV;
+      delete process.env.JUP_API_KEY;
+    }
     process.env.UPSTASH_REDIS_REST_URL = 'https://ejemplo.upstash.io';
     process.env.UPSTASH_REDIS_REST_TOKEN_LECTURA = 'falso';
     try {
