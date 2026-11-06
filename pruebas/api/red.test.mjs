@@ -124,6 +124,30 @@ describe('pedir()', () => {
     assert.equal(pedidas.length, 1, 'sin presupuesto no hay reintento');
   });
 
+  test('un presupuesto a medio gastar (resto con decimales) llama una vez, con un tiempo límite entero (N1)', async () => {
+    // AbortSignal.timeout(3356.7) lanza RangeError en Node 24: la llamada no salía y se anotaba «sin conexión».
+    const pedido = [];
+    const timeoutReal = AbortSignal.timeout;
+    AbortSignal.timeout = (ms) => {
+      pedido.push(ms);
+      return timeoutReal.call(AbortSignal, ms);
+    };
+    try {
+      respuesta = () => new Response('{"a":1}', { status: 200 });
+      const r = await pedir('https://lite-api.jup.ag/price/v3?ids=a', { presupuesto: { hasta: T + 3.4567 } });
+      assert.deepEqual(r.json, { a: 1 });
+      assert.equal(pedidas.length, 1);
+      assert.deepEqual(pedido, [3356]);
+      const gt = await pedir('https://api.geckoterminal.com/api/v2/x', { presupuesto: { hasta: T + 0.71234 } });
+      assert.equal(gt.status, 200);
+      assert.equal(pedidas.length, 2);
+      assert.ok(pedido.every(Number.isInteger), pedido.join(', '));
+      assert.equal(resumenFuente('jup').fallos, 0);
+    } finally {
+      AbortSignal.timeout = timeoutReal;
+    }
+  });
+
   test('sin presupuesto no se llama (ErrorPresupuesto); JSON roto → ErrorFuente', async () => {
     await assert.rejects(pedir('https://api.dexscreener.com/a', { presupuesto: { hasta: T + 0.1 } }), (e) => e.pendiente === true);
     assert.equal(pedidas.length, 0);
