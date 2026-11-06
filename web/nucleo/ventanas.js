@@ -217,8 +217,10 @@ function operaciones(lista) {
 
 /** GT trades del pool (las 300 últimas) → el objeto `trades` de /api/pool: {t, n, cubre_s, truncado, m1}. m1 cuenta
  *  las operaciones no anómalas con block_timestamp ≥ ahora − 60: nc y nv por `kind`, vc y vv sumando volume_in_usd,
- *  bil = billeteras distintas y net = compradores − vendedores distintos (≈). Si la operación más vieja es posterior
- *  a ahora − 60, faltan operaciones (truncado) y todos los contadores van con «≈». f «gtt», alcance «pool». */
+ *  bil = billeteras distintas y net = compradores − vendedores distintos (≈). Si llegaron las 300 y la más vieja es
+ *  posterior a ahora − 60, faltan operaciones (truncado) y todos los contadores van con «≈». Con menos de 300 están
+ *  todas (una moneda nueva con pocas operaciones): solo net va con «≈». f «gtt», alcance «pool». */
+export const MAX_TRADES = 300;
 export function deTrades(lista, ahora) {
   const nada = { t: null, n: 0, cubre_s: null, truncado: false, m1: null };
   try {
@@ -232,7 +234,7 @@ export function deTrades(lista, ahora) {
     }
     const tiempos = validas.map((x) => x[0]);
     const viejo = tiempos.length ? Math.min(...tiempos) : null, nuevo = tiempos.length ? Math.max(...tiempos) : null;
-    const truncado = viejo !== null && viejo > ahora - 60;
+    const truncado = ops.length >= MAX_TRADES && viejo !== null && viejo > ahora - 60;
     let nc = 0, nv = 0, vc = 0, vv = 0;
     const billeteras = new Set(), compradores = new Set(), vendedores = new Set();
     for (const [ts, a] of validas) {

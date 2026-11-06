@@ -114,6 +114,18 @@ test('GT trades: m1 de las operaciones del último minuto, truncado y anómalas'
   assert.equal(t.m1.nc + t.m1.nv, 299);                                 // la anómala no cuenta
   assert.equal(t.n, 300);
   assert.deepEqual(deTrades('nada', ahora), { t: null, n: 0, cubre_s: null, truncado: false, m1: null });
+
+  // D7: una moneda nueva con 2 operaciones, las dos del último minuto. Con menos de 300 están todas: no es truncado y
+  // solo net va con «≈».
+  const op = (dt, kind, quien) => ({ attributes: { block_timestamp: new Date((ahora - dt) * 1000).toISOString(), kind,
+    volume_in_usd: '12.5', tx_from_address: quien } });
+  const pocas = deTrades({ data: [op(10, 'buy', 'a'), op(20, 'sell', 'b')] }, ahora);
+  assert.deepEqual([pocas.n, pocas.truncado, pocas.cubre_s, pocas.m1.aprox], [2, false, 10, ['net']]);
+  assert.deepEqual([pocas.m1.nc, pocas.m1.nv, pocas.m1.vol], [1, 1, 25]);
+  // 299 en 40 s tampoco (no llegaron las 300); 300 en 40 s, sí.
+  const ultimas = (n) => Array.from({ length: n }, (_, i) => op(1 + (i * 40) / n, 'buy', `w${i}`));
+  assert.equal(deTrades({ data: ultimas(299) }, ahora).truncado, false);
+  assert.equal(deTrades({ data: ultimas(300) }, ahora).truncado, true);
 });
 
 // Velas de 1 min rellenadas como /api/velas (§2.8): un hueco repite el cierre anterior con volumen 0.
