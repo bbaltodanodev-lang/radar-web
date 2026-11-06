@@ -752,7 +752,9 @@ function parchear(viejo, html) {
     const cv = viejo.querySelector(`[data-c="${cn.dataset.c}"]`);
     if (!cv) continue;
     const claseV = cv.className.replace(/\s*\bfl-(up|dn)\b/g, '');
-    if (cv.innerHTML === cn.innerHTML && claseV === cn.className && (cv.dataset.v || '') === (cn.dataset.v || '')) continue;
+    // El title y el aria-label también cuentan: un «—» que sigue siendo «—» cambia de porqué al cambiar de lapso.
+    const igual = (a) => cv.getAttribute(a) === cn.getAttribute(a);
+    if (cv.innerHTML === cn.innerHTML && claseV === cn.className && (cv.dataset.v || '') === (cn.dataset.v || '') && igual('title') && igual('aria-label')) continue;
     const vOld = Number(cv.dataset.v);
     const vNew = Number(cn.dataset.v);
     const textoCambia = cv.textContent !== cn.textContent;
