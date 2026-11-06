@@ -482,6 +482,39 @@ test('demo (?demo=1): lee demo/estado.json sin iconos y reproduce demo/vivo.txt 
   conexion.cerrar();
 });
 
+test('D13: en la demo, el «5 min» de precios y actividad sale del buffer de Pro (con el precio que pasea), no de la grabación', async () => {
+  const FEE = 'FeeTok3nZ9vQm2LpXr7Wd5Hs8KcBn4Ya6Ut1Je3Gq9';
+  const reloj = new Reloj();
+  const fetchDemo = async (url) => new Response(readFileSync(path.join(RAIZ, 'web', String(url))), { status: 200 });
+  const sim = crearMotor({ reloj, fetch: fetchDemo, demo: true, ventana: new VentanaFalsa('?demo=1') });
+  const m = sim.motor;
+  const p = m.cargarEstado();
+  await reloj.avanzar(50);
+  const enEstado = (await p).estado.candidatos.find((c) => c.contrato === FEE).ent.c_m5;
+  const t0 = reloj.s;
+  const precios = [], actividad = [];
+  const conexion = m.conectar({
+    precios: (d) => {
+      const v = d.m?.[FEE];
+      const ref = m.historial.precioHace(FEE, 300, d.ahora);
+      if (v) precios.push({ t: reloj.s - t0, v, esperado: ref ? (v[0] / ref - 1) * 100 : null });
+    },
+    actividad: (d) => { if (d.m?.[FEE]) actividad.push({ t: reloj.s - t0, c_m5: d.m[FEE].c_m5 }); },
+  }, { m: 100, app: 'pumpfun' });
+  await reloj.avanzar(420 * 1000);
+  conexion.cerrar();
+  assert.ok(precios.length >= 60 && actividad.length >= 20);
+  assert.ok(precios.every((x) => x.v.length === 8), 'la tupla de Pro: 8 posiciones');
+  // Sin 5 min de buffer: precios no trae «5 min» y actividad deja el de demo/estado.json (no salta entre los grabados).
+  const antes = precios.filter((x) => x.t < 290);
+  assert.ok(antes.length >= 40 && antes.every((x) => x.v[3] === null), JSON.stringify(antes.map((x) => x.v[3])));
+  assert.deepEqual([...new Set(actividad.filter((x) => x.t < 290).map((x) => x.c_m5))], [enEstado]);
+  // Con 5 min de buffer: el del precio que se ve (p contra el de hace 5 min).
+  const despues = precios.filter((x) => x.t > 310);
+  assert.ok(despues.length >= 15);
+  for (const x of despues) assert.ok(x.esperado !== null && Math.abs(x.v[3] - x.esperado) < 1e-4, `${x.v[3]} ≠ ${x.esperado}`);
+});
+
 test('modo privado: sin localStorage ni IndexedDB todo sigue funcionando en memoria', async () => {
   const sim = crearMotor({ local: new AlmacenamientoFalso(true), opcionesRed: { latenciaMs: 20 } });
   const { conexion, primero } = await arrancar(sim);

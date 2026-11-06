@@ -981,16 +981,22 @@ export class Motor {
         el = null;
       }
       if (!el) continue;
-      const p = el[0];
-      const cambio = (s, anillo) => {
-        let ref = this.historial.precioHace(mint, s, ahora);
-        if (!ref && anillo) ref = this.anillos.precioEn(mint, ahora - s, 'm1', s).p;
-        return ref ? rPct((p / ref - 1) * 100) : null;
-      };
-      m[mint] = [p, el[1], el[2], cambio(300), cambio(3600), cambio(60), cambio(900, true), cambio(1800, true)];
+      m[mint] = [el[0], el[1], el[2], ...this.cambiosBuffer(mint, el[0], ahora)];
     }
     const sol = this.vivo.sol ? [this.vivo.sol[0], this.vivo.sol[1]] : null;
     this.emitir('precios', { ahora, sol, m });
+  }
+
+  /** Las posiciones 3 a 7 de la tupla de `precios`: [c_m5, c_h1, c_m1, c_m15, c_m30] del precio p contra el buffer
+   *  (15 y 30 min también del anillo de 1 min); null si el buffer no llega tan atrás. */
+  cambiosBuffer(mint, p, ahora) {
+    const cambio = (s, anillo) => {
+      if (!num(p) || p <= 0) return null;
+      let ref = this.historial.precioHace(mint, s, ahora);
+      if (!ref && anillo) ref = this.anillos.precioEn(mint, ahora - s, 'm1', s).p;
+      return ref ? rPct((p / ref - 1) * 100) : null;
+    };
+    return [cambio(300), cambio(3600), cambio(60), cambio(900, true), cambio(1800, true)];
   }
 
   emitirFuentes() {
@@ -2277,6 +2283,10 @@ export class Motor {
         break;
       case 'alerta':
         return;                                                  // alertas del servidor de la v2: Pro no las tiene (R1)
+      case 'actividad':
+        correrHoras(datos, d);
+        this.actividadDemo(datos);
+        break;
       default:
         if (esObj(datos)) correrHoras(datos, d);
     }
@@ -2296,13 +2306,30 @@ export class Motor {
       datos.sol[0] = this.paseo('·sol', datos.sol[0]);
       if (typeof datos.sol[1] === 'number') datos.sol[1] = redondear1(datos.sol[1] + d);
     }
+    const ahora = typeof datos.ahora === 'number' ? datos.ahora : this.ahora();
     for (const [c, v] of Object.entries(esObj(datos.m) ? datos.m : {})) {
       if (!Array.isArray(v)) continue;
       v[0] = this.paseo(c, v[0]);
       if (typeof v[1] === 'number') v[1] = redondear1(v[1] + d);
+      // Los cambios grabados (c_m5 y c_h1 del buffer de la v2) no van con el precio que pasea: la tupla es la de Pro,
+      // con los cambios del buffer de aquí, como en emitirPrecios (D13). Sin historia, null.
+      datos.m[c] = [v[0], v[1], v[2] ?? 'j', ...this.cambiosBuffer(c, v[0], ahora)];
     }
     this.demoUltimosPrecios = structuredClone(datos);
     return datos;
+  }
+
+  // `actividad` de la grabación: c_m5, c_h1 y su historia, como en entMezclado (del buffer de aquí y, sin él, los de
+  // demo/estado.json), para que no salten entre las cifras grabadas (D13). Lo demás (operaciones, volumen…) se queda.
+  actividadDemo(datos) {
+    const ahora = typeof datos?.ahora === 'number' ? datos.ahora : this.ahora();
+    for (const [c, e] of Object.entries(esObj(datos?.m) ? datos.m : {})) {
+      if (!esObj(e) || !this.nube.has(c)) continue;
+      const mz = this.entMezclado(c, ahora);
+      e.c_m5 = mz.c_m5 ?? null;
+      e.c_h1 = mz.c_h1 ?? null;
+      e.hist = { ...(esObj(e.hist) ? e.hist : {}), m5: mz.hist.m5, h1: mz.hist.h1 };
+    }
   }
 
   paseo(clave, p) {
