@@ -287,6 +287,18 @@ describe('memo', () => {
     assert.ok(clavesMemo() <= MAXIMO_CLAVES);
     assert.equal(leerMemo(`x${MAXIMO_CLAVES + 49}`).valor, MAXIMO_CLAVES + 49);
   });
+
+  test('lleno: se van primero las caducadas; una ráfaga de claves de 5 s no echa el Shield (N5)', async () => {
+    for (let i = 0; i < 80; i++) ponerMemo(`shield:m${i}`, { t: T, graves: [], info: [] }, 1800);
+    // 10 claves nuevas por segundo durante 2 min, cada una de 5 s (como listas de /api/precios distintas).
+    for (let s = 0; s < 120; s++) {
+      for (let i = 0; i < 10; i++) await memo(`jup:precios:${s}-${i}`, 5, async () => ({ datos: {} }));
+      T += 1;
+    }
+    assert.ok(clavesMemo() <= MAXIMO_CLAVES);
+    for (let i = 0; i < 80; i++) assert.ok(leerMemo(`shield:m${i}`, 1800), `shield:m${i}`);
+    assert.ok(leerMemo('jup:precios:119-9'), 'la última clave sigue');
+  });
 });
 
 describe('respuestas', () => {
