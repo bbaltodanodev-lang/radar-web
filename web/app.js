@@ -3084,8 +3084,10 @@ MQ_MOVIL.addEventListener('change', () => {
   if (S.hay) { pintarTabla(true); pintarCuantas(); }
   ponerVista(document.body.dataset.vista || 'monedas', { hash: false, arriba: false });
 });
-// Alto real de la cabecera (y de la fila de lapsos en el teléfono): la fila de títulos de la tabla se pega debajo.
-// Con poco alto (teléfono en horizontal) nada queda fijo y la tabla se pega arriba del todo.
+// Alto real de la cabecera (y de la fila de lapsos en el teléfono): la fila de títulos de la tabla se pega debajo, y
+// el scroll-padding de la página lo usa para que lo enfocado no quede tapado. Con poco alto (teléfono en horizontal)
+// la cabecera sigue fija y solo la fila de lapsos se desplaza con la página. --th-alto es el alto de esa fila de
+// títulos (crece con la letra o con el puntero grueso): lo enfocado dentro de la tabla queda por debajo.
 const cabecera = $('#cabecera');
 function fijarAlto() {
   const fija = getComputedStyle(cabecera).position === 'sticky';
@@ -3094,9 +3096,12 @@ function fijarAlto() {
   const fl = $('#fila-lapsos');
   const flFija = fl.offsetHeight && getComputedStyle(fl).position === 'sticky';
   raiz.setProperty('--lapsos-alto', (flFija ? fl.offsetHeight : 0) + 'px');
+  const th = $('#tabla-cab');
+  if (th && th.offsetHeight) raiz.setProperty('--th-alto', th.offsetHeight + 'px');
 }
 new ResizeObserver(fijarAlto).observe(cabecera);
 new ResizeObserver(fijarAlto).observe($('#fila-lapsos'));
+new ResizeObserver(fijarAlto).observe($('#tabla-cab'));
 matchMedia('(max-height: 500px)').addEventListener('change', fijarAlto);
 // El texto del buscador se acorta si no cabe entero (p. ej. a 1280 px el campo mide unos 190 px).
 const regla = document.createElement('canvas').getContext('2d');
@@ -3175,6 +3180,17 @@ document.addEventListener('visibilitychange', () => {
   buscarActualizacion(false);
 });
 addEventListener('scroll', () => { clearTimeout(S.tScroll); S.tScroll = setTimeout(informarVisibles, 400); }, { passive: true });
+// En las filas que se deslizan de lado (la cinta, las pestañas y los lapsos), lo que recibe el foco con Tab se ve
+// entero: el navegador no las desliza si el control ya asoma un poco por el borde. Solo con Tab: el foco que se
+// devuelve tras repintar (con preventScroll) nunca mueve la página.
+let tTab = -1e9;
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Tab') tTab = performance.now(); }, { capture: true });
+document.addEventListener('focusin', (ev) => {
+  const t = ev.target;
+  if (performance.now() - tTab > 500 || !(t instanceof Element) || !t.closest('#cinta, #tabs, #lapsos')) return;
+  tTab = -1e9;
+  t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+});
 // El título del precio («Precio en USD de hace 4 s») se calcula al pasar el ratón: así no se repinta cada segundo.
 document.addEventListener('pointerover', (ev) => {
   const v = ev.target.closest && ev.target.closest('.vivo[data-t]');

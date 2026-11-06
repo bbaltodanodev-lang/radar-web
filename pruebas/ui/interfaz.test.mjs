@@ -8,6 +8,10 @@
 // - En Pro solo hay alertas del dispositivo (las de las ★): las del servidor del PC (la demo las trae) no entran.
 // - Lo que la v3 del PC aprendió: «Comprobando» mientras se confirma un veredicto, «Aún sin datos del mercado» sin
 //   fase y, con Pump.fun elegida, las cifras de una moneda que no se opera ahí van con FOMO («$100 en FOMO…»).
+// - La segunda revisión: el gráfico de una moneda joven (D1), los lapsos al ritmo del precio (D2), el hueco del dinero
+//   (D3, D12), «calentando» en horas (D8), «≈» (D10), el límite de GeckoTerminal (D14), la cola de avisos (I6), el
+//   enlace #seguir= (S7) y los estilos: horizontal, barra, 44 px táctil, foco, Redes, Pump.fun y el porqué (I1–I4,
+//   I7, I8, I11).
 // Las funciones se toman del propio app.js (no de una copia): se sacan sus declaraciones por nombre y se ejecutan en
 // un contexto aparte con modelo.js de verdad. Si una cambia de nombre, la prueba lo dice.
 // Uso: node --test pruebas/ui/interfaz.test.mjs
@@ -296,4 +300,55 @@ test('D8, D10 y D14: «calentando» en horas y minutos, «≈» en Netos y Compr
   assert.match(celda('net'), /≈/);
   assert.match(celda('cv'), /≈/);
   assert.doesNotMatch(celda('net', { ...b, aprox: [] }), /≈/);
+});
+
+// ------------------------------------------------------------------ estilos (I1, I2, I3, I4, I7, I8 e I11)
+const SIN_COMENTARIOS = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+/** El contenido del bloque @media/@container que empieza con `cabeza` (con llaves anidadas). */
+function bloque(cabeza) {
+  const i = SIN_COMENTARIOS.indexOf(cabeza);
+  if (i < 0) return null;
+  let j = SIN_COMENTARIOS.indexOf('{', i) + 1;
+  const ini = j;
+  for (let n = 1; n > 0 && j < SIN_COMENTARIOS.length; j++) { if (SIN_COMENTARIOS[j] === '{') n++; else if (SIN_COMENTARIOS[j] === '}') n--; }
+  return SIN_COMENTARIOS.slice(ini, j - 1);
+}
+
+test('I1: con el teléfono en horizontal la cabecera sigue fija y la barra de vistas también (44 px)', () => {
+  assert.doesNotMatch(SIN_COMENTARIOS, /\.top\s*\{\s*position:\s*relative/, 'la cabecera no deja de ser fija');
+  assert.doesNotMatch(SIN_COMENTARIOS, /\.barra\s*\{\s*position:\s*static/, 'la barra no deja de ser fija');
+  const b = bloque('@media (max-height: 500px) and (max-width: 47.9375em)');
+  assert.ok(b, 'falta el bloque del teléfono en horizontal');
+  assert.match(b, /--barra-alto:\s*44px/);
+  assert.match(b, /\.barra a \{[^}]*flex-direction:\s*row[^}]*height:\s*44px/);
+  // Solo la fila de lapsos se desplaza con la página.
+  assert.match(bloque('@media (max-height: 500px) {') ?? '', /\.fila-lapsos \{ position: static; \}/);
+  // app.js mide la cabecera fija (--cab-alto) y la fila de títulos de la tabla (--th-alto).
+  assert.match(APP, /raiz\.setProperty\('--cab-alto', \(fija \? cabecera\.offsetHeight : 0\) \+ 'px'\)/);
+  assert.match(APP, /raiz\.setProperty\('--th-alto', th\.offsetHeight \+ 'px'\)/);
+});
+
+test('I2: con la letra al 200 % la barra queda con iconos, pero cada pestaña sigue teniendo nombre', () => {
+  const c = bloque('@container (max-width: 3.2rem)');
+  assert.ok(c);
+  assert.doesNotMatch(c, /display:\s*none/);
+  assert.match(c, /\.barra a span \{[^}]*position: absolute;[^}]*clip: rect\(0 0 0 0\)/);
+});
+
+test('I3 e I4: 44 px con puntero grueso a cualquier ancho, y lo enfocado nunca queda tapado', () => {
+  const t = bloque('@media (pointer: coarse) {');
+  assert.ok(t, 'falta el bloque táctil');
+  for (const r of [/div\.seg button \{ min-height: var\(--toque\); \}/, /\.nav a, \.estado, \.marca, \.tk, \.orden \{ min-height: 44px; \}/,
+    /\.orden \{ min-width: 44px; \}/, /\.cinta-in \{ height: 44px; \}/, /\.f-acc \.btn \{ min-height: 44px; \}/,
+    /\.seg\.lapsos button \{ min-height: 44px; min-width: 44px; \}/]) assert.match(t, r);
+  // El bloque táctil va después de las medidas del ratón (gana por orden).
+  assert.ok(SIN_COMENTARIOS.lastIndexOf('@media (pointer: coarse) {') > SIN_COMENTARIOS.indexOf('.lapsos button { min-width: 0; min-height: 26px;'));
+  const html = /\nhtml \{([^}]*)\}/.exec(SIN_COMENTARIOS)?.[1] ?? '';
+  assert.match(html, /scroll-padding-top: calc\(var\(--cab-alto\) \+ var\(--lapsos-alto, 0px\) \+ 8px\)/);
+  assert.match(html, /scroll-padding-bottom: calc\(var\(--barra-alto\) \+ 8px \+ env\(safe-area-inset-bottom\)\)/);
+  assert.match(SIN_COMENTARIOS, /tbody :is\(a, button\) \{ scroll-margin-top: calc\(var\(--th-alto, 36px\) \+ 8px\); \}/);
+  // Las anclas no bajan dos veces: las secciones solo llevan 4 px.
+  const secciones = [...SIN_COMENTARIOS.matchAll(/(?:^|\n)section \{([^}]*)\}/g)].map((m) => m[1]);
+  assert.ok(secciones.length >= 1);
+  for (const s of secciones) if (/scroll-margin-top/.test(s)) assert.match(s, /scroll-margin-top: 4px/);
 });
