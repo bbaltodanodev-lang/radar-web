@@ -11,7 +11,7 @@ import { conectarCripto } from './cripto.js';
 import {
   ahoraServidor, buscar as buscarNube, cargarEstado, conectar, configurar, despertar, enlaceSeguidas, estadoTransporte,
   exportarSeguidas, importarSeguidas, leerCodigoSeguidas, leerVersion, medidas, modoDemo, pedirFicha, pedirVelas,
-  seguir as seguirNube,
+  seguidas as seguidasNube, seguir as seguirNube,
 } from './fuente.js';
 import { AVISO_ACTUALIZADO_MS, Actualizador, BUSCAR_SW_MS, avisoInstalar, esSafariIos, versionDeMeta } from './actualizar.js';
 
@@ -1424,6 +1424,14 @@ function pintarAlertas() {
 
 /* ================================================================== pulso, fuentes y pie (§4.2, §4.21 y §6.8 de Pro) */
 const modoJup = () => (esObj(S.fuentes?.jup) && typeof S.fuentes.jup.modo === 'string' ? S.fuentes.jup.modo : null);
+// Por qué los precios van «vía Radar»: Jupiter no responde desde esta red (DNS, bloqueador, red de empresa) o la red
+// ya gastó su cupo. Mientras fuente.js no diga cuál (jup.motivo: 'red' o 'cupo'), el texto vale para los dos.
+const RESPALDO = {
+  red: ['Jupiter no responde desde tu red', 'Este dispositivo no llega a Jupiter (la red o un bloqueador lo impiden)'],
+  cupo: ['tu red ya usa el cupo', 'Tu red ya gasta el cupo de Jupiter (por ejemplo, otro Radar en la misma wifi)'],
+  ambos: ['Jupiter no responde desde tu red o ya usa su cupo', 'Este dispositivo no recibe precios de Jupiter (sin conexión con Jupiter o cupo agotado en tu red)'],
+};
+const motivoRespaldo = () => { const m = S.fuentes?.jup?.motivo; return m === 'red' || m === 'cupo' ? m : 'ambos'; };
 function pintarPulso() {
   const est = $('#estado');
   const t = ahoraServidor();
@@ -1505,7 +1513,7 @@ function pintarPop() {
   const modo = modoJup();
   if (modo === 'respaldo') {
     const vuelve = num(j.vuelve_s) && j.vuelve_s > 0 ? ` · vuelve a probar en ${segundos(j.vuelve_s)}` : '';
-    out.push(fila(cj || 'ambar', 'Jupiter vía Radar', `tu red ya usa el cupo${vuelve}`, tj));
+    out.push(fila(cj || 'ambar', 'Jupiter vía Radar', `${RESPALDO[motivoRespaldo()][0]}${vuelve}`, tj));
   } else if (modo === 'sonda') {
     out.push(fila(cj, 'Jupiter', 'probando si vuelve el precio directo', tj));
   } else if (DEMO) {
@@ -1684,6 +1692,7 @@ function aplicarEstado(e) {
   S.fuentesV1 = lista(e.fuentes);
   if (esObj(e.fuentes_vivo) && !esObj(S.fuentes.nube)) S.fuentes = e.fuentes_vivo;
   S.seguidas = new Set((Array.isArray(e.seguidas) ? e.seguidas : []).filter((s) => typeof s === 'string'));
+  pintarAjustesSeguidas();
   mezclarAlertas(e.alertas);
 
   // Concilia las monedas: en cada campo gana la hora más nueva (las de la ficha y la búsqueda se quedan).
@@ -2558,13 +2567,21 @@ function aplicarFicha(f, d) {
   pintarVivo();
 }
 // Un contrato que no está en la lista (desde el buscador o un enlace #ficha=): se pide a /api/moneda y se abre igual.
+// Desde el buscador, lo que pasa se dice ahí; desde un enlace (con el buscador cerrado), con un aviso, y el #ficha= que
+// no se pudo abrir se quita de la barra.
 async function abrirContrato(k, origen) {
-  mensajeBusqueda('Buscando el contrato…', '');
+  const enBuscador = origen === $('#buscar');
+  const fallo = (titulo, texto, aviso) => {
+    if (enBuscador) { mensajeBusqueda(titulo, texto); return; }
+    avisoSimple(aviso, 6000);
+    if (/^#ficha=/.test(location.hash)) history.replaceState(history.state, '', location.pathname + location.search);
+  };
+  if (enBuscador) mensajeBusqueda('Buscando el contrato…', '');
   let d = null;
   let st = 200;
   try { d = await pedirFicha(k); } catch (e) { st = num(e?.status) ? e.status : 0; }
-  if (st === 404 || (st === 200 && !esObj(d?.moneda))) { mensajeBusqueda('No encontrada', 'Revisa el contrato.'); return; }
-  if (st !== 200) { mensajeBusqueda('No se pudo abrir la ficha', 'Inténtalo otra vez en un momento.'); return; }
+  if (st === 404 || (st === 200 && !esObj(d?.moneda))) { fallo('No encontrada', 'Revisa el contrato.', 'Esa moneda ya no está en Radar'); return; }
+  if (st !== 200) { fallo('No se pudo abrir la ficha', 'Inténtalo otra vez en un momento.', 'No se pudo abrir la ficha · inténtalo otra vez'); return; }
   let c = S.porClave.get(k);
   if (!c) {
     const m = d.moneda;
@@ -2577,7 +2594,7 @@ async function abrirContrato(k, origen) {
     leer(c, ahoraServidor(), true);
     marcarRepetidos();
   }
-  cerrarBuscador();
+  if (enBuscador) cerrarBuscador();
   abrirFicha(k, { origen });
   if (S.ficha && S.ficha.k === k) aplicarFicha(S.ficha, d);
 }
@@ -2760,21 +2777,37 @@ function compartirLista() {
   if (!url) return;
   compartir({ title: 'Mi lista ★ en Radar', text: `${S.seguidas.size} monedas que sigo en Radar · ${AVISO_LEGAL}`, url });
 }
-// Un enlace #seguir=R1.… pregunta antes de importar; suma a la lista (máximo 30), nunca la reemplaza.
+// Las ★ guardadas en este dispositivo (las de fuente.js; S.seguidas llega con la ronda).
+function seguidasAhora() {
+  try { const l = seguidasNube(); if (Array.isArray(l)) return new Set(l.filter((x) => typeof x === 'string')); } catch { /* las de la ronda */ }
+  return new Set(S.seguidas);
+}
+// Un enlace #seguir=R1.… pregunta antes de importar; suma a la lista (máximo 30), nunca la reemplaza. El número es el
+// de las que de verdad se van a importar: las nuevas que caben («Importar 30 de 1000 ★ de este enlace»).
 function revisarEnlaceSeguidas() {
   const h = location.hash;
   if (!h.startsWith('#seguir=')) return;
   history.replaceState(history.state, '', location.pathname + location.search);
-  let nuevas = [];
-  try { nuevas = leerCodigoSeguidas(h); } catch { nuevas = []; }
-  const n = nuevas.filter((c) => !S.seguidas.has(c)).length;
-  if (!n) { avisoSimple(nuevas.length ? 'Ya sigues todas las de este enlace' : 'El enlace no trae monedas válidas'); return; }
-  avisoAccion(`Importar ${n} ★ de este enlace`, 'Se suman a las que ya sigues en este dispositivo (máximo 30).', `Importar ${n} ★`, () => importarCodigo(h));
+  let validas = [];
+  try { validas = [...new Set(leerCodigoSeguidas(h))]; } catch { validas = []; }
+  const ya = seguidasAhora();
+  const nuevas = validas.filter((c) => !ya.has(c)).length;
+  if (!nuevas) { avisoSimple(validas.length ? 'Ya sigues todas las de este enlace' : 'El enlace no trae monedas válidas'); return; }
+  const n = Math.min(nuevas, Math.max(0, MAX_SEGUIDAS - ya.size));
+  if (!n) { avisoSimple('Máximo 30 en este dispositivo'); return; }
+  const titulo = n < nuevas ? `Importar ${n} de ${nuevas} ★ de este enlace` : `Importar ${n} ★ de este enlace`;
+  const texto = n < nuevas ? `Solo caben ${n} más: el máximo es 30 en este dispositivo.` : 'Se suman a las que ya sigues en este dispositivo (máximo 30).';
+  avisoAccion(titulo, texto, `Importar ${n} ★`, () => importarCodigo(h));
 }
 function importarCodigo(codigo) {
   let n = 0;
   try { n = importarSeguidas(codigo); } catch { n = 0; }
-  if (!n) { avisoSimple(S.seguidas.size >= MAX_SEGUIDAS ? 'Máximo 30 en este dispositivo' : 'No había ninguna nueva para importar'); return; }
+  if (!n) { avisoSimple(seguidasAhora().size >= MAX_SEGUIDAS ? 'Máximo 30 en este dispositivo' : 'No había ninguna nueva para importar'); return; }
+  // Las ★, la pestaña «Siguiendo» y el contador de Ajustes, en el acto (la ronda trae después las monedas que falten).
+  S.seguidas = seguidasAhora();
+  for (const k of S.seguidas) marcarEstrellas(k);
+  pintarTabs();
+  pintarAjustesSeguidas();
   avisoSimple(`Se importaron ${n}`);
   alRonda();
 }
@@ -2967,8 +3000,8 @@ function pintarAjustesDatos() {
   let modo = modoJup();
   try { modo = estadoTransporte()?.modo || modo; } catch { /* sin transporte todavía */ }
   const txt = DEMO ? ['Datos: demo', 'Sin red: una grabación de la v2 que se repite.']
-    : modo === 'respaldo' ? ['Datos: vía Radar (automático)', 'Tu red ya gasta el cupo de Jupiter (por ejemplo, otro Radar en la misma wifi): los precios llegan por la nube de Radar, unos segundos más tarde. Vuelve a directo sola.']
-      : ['Datos: directos', 'Los precios los pide este dispositivo a Jupiter. Si tu red se queda sin cupo, pasa sola a «vía Radar».'];
+    : modo === 'respaldo' ? ['Datos: vía Radar (automático)', `${RESPALDO[motivoRespaldo()][1]}: los precios llegan por la nube de Radar, unos segundos más tarde. Vuelve a directo sola.`]
+      : ['Datos: directos', 'Los precios los pide este dispositivo a Jupiter. Si no llega a Jupiter o tu red se queda sin cupo, pasa sola a «vía Radar».'];
   pintarHtml(el, `<b>${esc(txt[0])}</b><span class="t3">${esc(txt[1])}</span>`);
 }
 function pintarAjustesSeguidas() {

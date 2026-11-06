@@ -386,6 +386,36 @@ test('I6: un aviso que espera a que se toque no para a los demás, y los importa
   assert.equal(a.AV.cola[a.AV.cola.length - 1].nodo.nombre, 'r12');
 });
 
+// ------------------------------------------------------------------ S7: el enlace #seguir= dice cuántas se importan de verdad
+function cargarEnlace({ hash, ya = [] }) {
+  const nombres = ['num', 'MAX_SEGUIDAS', 'seguidasAhora', 'revisarEnlaceSeguidas'];
+  const faltan = nombres.filter((n) => !DECL.has(n));
+  assert.deepEqual(faltan, [], `app.js ya no declara: ${faltan.join(', ')}`);
+  const avisos = [];
+  const ctx = vm.createContext({
+    location: { hash, pathname: '/', search: '' }, history: { state: null, replaceState: () => {} },
+    leerCodigoSeguidas: (h) => h.slice('#seguir='.length).split(',').filter(Boolean),
+    seguidasNube: () => [...ya], S: { seguidas: new Set() },
+    avisoAccion: (titulo, texto, boton) => avisos.push([titulo, texto, boton]), avisoSimple: (t) => avisos.push([t]),
+    importarCodigo: () => {},
+  });
+  vm.runInContext(`${nombres.map((n) => DECL.get(n)).join('\n')}\n;revisarEnlaceSeguidas();`, ctx);
+  return avisos.map((a) => [...a]);
+}
+
+test('S7: «Importar N ★» cuenta las nuevas que caben, no las que trae el enlace', () => {
+  const mil = Array.from({ length: 1000 }, (_, i) => `m${i}`);
+  assert.deepEqual(cargarEnlace({ hash: `#seguir=${mil.join(',')}` }), [['Importar 30 de 1000 ★ de este enlace', 'Solo caben 30 más: el máximo es 30 en este dispositivo.', 'Importar 30 ★']]);
+  // Con 28 seguidas (2 de ellas en el enlace): caben 2 de las 3 nuevas.
+  const ya = Array.from({ length: 28 }, (_, i) => `y${i}`);
+  assert.deepEqual(cargarEnlace({ hash: '#seguir=y0,y1,n1,n2,n3', ya }), [['Importar 2 de 3 ★ de este enlace', 'Solo caben 2 más: el máximo es 30 en este dispositivo.', 'Importar 2 ★']]);
+  assert.deepEqual(cargarEnlace({ hash: '#seguir=a,b,a,c' }), [['Importar 3 ★ de este enlace', 'Se suman a las que ya sigues en este dispositivo (máximo 30).', 'Importar 3 ★']]);
+  const llenas = Array.from({ length: 30 }, (_, i) => `y${i}`);
+  assert.deepEqual(cargarEnlace({ hash: '#seguir=n1', ya: llenas }), [['Máximo 30 en este dispositivo']]);
+  assert.deepEqual(cargarEnlace({ hash: '#seguir=y0', ya: llenas }), [['Ya sigues todas las de este enlace']]);
+  assert.deepEqual(cargarEnlace({ hash: '#seguir=' }), [['El enlace no trae monedas válidas']]);
+});
+
 // ------------------------------------------------------------------ estilos (I1, I2, I3, I4, I7, I8 e I11)
 const SIN_COMENTARIOS = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
 /** El contenido del bloque @media/@container que empieza con `cabeza` (con llaves anidadas). */
