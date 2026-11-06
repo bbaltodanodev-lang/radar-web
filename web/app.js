@@ -1906,6 +1906,7 @@ function abrirCripto(id, origen = null) {
 function mostrarDialogo(hash) {
   if (!dlg.open) {
     try { dlg.showModal(); } catch { dlg.setAttribute('open', ''); }
+    if (hayAvisos()) capaAvisos(true);   // los avisos que ya se ven pasan dentro de la ficha (si no, no se pueden tocar)
     dlg.scrollTop = 0;
     const x = dlg.querySelector('.cerrar');
     if (x) x.focus({ preventScroll: true });
@@ -1947,7 +1948,8 @@ if (!('closedBy' in HTMLDialogElement.prototype)) {
   for (const d of [dlg, $('#ajustes')]) {
     const fuera = (e) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
     let pulso = false;
-    d.addEventListener('pointerdown', (e) => { pulso = fuera(e); });
+    // Un toque en un aviso (que va dentro del diálogo mientras está abierto) no cierra el diálogo.
+    d.addEventListener('pointerdown', (e) => { pulso = fuera(e) && !(e.target instanceof Element && e.target.closest('#avisos')); });
     d.addEventListener('pointerup', (e) => { if (pulso && fuera(e)) d.close(); });
   }
 }
@@ -2610,30 +2612,71 @@ function marcarEstrellas(k) {
 }
 
 /* ================================================================== avisos (§4.22) */
-const AV = { cola: [], actual: null, timer: 0 };
-function encolar(nodo, ms = AVISO_MS) {
-  AV.cola.push({ nodo, ms });
-  while (AV.cola.length > 3) AV.cola.shift();
+// Los avisos salen de uno en uno. Los que esperan a que se toquen («Nueva versión · Actualizar», «Importar 7 ★ de este
+// enlace») van aparte y no paran a los demás: si llega uno con tiempo («Contrato copiado», el Sí de una ★), el que
+// espera se oculta mientras tanto y vuelve al acabar. Con la ficha o la hoja abiertas también espera oculto (no tapa
+// sus botones) y sale al cerrarlas. La cola guarda 3 sencillos; los de riesgo y los Sí de las ★ (`importante`) nunca
+// se tiran por el recorte.
+const AV = { cola: [], actual: null, timer: 0, fijos: [] };
+const COLA_MAX = 3;
+const COLA_MAX_IMPORTANTES = 10;
+function encolar(nodo, ms = AVISO_MS, importante = false) {
+  if (!num(ms)) { ponerFijo(nodo); return; }
+  AV.cola.push({ nodo, ms, importante });
+  while (AV.cola.length > COLA_MAX) {
+    const i = AV.cola.findIndex((x) => !x.importante);
+    if (i < 0 && AV.cola.length <= COLA_MAX_IMPORTANTES) break;
+    AV.cola.splice(Math.max(0, i), 1);
+  }
   if (!AV.actual) siguienteAviso();
 }
-// La caja de avisos es un «popover»: así queda por encima de la ficha y de la hoja, que van en la capa superior.
+function ponerFijo(nodo) {
+  AV.fijos.push(nodo);
+  if (AV.fijos.length === 1) mostrarFijo(nodo);
+}
+function mostrarFijo(n) {
+  $('#avisos').append(n);
+  aplicarEstilos(n);
+  capaAvisos(true);
+}
+// La caja de avisos es un «popover»: así queda por encima de la ficha y de la hoja, que van en la capa superior. Con
+// un diálogo modal abierto, todo lo que queda fuera de él es inerte: el aviso se vería, pero un toque lo atravesaría
+// y caería en la ficha. Por eso, mientras la ficha o la hoja están abiertas, la caja va dentro del diálogo, y vuelve a
+// su sitio al cerrarse.
+const CASA_AVISOS = { padre: null };
+const hayAvisos = () => !!AV.actual || AV.fijos.length > 0;
 function capaAvisos(mostrar) {
   const caja = $('#avisos');
+  if (!CASA_AVISOS.padre) CASA_AVISOS.padre = caja.parentElement;
+  const modal = [dlg, $('#ajustes')].find((d) => d && d.open && d.matches(':modal')) || null;
+  // El que espera a que se toque solo se ve si no hay otro con tiempo ni un diálogo abierto.
+  if (AV.fijos[0]) AV.fijos[0].hidden = !!AV.actual || !!modal;
   try {
     if (caja.matches(':popover-open')) caja.hidePopover();
+    const destino = modal || CASA_AVISOS.padre;
+    if (caja.parentElement !== destino) destino.append(caja);
     if (mostrar) caja.showPopover();
   } catch { /* sin popover: la caja sigue fija en la página */ }
 }
 function siguienteAviso() {
   const a = AV.cola.shift();
-  if (!a) { AV.actual = null; capaAvisos(false); return; }
+  if (!a) { AV.actual = null; capaAvisos(AV.fijos.length > 0); return; }
   AV.actual = a.nodo;
   $('#avisos').append(a.nodo);
   capaAvisos(true);
   aplicarEstilos(a.nodo);
-  if (num(a.ms)) AV.timer = setTimeout(() => quitarAviso(a.nodo), a.ms);
+  AV.timer = setTimeout(() => quitarAviso(a.nodo), a.ms);
 }
 function quitarAviso(n) {
+  if (!n) return;
+  const i = AV.fijos.indexOf(n);
+  if (i >= 0) {
+    AV.fijos.splice(i, 1);
+    n.remove();
+    if (i === 0 && AV.fijos.length) mostrarFijo(AV.fijos[0]);
+    else if (!AV.fijos.length && !AV.actual) capaAvisos(false);
+    return;
+  }
   if (AV.actual !== n) { AV.cola = AV.cola.filter((x) => x.nodo !== n); return; }
   clearTimeout(AV.timer);
   n.remove();
@@ -2649,14 +2692,14 @@ function avisarSi(c) {
   n.innerHTML = `<div class="a-tit"><span class="ver si">Sí</span>${esc(c.simbolo)}<span class="t3">${esc(c.nombre || '')}</span></div>
     <p title="${esc(texto)}">${esc(texto)}</p>
     <button type="button" class="btn" data-k="${esc(clave(c))}">Ver ficha</button>${CERRAR_A}`;
-  encolar(n);
+  encolar(n, AVISO_MS, true);
 }
 function avisarAlerta(a, c) {
   const n = document.createElement('div');
   n.className = `aviso n-${a.nivel === 'riesgo' ? 'riesgo' : 'aviso'}${c ? '' : ' simple'}`;
   const { texto } = botonesAlerta(a.texto);
   n.innerHTML = `<div class="a-tit">${esc(numerosEs(sinMayusculas(sinEmoji(a.titulo))) || 'Aviso')}</div>${texto ? `<p title="${esc(texto)}">${esc(texto)}</p>` : ''}${c ? `<button type="button" class="btn" data-k="${esc(clave(c))}">Ver ficha</button>` : ''}${CERRAR_A}`;
-  encolar(n);
+  encolar(n, AVISO_MS, a.nivel === 'riesgo' || a.tipo === 'seguida');
 }
 function avisoSimple(texto, ms = 4000) {
   const n = document.createElement('div');
@@ -3136,8 +3179,10 @@ $('#abrir-buscar').addEventListener('click', () => {
   if (abierto) $('#buscar').focus(); else cerrarBuscador();
 });
 for (const id of ['#abrir-ajustes', '#abrir-ajustes-pc']) {
-  $(id).addEventListener('click', () => { pintarAjustes(); try { $('#ajustes').showModal(); } catch { /* sin diálogo */ } });
+  $(id).addEventListener('click', () => { pintarAjustes(); try { $('#ajustes').showModal(); } catch { /* sin diálogo */ } if (hayAvisos()) capaAvisos(true); });
 }
+// Al cerrarse la ficha o la hoja, los avisos vuelven a su sitio (dentro de un diálogo cerrado no se verían).
+for (const d of [dlg, $('#ajustes')]) d.addEventListener('close', () => { if (hayAvisos() || $('#avisos').parentElement === d) capaAvisos(hayAvisos()); });
 $('#ver-todas').addEventListener('click', () => { S.tablaCompleta = true; pintarTabla(false); });
 for (const sel of ['#plataforma', '#aj-app']) {
   $(sel).addEventListener('click', (ev) => { const b = ev.target.closest('button[data-app]'); if (b) cambiarApp(b.dataset.app); });

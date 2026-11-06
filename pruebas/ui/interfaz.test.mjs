@@ -302,6 +302,90 @@ test('D8, D10 y D14: «calentando» en horas y minutos, «≈» en Netos y Compr
   assert.doesNotMatch(celda('net', { ...b, aprox: [] }), /≈/);
 });
 
+// ------------------------------------------------------------------ avisos (I6): uno que espera a que se toque no para a los demás
+function cargarAvisos() {
+  const nombres = ['num', 'AVISO_MS', 'AV', 'COLA_MAX', 'COLA_MAX_IMPORTANTES', 'encolar', 'ponerFijo', 'mostrarFijo',
+    'CASA_AVISOS', 'hayAvisos', 'capaAvisos', 'siguienteAviso', 'quitarAviso'];
+  const faltan = nombres.filter((n) => !DECL.has(n));
+  assert.deepEqual(faltan, [], `app.js ya no declara: ${faltan.join(', ')}`);
+  // Una caja de avisos de mentira (un popover con sus nodos en orden), la página y la ficha (un diálogo modal).
+  const caja = { hijos: [], abierta: false, parentElement: null };
+  const sacar = (n) => { const i = caja.hijos.indexOf(n); if (i >= 0) caja.hijos.splice(i, 1); n.parentElement = null; };
+  caja.append = (n) => { sacar(n); caja.hijos.push(n); n.parentElement = caja; };
+  caja.matches = (s) => s === ':popover-open' && caja.abierta;
+  caja.hidePopover = () => { caja.abierta = false; };
+  caja.showPopover = () => { caja.abierta = true; };
+  const contenedor = (nombre) => ({ nombre, open: false, matches(s) { return s === ':modal' && this.open; }, append(x) { x.parentElement = this; } });
+  const pagina = contenedor('página');
+  const ficha = contenedor('ficha');
+  caja.parentElement = pagina;
+  const nodo = (nombre) => { const n = { nombre, parentElement: null }; n.remove = () => sacar(n); return n; };
+  const relojes = [];
+  const ctx = vm.createContext({
+    $: (s) => (s === '#avisos' ? caja : null), dlg: ficha, aplicarEstilos: () => {},
+    setTimeout: (f, ms) => { relojes.push({ f, ms }); return relojes.length; },
+    clearTimeout: (id) => { if (relojes[id - 1]) relojes[id - 1].f = null; },
+  });
+  const f = vm.runInContext(`${nombres.map((n) => DECL.get(n)).join('\n')}\n;({ ${nombres.join(', ')} });`, ctx);
+  const vence = () => { const r = relojes.find((x) => x.f); if (r) { const g = r.f; r.f = null; g(); } };
+  // Lo que se ve: los nodos de la caja que no están ocultos, con la caja abierta.
+  const vista = () => (caja.abierta ? caja.hijos.filter((n) => !n.hidden).map((n) => n.nombre) : []);
+  return { ...f, nodo, vence, vista, caja, pagina, ficha };
+}
+
+test('I6: un aviso que espera a que se toque no para a los demás, y los importantes nunca se tiran', () => {
+  const a = cargarAvisos();
+  const importar = a.nodo('Importar 3 ★');
+  a.encolar(importar, null);
+  assert.deepEqual(a.vista(), ['Importar 3 ★']);
+  // «Contrato copiado» sale en el acto; el que espera se oculta mientras tanto (uno a la vez).
+  a.encolar(a.nodo('Contrato copiado'), 2000);
+  assert.deepEqual(a.vista(), ['Contrato copiado']);
+  // Mientras se ve uno con tiempo, los demás esperan su turno; la cola guarda 3 sencillos, pero el Sí de una ★ no se tira.
+  a.encolar(a.nodo('Sí: GATO'), 6000, true);
+  for (const t of ['c1', 'c2', 'c3', 'c4']) a.encolar(a.nodo(t), 2000);
+  assert.deepEqual([...a.AV.cola].map((x) => x.nodo.nombre), ['Sí: GATO', 'c3', 'c4']);
+  a.vence();
+  assert.deepEqual(a.vista(), ['Sí: GATO']);
+  // Un segundo aviso que espera (otra versión) queda detrás del primero, sin tirar ninguno.
+  const version = a.nodo('Nueva versión');
+  a.encolar(version, null);
+  assert.deepEqual(a.vista(), ['Sí: GATO']);
+  a.quitarAviso(importar);
+  assert.deepEqual(a.vista(), ['Sí: GATO']);
+  assert.deepEqual([...a.AV.fijos].map((n) => n.nombre), ['Nueva versión']);
+  a.vence();
+  a.vence();
+  a.vence();
+  assert.deepEqual(a.vista(), ['Nueva versión']);
+  assert.equal(a.AV.actual, null);
+  a.quitarAviso(version);
+  assert.deepEqual(a.vista(), []);
+  // Con la ficha abierta (un diálogo modal) la caja va dentro de la ficha (si no, sería inerte y un toque la
+  // atravesaría); el que espera a que se toque no tapa la ficha, y sale al cerrarla.
+  const imp2 = a.nodo('Importar 2 ★');
+  a.encolar(imp2, null);
+  a.ficha.open = true;
+  a.capaAvisos(a.hayAvisos());
+  assert.equal(a.caja.parentElement, a.ficha);
+  assert.deepEqual(a.vista(), []);
+  a.encolar(a.nodo('Contrato copiado'), 2000);
+  assert.deepEqual(a.vista(), ['Contrato copiado']);
+  a.vence();
+  assert.deepEqual(a.vista(), []);
+  a.ficha.open = false;
+  a.capaAvisos(a.hayAvisos());
+  assert.equal(a.caja.parentElement, a.pagina);
+  assert.deepEqual(a.vista(), ['Importar 2 ★']);
+  a.quitarAviso(imp2);
+  assert.deepEqual(a.vista(), []);
+  // Diez avisos de riesgo seguidos: se quedan todos (como mucho 10 en la cola).
+  a.encolar(a.nodo('r0'), 6000, true);
+  for (let i = 1; i <= 12; i++) a.encolar(a.nodo(`r${i}`), 6000, true);
+  assert.equal(a.AV.cola.length, 10);
+  assert.equal(a.AV.cola[a.AV.cola.length - 1].nodo.nombre, 'r12');
+});
+
 // ------------------------------------------------------------------ estilos (I1, I2, I3, I4, I7, I8 e I11)
 const SIN_COMENTARIOS = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
 /** El contenido del bloque @media/@container que empieza con `cabeza` (con llaves anidadas). */
