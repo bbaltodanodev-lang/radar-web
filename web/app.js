@@ -1231,12 +1231,13 @@ function filaPump(c) {
   if (num(g)) der = `<strong class="${cls(g)}" data-c="g" data-v="${g}">${dinero(g, true)}</strong>`;
   else {
     const sd = sinDinero(c, w);
-    der = `<strong class="${sd.k}" data-c="g" data-v="" title="${esc(sd.t)}">${sd.h}</strong>`;
+    der = `<strong class="${sd.k}" data-c="g" data-v="" title="${esc(sd.t)}" aria-label="${esc(sd.t)}">${sd.h}</strong>`;
   }
-  // El nombre junto al ticker: así «BTC» de Pump.fun no parece Bitcoin.
-  const nom = c.nombre && normTicker(c.nombre) !== normTicker(c.simbolo) ? `<span class="nom" title="${esc(c.nombre)}">${esc(c.nombre)}</span>` : '';
-  return `<div class="fila clic" data-item data-k="${k}" tabindex="0" role="button" aria-label="Ficha de ${esc(c.simbolo)}${c.nombre ? ` (${esc(c.nombre)})` : ''}">${logo(c)}<div class="crece"><div class="t-fila"><b>${esc(c.simbolo)}</b>${dupTxt(c)}${botonX(c)}${nom}<span data-c="v">${chip(c)}</span></div>
-    <div class="meta"><span class="par">vol. 24${NB}h <span class="num" data-c="vol">${compacto(c._ent.vol24 ?? c.volumen_24h)}</span></span></div></div>
+  // El nombre, al principio de la segunda línea (como en la v3 y en «Monedas de GTA»): así «BTC» de Pump.fun no parece
+  // Bitcoin y todas las filas miden lo mismo. Si no cabe, el «…» cae en el nombre, nunca en la cifra del volumen.
+  const nom = c.nombre && normTicker(c.nombre) !== normTicker(c.simbolo) ? `<span class="pf-nom">${esc(c.nombre)}</span>` : '';
+  return `<div class="fila clic" data-item data-k="${k}" tabindex="0" role="button" aria-label="Ficha de ${esc(c.simbolo)}${c.nombre ? ` (${esc(c.nombre)})` : ''}">${logo(c)}<div class="crece"><div class="t-fila"><b>${esc(c.simbolo)}</b>${dupTxt(c)}${botonX(c)}<span data-c="v">${chip(c)}</span></div>
+    <div class="meta pf-meta"${nom ? ` title="${esc(c.nombre)}"` : ''}>${nom}<span class="pf-vol">${nom ? `${NB}·${NB}` : ''}vol. 24${NB}h <span class="num" data-c="vol">${compacto(c._ent.vol24 ?? c.volumen_24h)}</span></span></div></div>
     <div class="der-num num">${der}<div class="meta" data-c="gl">${rotuloDinero(c, w)}</div></div></div>`;
 }
 function pintarPump(reordenar = true) {
@@ -2109,7 +2110,9 @@ const COLS_LAPSOS = [
 ];
 function celdaLapso(c, l, col, b) {
   const ent = (v) => (num(v) ? M.fmtEnt(v) : RAYA);
-  const vacia = (t) => `<td class="${col[2]} t3"${t ? ` title="${esc(t)}"` : ''}>${RAYA}</td>`;
+  const vacia = (t) => `<td class="${col[2]} t3"${t ? ` title="${esc(t)}" aria-label="${esc(`${RAYA}: ${t}`)}"` : ''}>${RAYA}</td>`;
+  // En la columna Precio, el porqué va también escrito bajo el «—» (en el teléfono no se puede pasar por encima).
+  const sinPrecio = (t) => `<td class="t3 mot" title="${esc(t)}">${RAYA}<small>${esc(t)}</small></td>`;
   const ap = b && Array.isArray(b.aprox) ? b.aprox : [];
   const casi = (k) => (ap.includes(k) ? APROX + NB : '');
   switch (col[0]) {
@@ -2122,7 +2125,7 @@ function celdaLapso(c, l, col, b) {
       }
       if (!b || !num(b.p)) {
         if (l === 'm1' && !S.ficha.trades && (!b || b.motivo !== 'no_existia')) return `<td><button type="button" class="lnk-btn" data-trades>toca para cargar</button></td>`;
-        return vacia(cap(motivo(c, l)));
+        return sinPrecio(cap(motivo(c, l)));
       }
       if (b.ini) return `<td class="${cls(b.p)}" title="Desde que nació">${pct(b.p)} <span class="t3">desde que nació</span></td>`;
       const t = num(b.desde) && ap.includes('p') ? ` title="≈ desde hace ${esc(duracion(ahoraServidor() - b.desde))}"` : '';
@@ -2155,7 +2158,7 @@ function bloqueLapsos(c) {
   return `<h4>Lapsos<span class="t3">el elegido va resaltado</span></h4>
     <div class="t-lapsos-caja"><table class="t-lapsos num${f.mas ? ' abierta' : ''}"><thead><tr><th scope="col">Lapso</th>${COLS_LAPSOS.map((col) => `<th scope="col" class="${col[2]}">${col[1]}</th>`).join('')}</tr></thead><tbody>${filas}</tbody></table></div>
     <button type="button" class="lnk-btn mas-lapsos" data-mas-lapsos aria-expanded="${f.mas}">${f.mas ? 'Menos' : 'Más'}</button>
-    <p class="nota">«≈» es aproximado (un solo pool o la suma de ventanas de Jupiter). «—» dice por qué al pasar por encima.</p>`;
+    <p class="nota">«≈» es aproximado (un solo pool o la suma de ventanas de Jupiter). Bajo cada «—» del precio va el porqué.</p>`;
 }
 /* ---------- Gráfico: el rango sigue al lapso (§6.4 de Pro) ---------- */
 function reducirPorHora(vs) {

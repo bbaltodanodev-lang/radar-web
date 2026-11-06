@@ -354,7 +354,11 @@ td.c-ver { white-space: normal; padding-top: 6px; padding-bottom: 6px; }
 .fila .meta { color: var(--tx3); font-size: .75rem; overflow-wrap: anywhere; }
 .t-fila { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .t-fila b { font-weight: 600; font-size: .875rem; }
-.t-fila .nom { color: var(--tx3); font-size: .75rem; min-width: 0; max-width: 14em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* «Pump.fun ahora» (como la v3): el nombre al principio de la segunda línea, en una sola línea; si no cabe, el «…» cae
+   en el nombre (que va entero en el title), nunca en la cifra del volumen. Así todas las filas miden lo mismo. */
+.fila .meta.pf-meta { display: flex; min-width: 0; white-space: nowrap; overflow-wrap: normal; }
+.pf-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pf-vol { flex: none; }
 /* Un rótulo y su cifra («vol. 24 h $3,18 M») nunca se parten entre dos líneas. */
 .par { white-space: nowrap; }
 .der-num { text-align: right; flex: none; font-size: .8125rem; }
@@ -821,6 +825,9 @@ td .pc { display: inline-flex; flex-direction: column; align-items: flex-end; ga
 .t-lapsos .lnk-btn { font-family: var(--mono); color: var(--tx); }
 /* El lapso de cada fila y «Más» son botones: zona de toque de 44 px de ancho como mínimo (§7.3). */
 .t-lapsos tbody th .lnk-btn { min-width: 44px; text-align: left; }
+/* El porqué de un «—» del precio va escrito debajo, en pequeño (en el teléfono no se puede pasar por encima). */
+.t-lapsos td.mot { height: auto; padding-top: 5px; padding-bottom: 5px; }
+.t-lapsos td.mot small { display: block; min-width: 7.5rem; max-width: 11rem; margin-left: auto; font-family: var(--sans); font-size: .6875rem; line-height: 1.25; white-space: normal; }
 .mas-lapsos { margin: 6px 0 0 -10px; padding: 0 10px; min-width: 44px; }
 /* La ficha mide como mucho 640 px en cualquier ancho (v3 §6.1), así que Holders, Liquidez y Orgánicos van siempre en
    «Más»; por debajo de 768 px, también Compras / ventas, Billeteras, Netos y Fuente. */

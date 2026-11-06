@@ -352,3 +352,13 @@ test('I3 e I4: 44 px con puntero grueso a cualquier ancho, y lo enfocado nunca q
   assert.ok(secciones.length >= 1);
   for (const s of secciones) if (/scroll-margin-top/.test(s)) assert.match(s, /scroll-margin-top: 4px/);
 });
+
+test('I7, I8 e I11: botones de Redes que pasan de línea, nombre en la 2.ª línea de Pump.fun y el porqué bajo el «—»', () => {
+  assert.match(SIN_COMENTARIOS, /\.f-sec \.botones \.btn \{ white-space: normal; max-width: 100%; overflow-wrap: anywhere;/);
+  assert.match(SIN_COMENTARIOS, /\.fila \.meta\.pf-meta \{ display: flex; min-width: 0; white-space: nowrap;/);
+  assert.match(SIN_COMENTARIOS, /\.pf-nom \{ min-width: 0; overflow: hidden; text-overflow: ellipsis; \}/);
+  assert.doesNotMatch(APP, /<span class="nom"/, 'el nombre ya no va en la primera línea');
+  assert.match(APP, /<div class="meta pf-meta"/);
+  assert.match(SIN_COMENTARIOS, /\.t-lapsos td\.mot small \{ display: block;/);
+  assert.match(APP, /Bajo cada «—» del precio va el porqué\./);
+});
