@@ -9,8 +9,9 @@ import { readFileSync } from 'node:fs';
 import { Anillos } from '../../web/nucleo/anillos.js';
 import { Historial } from '../../web/nucleo/historial.js';
 import { redondear } from '../../web/nucleo/validar.js';
+import { fmtNum } from '../../web/modelo.js';
 import {
-  LAPSOS, SEGUNDOS, aplicarEdad, bloqueVacio, completar, deBinance, deBuffer, deDex, deFotos, deGtPool, deJupiter,
+  DECIMALES_PCT, LAPSOS, SEGUNDOS, aplicarEdad, bloqueVacio, completar, deBinance, deBuffer, deDex, deFotos, deGtPool, deJupiter,
   dePrecioV3, deTrades, deVelas, desdeQueNacio, mezclar, porcentajeCompras,
 } from '../../web/nucleo/ventanas.js';
 
@@ -33,10 +34,10 @@ test('Jupiter: la regla de los contadores (también org y vco) y los cambios en 
   // stats5m solo trae sellVolume: el resto de contadores vale 0 y los cambios, null
   assert.deepEqual(w.m5, { ...bloqueVacio('jup', 'token', T), vc: 0, vv: 14.39, vol: 14.39, nc: 0, nv: 0, bil: 0, net: 0, org: 0, vco: 0 });
   const h1 = w.h1;
-  assert.equal(h1.p, -0.38);
+  assert.equal(h1.p, -0.3803);                                      // 4 decimales (D6)
   assert.deepEqual([h1.vc, h1.vv, h1.vol, h1.nc, h1.nv, h1.bil, h1.net], [165.87, 310.72, 476.6, 8, 9, 16, 8]);
   assert.deepEqual([h1.org, h1.vco], [0, 0]);                       // numOrganicBuyers y buyOrganicVolume omitidos → 0
-  assert.deepEqual([h1.pc, h1.pc_base], [34.8, 'vol']);
+  assert.deepEqual([h1.pc, h1.pc_base], [34.8036, 'vol']);
   assert.deepEqual([w.h6.org, w.h6.vco], [2, 19.52]);
   const sinStats = deJupiter({ stats1h: { priceChange: 1 } }, T);
   assert.deepEqual(Object.keys(sinStats), ['h1']);                  // sin statsN, el lapso no sale
@@ -46,12 +47,12 @@ test('Jupiter: la regla de los contadores (también org y vco) y los cambios en 
 test('hold, liq y dvol en % con los fixtures (holderChange 31,08 con 26 720 holders)', () => {
   const w = deJupiter(TREND, T);
   assert.equal(TREND.holderCount, 26720);
-  assert.deepEqual([w.h24.hold, w.h24.liq, w.h24.dvol], [31.08, 47.82, 252.22]);
-  assert.deepEqual([w.m5.hold, w.m5.liq, w.m5.dvol], [0.04, 0.52, -12.73]);
-  assert.deepEqual([w.h1.hold, w.h1.liq, w.h1.dvol], [1.71, 6.19, 11.69]);
+  assert.deepEqual([w.h24.hold, w.h24.liq, w.h24.dvol], [31.0768, 47.8191, 252.2183]);
+  assert.deepEqual([w.m5.hold, w.m5.liq, w.m5.dvol], [0.0412, 0.5223, -12.7316]);
+  assert.deepEqual([w.h1.hold, w.h1.liq, w.h1.dvol], [1.7052, 6.1889, 11.6871]);
   assert.deepEqual([w.h24.org, w.h24.vco], [463, 378095.04]);
-  assert.equal(w.h24.p, 42.85);
-  assert.deepEqual(dePrecioV3({ priceChange24h: 48.470269749056946 }, T), { h24: { ...bloqueVacio('jup', 'token', T), p: 48.47 } });
+  assert.equal(w.h24.p, 42.8546);
+  assert.deepEqual(dePrecioV3({ priceChange24h: 48.470269749056946 }, T), { h24: { ...bloqueVacio('jup', 'token', T), p: 48.4703 } });
   assert.deepEqual(dePrecioV3({}, T), {});
 });
 
@@ -66,7 +67,7 @@ test('pc: por volumen (≥ 100 USD), por operaciones (≥ 10) o null', () => {
 test('DexScreener: p, nc, nv y vol; vc, vv, bil y net en null; contadores en 0 si faltan', () => {
   const w = deDex(leer('fixtures-pro/dex_tokens_redes.json')[0], T);
   assert.deepEqual(w.m5, { ...bloqueVacio('dex', 'pool', T), nc: 0, nv: 0, vol: 0 });        // priceChange.m5 omitido
-  assert.deepEqual(w.h1, { ...bloqueVacio('dex', 'pool', T), p: -0.43, nc: 8, nv: 9, vol: 476.39, pc: 47.06, pc_base: 'ops' });
+  assert.deepEqual(w.h1, { ...bloqueVacio('dex', 'pool', T), p: -0.43, nc: 8, nv: 9, vol: 476.39, pc: 47.0588, pc_base: 'ops' });
   assert.deepEqual(deDex({ txns: {}, volume: {} }, T).h24, { ...bloqueVacio('dex', 'pool', T), nc: 0, nv: 0, vol: 0 });
   assert.deepEqual(deDex({ priceChange: { h6: 2 } }, T).h6, { ...bloqueVacio('dex', 'pool', T), p: 2 });
   assert.deepEqual(deDex({}, T), {});
@@ -75,9 +76,9 @@ test('DexScreener: p, nc, nv y vol; vc, vv, bil y net en null; contadores en 0 s
 test('GeckoTerminal pool: valores en texto, bil y net aproximados (m15 y m30 incluidos)', () => {
   const w = deGtPool(leer('fixtures-pro/gt_pool.json'), T);
   assert.deepEqual(Object.keys(w), ['m5', 'm15', 'm30', 'h1', 'h6', 'h24']);
-  assert.deepEqual(w.m15, { ...bloqueVacio('gt', 'pool', T), p: 0.79, nc: 1, nv: 2, bil: 3, net: -1, vol: 123.29, aprox: ['bil', 'net'] });
-  assert.deepEqual([w.m30.p, w.m30.nc, w.m30.nv, w.m30.bil, w.m30.net, w.m30.vol], [-0.13, 4, 5, 9, -1, 228.57]);
-  assert.deepEqual([w.h24.pc, w.h24.pc_base], [51.55, 'ops']);
+  assert.deepEqual(w.m15, { ...bloqueVacio('gt', 'pool', T), p: 0.791, nc: 1, nv: 2, bil: 3, net: -1, vol: 123.29, aprox: ['bil', 'net'] });
+  assert.deepEqual([w.m30.p, w.m30.nc, w.m30.nv, w.m30.bil, w.m30.net, w.m30.vol], [-0.132, 4, 5, 9, -1, 228.57]);
+  assert.deepEqual([w.h24.pc, w.h24.pc_base], [51.551, 'ops']);
   // la misma forma en las listas (trending_pools): solo los atributos
   assert.deepEqual(deGtPool(leer('fixtures-pro/gt_pool.json').data.attributes, T), w);
   assert.deepEqual(deGtPool({ price_change_percentage: { m5: 'abc' } }, T), {});            // NaN → null, y nada más
@@ -152,7 +153,7 @@ test('velas: p contra el cierre de hace s, vol del lapso, rellenadas, ini y apro
   const w = deVelas(velas, 2, T, 100);
   assert.deepEqual(Object.keys(w), ['m1', 'm5', 'm15', 'm30', 'h1']);  // 1 min no llega a 4 h
   const cierre = (ts) => velas.find((v) => v[0] === ts)[4];
-  assert.equal(w.m5.p, redondear((2 / cierre(T - 360) - 1) * 100, 2));
+  assert.equal(w.m5.p, redondear((2 / cierre(T - 360) - 1) * 100, DECIMALES_PCT));
   assert.equal(w.m5.vol, velas.filter((v) => v[0] > T - 300).reduce((s, v) => s + v[5], 0));
   assert.deepEqual([w.h1.f, w.h1.a, w.h1.ini, w.h1.desde, w.h1.t], ['velas', 'pool', false, T - 3600, T]);
 
@@ -162,7 +163,7 @@ test('velas: p contra el cierre de hace s, vol del lapso, rellenadas, ini y apro
   const rell = rellenar(gt, 60, ahora);
   const r = deVelas(rell, 0.0015, ahora, 15000);
   const real = gt.filter((v) => v[0] + 60 <= ahora - 3600).sort((a, b) => b[0] - a[0])[0];
-  assert.equal(r.h1.p, redondear((0.0015 / real[4] - 1) * 100, 2));
+  assert.equal(r.h1.p, redondear((0.0015 / real[4] - 1) * 100, DECIMALES_PCT));
   assert.equal(r.h1.vol, redondear(gt.filter((v) => v[0] > ahora - 3600).reduce((s, v) => s + v[5], 0), 2));
 
   // moneda de 30 min: h1 y h4 desde que nació (apertura de la primera vela)
@@ -187,7 +188,7 @@ test('buffer y anillos: Historial, tolerancia proporcional con aprox, motivos y 
   for (let t = T - 2 * 86400; t < T; t += 900) a.agregar(m, 'm15', t, 3);
   const w = deBuffer(h, a, m, 2, T, 1000);
   assert.deepEqual(Object.keys(w), LAPSOS);
-  assert.equal(w.m5.p, redondear((2 / h.precioHace(m, 300, T) - 1) * 100, 2));
+  assert.equal(w.m5.p, redondear((2 / h.precioHace(m, 300, T) - 1) * 100, DECIMALES_PCT));
   assert.deepEqual([w.m5.f, w.m5.a, w.m5.aprox, w.m5.motivo], ['buf', 'token', [], null]);
   assert.deepEqual([w.h1.p, w.h1.motivo], [null, 'sin_fuente']);       // 1 h solo del Historial (§3.3)
   assert.deepEqual([w.m30.p, w.m30.motivo], [null, 'sin_fuente']);    // hueco del anillo justo hace 30 min
@@ -228,7 +229,7 @@ test('suma de fotos (jsum): 3 o 6 de stats5m, 4 o 12 de stats1h; con una que fal
   const foto = (t, c, v, nc, nv) => ({ t, stats: { buyVolume: c, sellVolume: v, numBuys: nc, numSells: nv, numTraders: 99 } });
   const fotos = [foto(T - 10, 100, 50, 10, 5), foto(T - 305, 200, 100, 20, 10), foto(T - 590, 300, 150, 30, 15), foto(T - 900, 1, 1, 1, 1)];
   const b = deFotos(fotos, 'm15', T);
-  assert.deepEqual(b, { ...bloqueVacio('jsum', 'token', T - 10), vc: 600, vv: 300, vol: 900, nc: 60, nv: 30, pc: 66.67, pc_base: 'vol',
+  assert.deepEqual(b, { ...bloqueVacio('jsum', 'token', T - 10), vc: 600, vv: 300, vol: 900, nc: 60, nv: 30, pc: 66.6667, pc_base: 'vol',
     aprox: ['vol', 'vc', 'vv', 'nc', 'nv', 'pc'] });
   assert.equal(b.bil, null);                                            // no se puede sumar
   assert.equal(deFotos(fotos.filter((f) => f.t !== T - 305), 'm15', T), null);       // falta una
@@ -243,10 +244,27 @@ test('suma de fotos (jsum): 3 o 6 de stats5m, 4 o 12 de stats1h; con una que fal
 
 test('Binance (grandes): p, vol y ops; el resto null', () => {
   const [btc] = leer('fixtures-pro/bn_24hr.json');
-  assert.deepEqual(deBinance(btc), { ...bloqueVacio('bin', 'pool', 1793835183.011), p: 3.29, vol: 1745093731.27, ops: 4562855 });
+  assert.deepEqual(deBinance(btc), { ...bloqueVacio('bin', 'pool', 1793835183.011), p: 3.292, vol: 1745093731.27, ops: 4562855 });
   assert.deepEqual(Object.keys(deBinance(leer('fixtures-pro/bn_24hr.json'))), ['BTCUSDT', 'ETHUSDT', 'SOLUSDT']);
   assert.equal(deBinance(leer('fixtures-pro/bn_ventana_30m.json')).BTCUSDT.p, -0.06);
   assert.equal(deBinance('x'), null);
+});
+
+test('D6: los porcentajes van a 0,0001, así la interfaz (un decimal) los redondea una sola vez', () => {
+  assert.equal(DECIMALES_PCT, 4);
+  // Las 5 celdas de la vista Cripto que salían 0,1 por arriba: 0,548 se guardaba 0,55 y se veía «+0,6 %».
+  const [btc] = leer('fixtures-pro/bn_24hr.json');
+  for (const [texto, se] of [['0.548', '+0,5'], ['-0.548', '−0,5'], ['10.549', '+10,5'], ['14.248', '+14,2']]) {
+    const p = deBinance({ ...btc, priceChangePercent: texto }).p;
+    assert.equal(p, Number(texto));
+    assert.equal(fmtNum(p, 1, true), se, texto);
+  }
+  // Lo mismo en Jupiter, el pool de GT, las velas y el buffer (p, pc, hold, liq y dvol).
+  const jup = deJupiter({ stats1h: { priceChange: 0.54849, holderChange: 2.34951, buyVolume: 54.849, sellVolume: 45.151 } }, T).h1;
+  assert.deepEqual([jup.p, jup.hold, jup.pc], [0.5485, 2.3495, 54.849]);
+  assert.equal(deGtPool({ price_change_percentage: { m5: '0.548' } }, T).m5.p, 0.548);
+  const velas = Array.from({ length: 10 }, (_, i) => [T - 600 + 60 * i, 1, 1, 1, 1, 10]);
+  assert.equal(deVelas(velas, 1.00548, T).m5.p, 0.548);
 });
 
 test('mezclar: orden por lapso y por fuente, sin mezclar la actividad, y motivos (§3.5)', () => {
@@ -285,7 +303,7 @@ test('regla 4 de §3.5: más joven que el lapso → «no existía» en la lista 
   const edad = (tGuardado - Date.parse(STONKIES.createdAt) / 1000) / 3600;
   assert.ok(edad > 0.1 && edad < 0.2, `edad ${edad}`);
   const jup = deJupiter(STONKIES, tGuardado);
-  assert.deepEqual([jup.h1.p, jup.h6.p, jup.h24.p], [1337.55, 1337.55, 1337.55]);
+  assert.deepEqual([jup.h1.p, jup.h6.p, jup.h24.p], [1337.5514, 1337.5514, 1337.5514]);
   // El buffer empezó 5 min después de que naciera: no la vio nacer (en ningún lapso, con la misma tolerancia).
   const h = new Historial(), m = 'Mint';
   for (let t = tGuardado - 240; t <= tGuardado; t += 5) h.agregar(m, t, 4.9e-5 * (1 + (t - tGuardado) / 1e5));
@@ -305,9 +323,9 @@ test('regla 4 de §3.5: más joven que el lapso → «no existía» en la lista 
 
   // Ficha: el mismo cambio desde que nació en todos (el de Jupiter, que cuenta desde la primera operación).
   const nacio = desdeQueNacio(partes, edad);
-  assert.deepEqual([nacio.p, nacio.f, nacio.a], [1337.55, 'jup', 'token']);
+  assert.deepEqual([nacio.p, nacio.f, nacio.a], [1337.5514, 'jup', 'token']);
   const ficha = aplicarEdad(w, edad, 'ficha', nacio);
-  for (const l of jovenes) assert.deepEqual([ficha[l].p, ficha[l].ini, ficha[l].motivo], [1337.55, true, null], l);
+  for (const l of jovenes) assert.deepEqual([ficha[l].p, ficha[l].ini, ficha[l].motivo], [1337.5514, true, null], l);
   assert.deepEqual([ficha.m5.p, ficha.m5.ini], [jup.m5.p, false]);
   assert.equal(ficha.h6.f, 'jup');                                  // la actividad sigue siendo la de Jupiter
   // Sin Jupiter: el buffer que sí la vio nacer (con el precio de ahora), igual en todos.

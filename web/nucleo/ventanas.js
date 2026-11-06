@@ -14,7 +14,9 @@
 // - aplicarEdad(w, edad_h, 'lista'|'ficha', desdeQueNacio(ws, edad_h)) aplica la regla 4 de §3.5 a un `w` ya mezclado:
 //   en los lapsos más largos que la vida de la moneda, la lista dice «no existía» y la ficha, en todos, el mismo cambio
 //   desde que nació.
-// - Redondeo (§3.4): p, pc, hold, liq y dvol a 0,01; volúmenes a 2 decimales; t a 0,1 s.
+// - Redondeo (§3.4, con D6): p, pc, hold, liq y dvol a 0,0001; volúmenes a 2 decimales; t a 0,1 s. Los porcentajes no
+//   van a 0,01: la interfaz los enseña con un decimal, y redondear dos veces sube algunas cifras 0,1 (0,548 → 0,55 →
+//   «+0,6 %», cuando es +0,5 %).
 //
 // Módulo ES puro (sin DOM, sin red y sin node:). Ninguna función lanza excepciones.
 import { esDict, finito, numero, redondear } from './validar.js';
@@ -25,6 +27,7 @@ export const SEGUNDOS = Object.freeze({ m1: 60, m5: 300, m15: 900, m30: 1800, h1
 export const ACTIVIDAD = Object.freeze(['vol', 'vc', 'vv', 'nc', 'nv', 'bil', 'net', 'pc', 'pc_base', 'hold', 'liq',
   'dvol', 'org', 'vco', 'ops']);
 export const MOTIVOS = Object.freeze(['limite', 'ficha', 'no_existia', 'calentando', 'sin_fuente']);   // por utilidad
+export const DECIMALES_PCT = 4;      // p, pc, hold, liq y dvol: la interfaz redondea una sola vez (D6)
 
 // Orden de preferencia por lapso (§3.3): para p y para la actividad. Las fuentes que no están van después, en el
 // orden de los argumentos de mezclar().
@@ -54,8 +57,8 @@ const ORDEN_ACT = Object.freeze({
 });
 
 // ------------------------------------------------------------------ ayudantes
-const pct = (x) => (finito(x) === null ? null : redondear(x, 2) + 0);
-const usd = pct;
+const pct = (x) => (finito(x) === null ? null : redondear(x, DECIMALES_PCT) + 0);   // + 0: nunca «-0»
+const usd = (x) => (finito(x) === null ? null : redondear(x, 2) + 0);
 const hora = (t) => (finito(t) === null ? null : redondear(t, 1));
 const propio = (o, k) => (esDict(o) && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
 // Un cambio de precio posible: un número y > −100 % (−100 % sería un precio de 0).

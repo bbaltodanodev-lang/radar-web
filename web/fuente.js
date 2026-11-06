@@ -33,9 +33,10 @@ import { VENTA_VACIA, aplicarPrecios, entVacio } from './nucleo/ent.js';
 import { Historial, sigmaDeVelas } from './nucleo/historial.js';
 import { SOL_MINT, crearVivo, deltaReanclaje, elegirPrecio, observarSlot, reanclar } from './nucleo/precio.js';
 import { construirRedes } from './nucleo/redes.js';
-import { esMint, validarBusqueda } from './nucleo/validar.js';
+import { esMint, redondear, validarBusqueda } from './nucleo/validar.js';
 import {
-  LAPSOS, SEGUNDOS, aplicarEdad, bloqueVacio, completar, dePrecioV3, deBuffer, deFotos, deVelas, desdeQueNacio, mezclar,
+  DECIMALES_PCT, LAPSOS, SEGUNDOS, aplicarEdad, bloqueVacio, completar, dePrecioV3, deBuffer, deFotos, deVelas, desdeQueNacio,
+  mezclar,
 } from './nucleo/ventanas.js';
 
 // Cadencias del código (§5.2); version.json → cadencias las sobrescribe (§7.4).
@@ -84,6 +85,8 @@ const num = (v) => typeof v === 'number' && Number.isFinite(v);
 const esObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v : []);
 const r2 = (x) => (num(x) ? Math.round(x * 100) / 100 : null);
+// Un cambio en %, como los de los lapsos (D6): la interfaz lo redondea una sola vez a un decimal.
+const rPct = (x) => (num(x) ? redondear(x, DECIMALES_PCT) + 0 : null);
 const r1 = (x) => Math.round(x * 10) / 10;
 const fiableVs = (p, ref) => !num(ref) || ref <= 0 || !num(p) || p <= 0 || (p / ref <= DESVIO_MAX && ref / p <= DESVIO_MAX);
 // Un pool conocido: un contrato válido y distinto del de la moneda. La nube pone el contrato (o nada) cuando no conoce
@@ -982,7 +985,7 @@ export class Motor {
       const cambio = (s, anillo) => {
         let ref = this.historial.precioHace(mint, s, ahora);
         if (!ref && anillo) ref = this.anillos.precioEn(mint, ahora - s, 'm1', s).p;
-        return ref ? r2((p / ref - 1) * 100) : null;
+        return ref ? rPct((p / ref - 1) * 100) : null;
       };
       m[mint] = [p, el[1], el[2], cambio(300), cambio(3600), cambio(60), cambio(900, true), cambio(1800, true)];
     }
@@ -2417,7 +2420,7 @@ function wDeEntDemo(ent) {
   const w = {};
   if (!esObj(ent)) return w;
   const t = num(ent.t_act) ? ent.t_act : null;
-  const bloque = (p) => { const b = bloqueVacio('jup', 'token', t); b.p = r2(p); return b; };
+  const bloque = (p) => { const b = bloqueVacio('jup', 'token', t); b.p = rPct(p); return b; };
   if (num(ent.c_m5)) w.m5 = bloque(ent.c_m5);
   if (num(ent.c_h1)) {
     const b = bloque(ent.c_h1);
@@ -2430,7 +2433,7 @@ function wDeEntDemo(ent) {
     b.net = num(ent.netos1) ? ent.netos1 : null;
     b.org = num(ent.org_compradores1) ? ent.org_compradores1 : null;
     b.vco = r2(ent.bo1);
-    if (num(b.vc) && num(b.vv) && b.vc + b.vv >= 100) [b.pc, b.pc_base] = [r2((100 * b.vc) / (b.vc + b.vv)), 'vol'];
+    if (num(b.vc) && num(b.vv) && b.vc + b.vv >= 100) [b.pc, b.pc_base] = [rPct((100 * b.vc) / (b.vc + b.vv)), 'vol'];
     w.h1 = b;
   }
   if (num(ent.c_h6)) w.h6 = bloque(ent.c_h6);
