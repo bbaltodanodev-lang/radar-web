@@ -37,11 +37,13 @@ function declaraciones(codigo) {
 }
 const DECL = declaraciones(APP);
 // En el orden en que se evalúan (las que se usan al declarar van antes).
-const NOMBRES = ['NB', 'MENOS', 'RAYA', 'LAPSOS', 'LAPSO', 'VER', 'esc', 'num', 'esObj', 'lista', 'cap', 'pct', 'cls',
-  'edad', 'duracion', 'edadH', 'wDe', 'cambio', 'aprox', 'calcular', 'enFomo', 'salMostrada', 'sinTexto',
-  'contratoCorto', 'nombreDe', 'nombrar', 'juntar', 'subtitulo', 'masJoven', 'cambioL', 'motivo', 'FALTAS', 'falta',
-  'textoFalta', 'cifraRepetida', 'comprobando', 'verDe', 'lineaVer', 'chip', 'SIN_COT', 'APROX', 'sinDinero',
-  'ALERTAS_LOCALES', 'mezclarAlertas'];
+const NOMBRES = ['NB', 'MENOS', 'RAYA', 'LAPSOS', 'LAPSO', 'LARGOS', 'VER', 'esc', 'num', 'esObj', 'lista', 'cap', 'pct',
+  'decimalesPrecio', 'precioFiable', 'precio', 'compacto', 'cls', 'edad', 'segundos', 'duracion', 'edadH', 'wDe',
+  'cambio', 'aprox', 'calcular', 'enFomo', 'cifras', 'salMostrada', 'sinTexto', 'contratoCorto', 'nombreDe', 'nombrar',
+  'juntar', 'subtitulo', 'masJoven', 'cambioL', 'CALENTANDO_MAX_MIN', 'motivo', 'dineroLapso', 'FALTAS', 'falta',
+  'textoFalta', 'cifraRepetida', 'comprobando', 'verDe', 'lineaVer', 'chip', 'SIN_COT', 'liqFuera', 'APROX', 'sinDinero',
+  'ALERTAS_LOCALES', 'mezclarAlertas', 'lapsosDelBuffer', 'COLS_LAPSOS', 'celdaLapso', 'puntosVelas', 'lapsoTxt',
+  'haceRango', 'dibujarGrafico'];
 
 function cargar(ahora = 1_800_000_000) {
   const faltan = NOMBRES.filter((n) => !DECL.has(n));
@@ -49,6 +51,7 @@ function cargar(ahora = 1_800_000_000) {
   const codigo = `${NOMBRES.map((n) => DECL.get(n)).join('\n')}\n;({ ${NOMBRES.join(', ')} });`;
   const S = { alertas: [], sol: [150, ahora], cfg: null };
   const ctx = vm.createContext({ M, S, prefs: { monto: 100, app: 'pumpfun', lapso: 'h1' }, ahoraServidor: () => ahora, structuredClone });
+  S.ficha = { trades: false };
   return { ...vm.runInContext(codigo, ctx), S };
 }
 
@@ -170,4 +173,127 @@ test('v3: sin fase, «Aún sin datos del mercado»; con fase y sin Pump.fun, cif
   assert.equal(f.lineaVer(c), 'No se opera en Pump.fun; en FOMO sí');
   assert.equal(f.enFomo(c), true);
   assert.equal(c._appCifras, 'fomo');
+});
+
+// ------------------------------------------------------------------ lo que confirmó la revisión (datos de la ficha)
+// Sin las etiquetas y con los espacios normales juntos (el espacio duro de las cifras se queda).
+const sinEtiquetas = (h) => h.replace(/<[^>]+>/g, ' ').replace(/[ \t\r\n]+/g, ' ').trim();
+const pieDe = (h) => sinEtiquetas(/<div class="g-pie">([\s\S]*?)<\/div>/.exec(h)?.[1] ?? '');
+const ejeDe = (h) => [.../<div class="eje num">([\s\S]*?)<\/div>/.exec(h)[1].matchAll(/<span>([^<]*)<\/span>/g)].map((m) => m[1]);
+const rayaX = (h) => Number(/<path class="ref" d="M([\d.]+) /.exec(h)[1]);
+
+test('D1: más joven que el lapso, el gráfico dice «desde que nació» (o nada) y la raya es su primer precio', () => {
+  const f = cargar();
+  const NB = f.NB;
+  // E: 10 min de vida; el buffer cubre los últimos 8 min de la hora (rango 3600 s).
+  const pts = Array.from({ length: 9 }, (_, i) => [1 - (8 - i) / 60, 1 + i * 0.01]);
+  const g = { pts, rango: 3600, origen: 'precios de Radar' };
+  for (const l of ['h1', 'm15', 'm30']) {
+    const h = f.dibujarGrafico(g, l, { p: 65.3, joven: true }, 'Última hora');
+    const pie = pieDe(h);
+    assert.equal(pie, `La raya punteada es el primer precio, de hace 8${NB}min. +65,3${NB}% desde que nació`, l);
+    assert.ok(!pie.includes(`en ${f.LAPSO[l].corto}`), `${l}: nunca «en {lapso}»`);
+    assert.equal(rayaX(h), 520, 'la raya sale en el primer punto (hace 8 min), no en el inicio del lapso');
+    assert.match(h, new RegExp(`aria-label="Precio, última hora: \\+65,3${NB}% desde que nació"`));
+  }
+  // Sin la cifra «desde que nació»: ninguna cifra, solo que no existía (y en gris).
+  const sin = f.dibujarGrafico(g, 'h1', { p: null, joven: true }, 'Última hora');
+  assert.equal(pieDe(sin), `La raya punteada es el primer precio, de hace 8${NB}min. no existía hace 1${NB}h`);
+  assert.ok(!/%/.test(pieDe(sin)));
+  assert.match(sin, /<div class="grafico ">/);
+  // El eje va a la escala del trazo: de «hace 1 h» a «ahora» (el trazo ocupa solo el final).
+  assert.deepEqual(ejeDe(sin), [`hace 1${NB}h`, `hace 30${NB}min`, 'ahora']);
+});
+
+test('D1: si la serie no llega al inicio del lapso, la cifra no se rotula «en {lapso}» con los extremos del trazo', () => {
+  const f = cargar();
+  const NB = f.NB;
+  const pts = Array.from({ length: 9 }, (_, i) => [1 - (8 - i) / 60, 1 + i * 0.01]);
+  const g = { pts, rango: 3600, origen: 'precios de Radar' };
+  // Sin la cifra del lapso: lo que de verdad cubre el gráfico.
+  assert.equal(pieDe(f.dibujarGrafico(g, 'h1', { p: null, joven: false }, 'Última hora')), `La raya punteada es el primer precio, de hace 8${NB}min. +8,0${NB}% en 8${NB}min`);
+  // Con la cifra del lapso (la de la cabecera): esa, y la raya sigue siendo el primer precio.
+  assert.equal(pieDe(f.dibujarGrafico(g, 'h1', { p: -3.2, joven: false }, 'Última hora')), `La raya punteada es el primer precio, de hace 8${NB}min. −3,2${NB}% en 1${NB}h`);
+  // Con la hora entera (61 velas de 1 min), la raya es el precio de hace {lapso}.
+  const vs = Array.from({ length: 61 }, (_, i) => [1_800_000_000 - (60 - i) * 60, 1, 1, 1, 1 + i / 100, 10]);
+  const lleno = { pts: f.puntosVelas(vs, 3600), rango: 3600, origen: 'velas de 1 min · GeckoTerminal' };
+  const m15 = f.dibujarGrafico(lleno, 'm15', { p: null, joven: false }, 'Última hora');
+  assert.equal(rayaX(m15), 450);
+  assert.equal(pieDe(m15), `La raya punteada es el precio de hace 15${NB}min. +10,3${NB}% en 15${NB}min`);
+  const h1 = f.dibujarGrafico(lleno, 'h1', { p: 60.1, joven: false }, 'Última hora');
+  assert.equal(pieDe(h1), `La raya punteada es el precio de hace 1${NB}h. +60,1${NB}% en 1${NB}h`);
+  // Las 60 velas de 1 min de una hora (la primera abre hace 59 min) cuentan como la hora entera.
+  const h1b = f.dibujarGrafico({ ...lleno, pts: f.puntosVelas(vs.slice(1), 3600) }, 'h1', { p: null, joven: false }, 'Última hora');
+  assert.match(pieDe(h1b), /^La raya punteada es el precio de hace 1.h\./);
+  // Velas de 1 min reales de una moneda de 10 min (el mismo camino): sin «en 1 h» ni «hace 1 h».
+  const joven = f.puntosVelas(vs.slice(-11), 3600);
+  const hj = f.dibujarGrafico({ pts: joven, rango: 3600, origen: 'velas de 1 min · GeckoTerminal' }, 'h1', { p: 40, joven: true }, 'Última hora');
+  assert.equal(pieDe(hj), `La raya punteada es el primer precio, de hace 10${NB}min. +40,0${NB}% desde que nació`);
+});
+
+test('D2: los lapsos del buffer se ponen al día con cada precio; los de una moneda más joven no', () => {
+  const f = cargar();
+  const c = { contrato: MINT, edad_horas: 48, _ent: { edad_h: 48 }, w: {
+    m1: { p: 0.19, f: 'buf', a: 'token', t: 1, aprox: [], ini: false, motivo: null, faltan: null },
+    m15: { p: null, f: 'buf', a: 'token', t: 1, aprox: [], ini: false, motivo: 'calentando', faltan: 3 },
+    h1: { p: 2, f: 'jup', a: 'token', t: 1, aprox: [], ini: false, motivo: null, faltan: null, vol: 100 },
+  } };
+  const antes = c.w;
+  f.lapsosDelBuffer(c, { m1: -4.8, m5: 1.2, m15: 2.5, m30: null, h1: 7 }, 1_800_000_000);
+  assert.notEqual(c.w, antes, 'un `w` nuevo: el de fuente.js no se toca');
+  assert.equal(c.w.m1.p, -4.8);
+  assert.deepEqual([c.w.m15.p, c.w.m15.motivo, c.w.m15.faltan], [2.5, null, null]);
+  assert.equal(c.w.m30, undefined);
+  assert.deepEqual([c.w.h1.p, c.w.h1.vol, c.w.h1.f], [7, 100, 'jup'], 'la actividad del bloque no cambia');
+  assert.deepEqual([c.w.m5.p, c.w.m5.f], [1.2, 'buf']);
+  // Una moneda de 6 min: 1 min sí; 15 min y 1 h siguen en «no existía».
+  const j = { contrato: MINT, _ent: { edad_h: 0.1 }, w: { h1: { p: null, motivo: 'no_existia', aprox: [] } } };
+  f.lapsosDelBuffer(j, { m1: 1, m15: 3, h1: 9 });
+  assert.deepEqual([j.w.m1?.p, j.w.m15, j.w.h1.p, j.w.h1.motivo], [1, undefined, null, 'no_existia']);
+  // En la tabla «Lapsos» de la ficha, 5m y 1h dicen lo mismo que la cabecera y la lista (el ent), no lo que traía `w`.
+  const d = { contrato: MINT, edad_horas: 48, _ent: { edad_h: 48, c_m5: -7.36 }, w: { m5: { p: -5.2, f: 'buf', aprox: [] } } };
+  const col = f.COLS_LAPSOS.find((x) => x[0] === 'p');
+  assert.equal(sinEtiquetas(f.celdaLapso(d, 'm5', col, d.w.m5)), `−7,4${f.NB}%`);
+});
+
+test('D3 y D12: el hueco del dinero dice «sin liquidez medible» solo si de verdad falta la liquidez', () => {
+  const t = 1_800_000_000;
+  const f = cargar(t);
+  // Una moneda tranquila: Jupiter no manda el cambio de 5 min (vale 0) y la lista dice +0,61 %.
+  const ent = { contrato: MINT, precio: 0.001, t_precio: t - 5, t_act: t - 5, edad_h: 100, fase: 'raydium', liq_quote_usd: 83084.19, liq_usd: 166000, hist: { m5: null, h1: 0.00103, h6: null, h24: null }, c_m5: null, c_h1: -3 };
+  const c = { contrato: MINT, simbolo: 'GTA', cambio_m5: 0.61, _ent: ent };
+  f.calcular(c, t, true);
+  assert.equal(c._si.m5, null);
+  const esperado = M.siHubieras({ ...ent, c_m5: 0.61 }, 100, c._appCifras, 150, null).m5;
+  assert.ok(Number.isFinite(esperado));
+  assert.ok(Math.abs(f.dineroLapso(c, 'm5') - esperado) < 1e-9, 'se calcula con el cambio que se enseña');
+  assert.equal(f.dineroLapso(c, 'h1'), c._si.h1, 'los demás, los de siHubieras');
+  // Con la liquidez del modelo (X) pero sin cifra: no es «sin liquidez medible».
+  const conX = { contrato: MINT, simbolo: 'AMD', _ver: 'no', _sal: { veredicto: 'no', X: 83084 }, _est: { mostrado: 'no' }, _ent: { c_h1: 80.4, edad_h: 1000 }, edad_horas: 1000 };
+  assert.equal(sinEtiquetas(f.sinDinero(conX, 'h1').e), `sin cifra en $ · +80,4${f.NB}% en 1${f.NB}h`);
+  // Sin la liquidez del pool, pero con la de la lista (la que sale en «Datos»): qué falta, sin contradecirse.
+  const sinPool = { ...conX, _sal: { veredicto: 'no' }, liquidez: 75000 };
+  const sd = f.sinDinero(sinPool, 'h1');
+  assert.equal(sinEtiquetas(sd.e), `falta la liquidez del pool · +80,4${f.NB}% en 1${f.NB}h`);
+  assert.match(sd.t, /^Falta la liquidez del pool/);
+});
+
+test('D8, D10 y D14: «calentando» en horas y minutos, «≈» en Netos y Compras / ventas, y el límite de GeckoTerminal', () => {
+  const t = 1_800_000_000;
+  const f = cargar(t);
+  const NB = f.NB;
+  const bl = (motivo, faltan = null) => ({ p: null, motivo, faltan, aprox: [] });
+  const c = { contrato: MINT, edad_horas: 48 * 7, _ent: { edad_h: 48 * 7 }, w: { m15: bl('calentando', 9), h6: bl('calentando', 358), h12: bl('calentando', 700), d7: bl('calentando', 10080), m30: bl('limite') } };
+  assert.equal(f.motivo(c, 'm15'), `calentando: faltan 9${NB}min`);
+  assert.equal(f.motivo(c, 'h6'), `calentando: faltan 5${NB}h 58${NB}min`);
+  assert.equal(f.motivo(c, 'h12'), `calentando: faltan 11${NB}h 40${NB}min`);
+  assert.equal(f.motivo(c, 'd7'), `sin datos de hace 7${NB}d`);
+  assert.equal(f.motivo(c, 'm30'), 'límite de GeckoTerminal');
+  f.S.fuentes = { ahora: t - 10, gt: { pausa_s: 50 } };
+  assert.equal(f.motivo(c, 'm30'), `límite de GeckoTerminal · 40${NB}s`);
+  const b = { p: 0.8, vol: 123, nc: 1, nv: 2, net: -1, bil: 3, aprox: ['bil', 'net', 'nc'] };
+  const celda = (k, bb = b) => f.celdaLapso(c, 'm15', f.COLS_LAPSOS.find((x) => x[0] === k), bb);
+  assert.match(celda('net'), /≈/);
+  assert.match(celda('cv'), /≈/);
+  assert.doesNotMatch(celda('net', { ...b, aprox: [] }), /≈/);
 });

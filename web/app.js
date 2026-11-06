@@ -457,8 +457,13 @@ function motivo(c, l) {
 }
 // Dinero de «$100 hace {lapso}». Los cuatro del modelo, de siHubieras; los demás, con siHubieras sobre una copia del
 // ent con hist.h1 = precio / (1 + p/100), c_h1 = p y edad_h ≥ 1, leyendo la clave h1 (§6.4 de Pro). modelo.js no cambia.
+// Si siHubieras no da cifra en uno de los cuatro porque al ent le falta el cambio (Jupiter no manda el de 5 min cuando
+// vale 0, por ejemplo) pero el que se enseña sí se sabe (el de la lista), se calcula igual que los demás.
 function dineroLapso(c, l) {
-  if (LAPSO[l].campo) return c._si ? c._si[l] ?? null : null;
+  if (LAPSO[l].campo) {
+    const v = c._si ? c._si[l] ?? null : null;
+    if (num(v) || !c._ent || num(c._ent[LAPSO[l].campo])) return v;
+  }
   if (masJoven(c, l)) return null;
   const p = cambio(c, l);
   const e = c._ent;
@@ -665,6 +670,9 @@ function botonEstrella(c) {
 const dupTxt = (c) => (c._dup ? `<span class="dup">${esc(c._dup)}</span>` : '');
 const segundoLapso = () => (prefs.lapso === 'h24' ? 'h1' : 'h24');
 const SIN_COT = 'Sin liquidez medible: no se sabe cuánto ganabas en dólares';
+// Sin la liquidez del pool del modelo, la de la lista (de todos los pools o de las reservas): «Datos» la enseña como
+// «Liquidez (total)».
+const liqFuera = (c) => num(c.liquidez) && c.liquidez > 0;
 const APROX = '<span class="aprox" role="img" aria-label="aproximado">≈</span>';
 // El hueco del dinero cuando no hay cifra en dólares: {h: lo grande, e: lo pequeño (HTML), t: title, k: clase}.
 // En el hueco grande nunca va un porcentaje: ahí solo caben dólares (o «—»).
@@ -678,7 +686,11 @@ function sinDinero(c, l) {
   if (num(v)) {
     const ap = aprox(c, l);
     const cam = `${pct(v)} en ${LAPSO[l].corto}`;
-    return { h: RAYA, e: `sin liquidez medible · <span class="par">${ap ? APROX + NB : ''}${cam}</span>`, t: `${SIN_COT} (${ap ? '≈ ' : ''}${cam})`, k: 't3' };
+    // «Sin liquidez medible» solo si el modelo no tiene la liquidez (X); si la tiene, no hay cifra por otra razón. Sin
+    // la del pool pero con la de la lista (la que sale en «Datos»), se dice qué falta: nunca dos cosas que se contradigan.
+    const [e, t] = num(cifras(c).X) ? ['sin cifra en $', 'No se pudo calcular en dólares']
+      : liqFuera(c) ? ['falta la liquidez del pool', 'Falta la liquidez del pool: no se sabe cuánto ganabas en dólares'] : ['sin liquidez medible', SIN_COT];
+    return { h: RAYA, e: `${e} · <span class="par">${ap ? APROX + NB : ''}${cam}</span>`, t: `${t} (${ap ? '≈ ' : ''}${cam})`, k: 't3' };
   }
   return { h: RAYA, e: esc(mo), t: cap(mo), k: 't3' };
 }
@@ -2372,7 +2384,8 @@ function bloqueDatos(c) {
   const holders = num(e.holders) ? e.holders : seg && num(seg.holders) ? seg.holders : num(c.holders) ? c.holders : null;
   const datos = [
     ['Capitalización', compacto(e.mcap ?? c.mcap)],
-    ['Liquidez', compacto(num(s.liq_real) ? s.liq_real : e.liq_usd ?? c.liquidez)],
+    // Sin la liquidez del pool (el hueco del dinero dice «falta la liquidez del pool»), la de la lista es otra cosa.
+    [num(cifras(c).X) || num(s.liq_real) || num(e.liq_usd) ? 'Liquidez' : 'Liquidez (total)', compacto(num(s.liq_real) ? s.liq_real : e.liq_usd ?? c.liquidez)],
     ['Volumen 1 h / 24 h', `${compacto(c.volumen_h1)} / ${compacto(e.vol24 ?? c.volumen_24h)}`],
     ['Holders', holders == null ? RAYA : M.fmtEnt(holders) + (num(c.holders_cambio_h1) ? ` <span class="${cls(c.holders_cambio_h1)}">${pct(c.holders_cambio_h1)} en 1${NB}h</span>` : '')],
     ['Operaciones de compra / venta en 1 h', num(e.ops_c1) ? `${M.fmtEnt(e.ops_c1)} / ${M.fmtEnt(e.ops_v1 ?? 0)}` : RAYA],
