@@ -13,7 +13,10 @@ import {
   exportarSeguidas, importarSeguidas, leerCodigoSeguidas, leerVersion, medidas, modoDemo, pedirFicha, pedirVelas,
   seguidas as seguidasNube, seguir as seguirNube,
 } from './fuente.js';
-import { AVISO_ACTUALIZADO_MS, Actualizador, BUSCAR_SW_MS, avisoInstalar, esSafariIos, versionDeMeta } from './actualizar.js';
+import {
+  AVISO_ACTUALIZADO_MS, Actualizador, BUSCAR_SW_MS, CLAVE_VISITA, avisoInstalar, cuentaVisita, esSafariIos, textoBuscar,
+  versionDeMeta,
+} from './actualizar.js';
 
 /* ================================================================== constantes */
 const NB = ' ';
@@ -231,7 +234,9 @@ function leerPrefs() {
     p.instalarVisto = o.instalarVisto === true;
   }
   if (p.lapsoAbrir) p.lapso = p.lapsoAbrir;   // «Lapso al abrir» (Ajustes) manda sobre el último elegido
-  p.visitas = Math.min(1000, p.visitas + 1);
+  // Una visita por sesión: las recargas (la de una actualización, la del interruptor o a mano) no cuentan otra vez.
+  p.visitas = cuentaVisita({ visitas: p.visitas, marca: sesion.get(CLAVE_VISITA) });
+  sesion.set(CLAVE_VISITA, '1');
   return p;
 }
 function guardar() { escribirLocal('radar2', prefs); }
@@ -3485,8 +3490,10 @@ function buscarActualizacion(forzar) {
   if (REG) REG.update().catch(() => { /* sin red: la próxima vez */ });
   leerVersion({ forzar }).then((d) => {
     if (d && ACT) ACT.alVersionJson(d);
-    if (forzar) avisoSimple(d ? 'Ya tienes la última versión, o se está instalando' : 'Sin conexión: se busca la próxima vez', 3000);
-  }).catch(() => {});
+    // La serie de version.json frente a la de la página: «Hay una versión nueva: se está instalando» o «Ya tienes la
+    // última versión» (nunca «la última» justo antes de «Nueva versión»).
+    if (forzar) avisoSimple(textoBuscar(esObj(d) ? d.serie : null, VERSION_PROPIA.serie), 3000);
+  }).catch(() => { if (forzar) avisoSimple(textoBuscar(null, null), 3000); });
 }
 function alVersion(d) {
   if (!esObj(d)) return;
@@ -3506,16 +3513,25 @@ function registrarSW() {
   try {
     if (DEMO || !('serviceWorker' in navigator) || !isSecureContext) return;
     const sw = navigator.serviceWorker;
-    const habia = !!sw.controller;
+    // Si había un SW al mando se mira en cada cambio, no solo al cargar: en la primera visita (o tras Ctrl+Mayús+R) el
+    // primer SW toma el control, y el siguiente cambio ya es de verdad una versión nueva.
+    let habia = !!sw.controller;
     sw.addEventListener('controllerchange', async () => {
+      const antes = habia;
+      habia = true;
       const nueva = await versionDeSw(sw.controller);
-      ACT.alCambioControlador({ habiaControlador: habia, nueva });
+      ACT.alCambioControlador({ habiaControlador: antes, nueva });
     });
     sw.register('/sw.js', { updateViaCache: 'none' }).then((reg) => {
       REG = reg;
       const mirar = (w) => {
         if (!w) return;
-        const ver = () => { if (w.state === 'installed' && sw.controller && reg.waiting === w) ACT.alEnEspera(w); };
+        // Se le pregunta su VERSION: si es la de la página (la interfaz llegó ya de la red), no hay nada que ofrecer.
+        const ver = async () => {
+          if (w.state !== 'installed' || !sw.controller || reg.waiting !== w) return;
+          const v = await versionDeSw(w);
+          if (w.state === 'installed' && reg.waiting === w) ACT.alEnEspera(w, v);
+        };
         w.addEventListener('statechange', ver);
         ver();
       };

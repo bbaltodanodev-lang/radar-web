@@ -2,13 +2,16 @@
 // - Como mucho 1 recarga del interruptor por sesión; si la serie sigue siendo menor tras recargar, aviso sin recargar.
 // - Una versión nueva cuyo hash queda antes en orden alfabético no se trata como vieja: se comparan SERIES (números).
 // - Un SW nuevo provoca como mucho una recarga por versión, y la actualización silenciosa sigue las reglas del paso 3.
+// - Lo que arregló la revisión: «Actualizar» funciona en una pestaña que se abrió sin SW (PWA1); un SW que trae la
+//   versión que ya tiene la página no avisa ni recarga (PWA2); una pestaña oculta no recarga de golpe la que se está
+//   usando (PWA3); «Buscar actualización» compara series (PWA5) y las recargas no cuentan como visitas (PWA6).
 // Uso: node --test pruebas/ui/actualizar.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   Actualizador, CLAVE_ACTUALIZADO, CLAVE_INTERRUPTOR, CLAVE_RECARGADO, RECIEN_ABIERTA_MS, SIN_TOCAR_MS,
-  VISITAS_AVISO_INSTALAR, actualizacionSilenciosa, avisoInstalar, debeInterrumpir, debeRecargar, esSafariIos, serieDe,
-  versionDeMeta,
+  VISITAS_AVISO_INSTALAR, actualizacionSilenciosa, avisoInstalar, cuentaVisita, debeInterrumpir, debeRecargar,
+  esSafariIos, serieDe, textoBuscar, versionDeMeta,
 } from '../../web/actualizar.js';
 
 /** Una sesión del navegador (sessionStorage) que sobrevive a las recargas de la misma pestaña. */
@@ -116,7 +119,7 @@ test('P34: sin sessionStorage el interruptor nunca recarga (no hay forma de reco
   assert.ok(p.cuenta.avisos.includes('cerrar'));
 });
 
-test('debeRecargar: una recarga por versión del SW nuevo; nunca en la primera visita', () => {
+test('debeRecargar sin la versión de la página: una recarga por versión del SW nuevo; nunca en la primera visita', () => {
   assert.equal(debeRecargar({ habiaControlador: false, nueva: 'radar-1111111111' }), false);
   assert.equal(debeRecargar({ habiaControlador: true, nueva: 'radar-1111111111', recargado: null }), true);
   assert.equal(debeRecargar({ habiaControlador: true, nueva: 'radar-1111111111', recargado: 'radar-1111111111' }), false);
@@ -127,7 +130,8 @@ test('debeRecargar: una recarga por versión del SW nuevo; nunca en la primera v
 });
 
 test('controllerchange: recarga una sola vez por versión, aunque el evento se repita', () => {
-  const p = crearPestana();
+  // La página no se está usando (oculta): recarga sin preguntar (PWA3: si se usara, avisaría).
+  const p = crearPestana({ pagina: { oculta: true } });
   let a = p.cargar();
   assert.equal(a.alCambioControlador({ habiaControlador: true, nueva: 'radar-0000000002' }), true);
   assert.equal(a.alCambioControlador({ habiaControlador: true, nueva: 'radar-0000000002' }), false);
@@ -196,13 +200,13 @@ test('Serie completa: despliegue nuevo con la app abierta y minima_serie subida,
   a.alEnEspera(sw);
   assert.equal(await a.alVersionJson({ minima_serie: 150 }), 'recargar');
   // La recarga trae la versión nueva (serie 200): ya no hay nada que hacer, y el controllerchange de esa página no
-  // vuelve a recargar si el SW es el mismo que ya provocó una.
+  // recarga: el SW nuevo trae la versión que ya tiene la página (PWA2).
   const p2 = { ...p, cargar: () => new Actualizador({ ...a.e, version: 'radar-0000000009', serie: 200 }) };
   a = p2.cargar();
   assert.equal(await a.alVersionJson({ minima_serie: 150 }), 'nada');
   a.alCambioControlador({ habiaControlador: true, nueva: 'radar-0000000009' });
   a.alCambioControlador({ habiaControlador: true, nueva: 'radar-0000000009' });
-  assert.equal(p.cuenta.recargas, 2, 'una del interruptor y una del SW nuevo, nunca más');
+  assert.equal(p.cuenta.recargas, 1, 'la del interruptor; ninguna más');
 });
 
 test('avisoInstalar: una sola vez, desde la 3.ª visita y solo si el navegador lo ofrece', () => {
@@ -222,4 +226,134 @@ test('esSafariIos: Safari de iPhone o iPad, no Chrome ni Firefox de iOS, ni la a
   assert.equal(esSafariIos({ ua: ipad, toques: 0 }), false, 'un Mac de verdad');
   assert.equal(esSafariIos({ ua: crios }), false);
   assert.equal(esSafariIos({ ua: iphone, standalone: true }), false);
+});
+
+// ------------------------------------------------------------------ lo que arregló la revisión (PWA1, PWA2, PWA3)
+const A = 'radar-aaaaaaaaaa';
+const B = 'radar-bbbbbbbbbb';
+
+test('debeRecargar con la versión de la página: solo si el SW nuevo trae otra, haya o no un SW al mando antes', () => {
+  // Primera visita: el primer SW trae la misma VERSION que la página → no recarga.
+  assert.equal(debeRecargar({ habiaControlador: false, nueva: A, propia: A }), false);
+  // Una página que se abrió sin SW (primera visita, Ctrl+Mayús+R, recarga del interruptor) y recibe otra versión → sí.
+  assert.equal(debeRecargar({ habiaControlador: false, nueva: B, propia: A }), true);
+  assert.equal(debeRecargar({ habiaControlador: true, nueva: B, propia: A }), true);
+  assert.equal(debeRecargar({ habiaControlador: true, nueva: B, propia: A, recargado: B }), false, 'una vez por versión');
+  // La página ya es la nueva (la interfaz llegó de la red) o el despliegue no cambió la interfaz → no.
+  assert.equal(debeRecargar({ habiaControlador: true, nueva: A, propia: A }), false);
+  // Sin respuesta del SW: la regla de siempre.
+  assert.equal(debeRecargar({ habiaControlador: false, nueva: null, propia: A }), false);
+  assert.equal(debeRecargar({ habiaControlador: true, nueva: null, propia: A }), true);
+});
+
+test('PWA1: «Actualizar» funciona en una pestaña que se abrió sin service worker', () => {
+  const p = crearPestana({ version: A, pagina: { tocada: true, msSinTocar: 1000 } });
+  const a = p.cargar();
+  // Primera visita: el SW de A toma el control (antes no había ninguno) → nada.
+  assert.equal(a.alCambioControlador({ habiaControlador: false, nueva: A }), false);
+  // Se publica B: queda en espera y, con la página en uso, sale «Nueva versión».
+  const sw = swFalso();
+  assert.equal(a.alEnEspera(sw, B), 'aviso');
+  p.cuenta.accion();
+  assert.deepEqual(sw.mensajes, [{ tipo: 'SKIP_WAITING' }]);
+  // El controllerchange de B: ahora sí había un SW al mando (el de A) → recarga una vez.
+  assert.equal(a.alCambioControlador({ habiaControlador: true, nueva: B }), true);
+  assert.equal(p.cuenta.recargas, 1);
+  // Aunque app.js no hubiera visto el primer cambio, la versión distinta basta.
+  const p2 = crearPestana({ version: A, pagina: { oculta: true } });
+  const b = p2.cargar();
+  b.alEnEspera(swFalso(), B);
+  assert.equal(b.alCambioControlador({ habiaControlador: false, nueva: B }), true, 'pestaña oculta de la primera visita');
+  assert.equal(p2.cuenta.recargas, 1);
+  // Ctrl+Mayús+R (página sin SW al mando) y B toma el control solo: con la página en uso, aviso; al tocar, recarga.
+  const p3 = crearPestana({ version: A, pagina: { tocada: true, msSinTocar: 1000 } });
+  const d = p3.cargar();
+  assert.equal(d.alCambioControlador({ habiaControlador: false, nueva: B }), false);
+  assert.deepEqual(p3.cuenta.avisos, ['nueva']);
+  p3.cuenta.accion();
+  assert.equal(p3.cuenta.recargas, 1);
+});
+
+test('PWA2: un SW en espera con la versión que ya tiene la página no avisa ni recarga', () => {
+  // (a) y (b) Abrir tras desplegar: la página ya es B (red primero) con el SW de A al mando; B queda en espera.
+  for (const pagina of [{ tocada: true, msSinTocar: 0 }, { tocada: false }]) {
+    const p = crearPestana({ version: B, pagina });
+    const a = p.cargar();
+    const sw = swFalso();
+    assert.equal(a.alEnEspera(sw, B), 'misma');
+    assert.deepEqual(sw.mensajes, [{ tipo: 'SKIP_WAITING' }], 'se cambia sin preguntar');
+    assert.deepEqual(p.cuenta.avisos, [], 'sin «Nueva versión»');
+    assert.equal(p.sesion.get(CLAVE_ACTUALIZADO), null, 'sin «Radar se actualizó» después');
+    assert.equal(a.alCambioControlador({ habiaControlador: true, nueva: B }), false);
+    assert.equal(p.cuenta.recargas, 0);
+    assert.equal(a.alEnEspera(sw, B), 'misma', 'repetirlo no cambia nada');
+    assert.deepEqual(p.cuenta.avisos, []);
+  }
+  // (c) Despliegue que no cambia la interfaz (misma VERSION, otra serie): igual.
+  const p = crearPestana({ version: A, pagina: { tocada: true, msSinTocar: 0 } });
+  const a = p.cargar();
+  assert.equal(a.alEnEspera(swFalso(), A), 'misma');
+  assert.equal(a.alCambioControlador({ habiaControlador: true, nueva: A }), false);
+  assert.deepEqual([p.cuenta.avisos, p.cuenta.recargas], [[], 0]);
+  // Paso desde la v1: la página Pro A abre bajo el SW de la v1, y el SW Pro A toma el control → nada.
+  const v1 = crearPestana({ version: A, pagina: { tocada: false } });
+  assert.equal(v1.cargar().alCambioControlador({ habiaControlador: true, nueva: A }), false);
+  assert.equal(v1.cuenta.recargas, 0);
+  // Con otra versión en espera, el aviso de siempre.
+  const otra = crearPestana({ version: A, pagina: { tocada: true, msSinTocar: 0 } });
+  assert.equal(otra.cargar().alEnEspera(swFalso(), B), 'aviso');
+  assert.deepEqual(otra.cuenta.avisos, ['nueva']);
+});
+
+test('PWA3: una pestaña oculta no recarga de golpe la que se está usando', () => {
+  // Pestaña 1, visible y con la ficha abierta; pestaña 2, oculta. Cada una tiene su sessionStorage.
+  const p1 = crearPestana({ version: A, pagina: { tocada: true, msSinTocar: 1000, fichaAbierta: true } });
+  const p2 = crearPestana({ version: A, pagina: { oculta: true } });
+  const a1 = p1.cargar();
+  const a2 = p2.cargar();
+  const sw = swFalso();
+  assert.equal(a1.alEnEspera(sw, B), 'aviso');
+  assert.equal(a2.alEnEspera(sw, B), 'silenciosa', 'la oculta manda SKIP_WAITING');
+  // El SW nuevo toma el control de las dos: la oculta recarga; la que se usa sigue con su aviso, sin recargar.
+  assert.equal(a2.alCambioControlador({ habiaControlador: true, nueva: B }), true);
+  assert.equal(a1.alCambioControlador({ habiaControlador: true, nueva: B }), false);
+  assert.deepEqual([p1.cuenta.recargas, p2.cuenta.recargas], [0, 1]);
+  assert.deepEqual(p1.cuenta.avisos, ['nueva'], 'el mismo aviso, no otro');
+  // Al tocar «Actualizar» recarga una vez (el SW ya cambió: no hace falta otro SKIP_WAITING).
+  p1.cuenta.accion();
+  p1.cuenta.accion();
+  assert.equal(p1.cuenta.recargas, 1);
+  // Sin aviso previo (el SW nuevo llegó por otra pestaña): avisa, y si la página deja de usarse, recarga sola.
+  const estado = { oculta: false, tocada: true, msSinTocar: 1000, fichaAbierta: true };
+  const p3 = crearPestana({ version: A });
+  const a3 = new Actualizador({ ...p3.cargar().e, pagina: () => estado });
+  assert.equal(a3.alCambioControlador({ habiaControlador: true, nueva: B }), false);
+  assert.deepEqual(p3.cuenta.avisos, ['nueva']);
+  assert.equal(a3.revisar(), false);
+  estado.oculta = true;
+  assert.equal(a3.revisar(), true);
+  assert.equal(p3.cuenta.recargas, 1);
+  assert.equal(p3.sesion.get(CLAVE_RECARGADO), B);
+});
+
+test('PWA5: «Buscar actualización» compara la serie de version.json con la de la página', () => {
+  assert.equal(textoBuscar(1793924842, 1793923042), 'Hay una versión nueva: se está instalando');
+  assert.equal(textoBuscar(1793923042, 1793923042), 'Ya tienes la última versión');
+  assert.equal(textoBuscar('1793923042', 1793923042), 'Ya tienes la última versión');
+  assert.equal(textoBuscar(null, 1793923042), 'Sin conexión: se busca la próxima vez');
+  assert.equal(textoBuscar(1793923042, null), 'Ya tienes la última versión, o se está instalando');
+});
+
+test('PWA6: una visita por sesión; las recargas automáticas no cuentan', () => {
+  assert.equal(cuentaVisita({ visitas: 0, marca: null }), 1);
+  assert.equal(cuentaVisita({ visitas: 1, marca: '1' }), 1, 'recarga de la misma sesión');
+  assert.equal(cuentaVisita({ visitas: 1, marca: null }), 2, 'otra apertura');
+  assert.equal(cuentaVisita({ visitas: 1000, marca: null }), 1000);
+  assert.equal(cuentaVisita({ visitas: -3, marca: null }), 1);
+  // Primera visita y una actualización en la misma sesión: 1 visita, sin «Instalar Radar».
+  let v = 0;
+  let marca = null;
+  for (let i = 0; i < 3; i++) { v = cuentaVisita({ visitas: v, marca }); marca = '1'; }
+  assert.equal(v, 1);
+  assert.equal(avisoInstalar({ visitas: v, hayPrompt: true }), false);
 });
