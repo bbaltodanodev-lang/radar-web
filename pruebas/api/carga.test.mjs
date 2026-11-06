@@ -5,7 +5,12 @@
 // Umbrales: llamadas a terceros por fuente ≤ los topes de §5.4 (Jupiter ≤ 4 cada 10 s sin clave, GT ≤ 6 por minuto,
 // DexScreener ≤ 5 cada 10 s) en cualquier ventana; peticiones al CDN por persona-hora ≤ las de §8.9 (directo ≈ 380,
 // respaldo ≈ 1400); las pestañas sin tocar no piden nada tras 12 min.
-// Uso: node --test pruebas/api/carga.test.mjs (sin red; tarda unos segundos).
+// Calidad (N7 de la revisión: P33 salía en verde aunque la mayoría de las fichas y ventas llegaran con error): cuenta
+// lo que recibe cada cliente por ruta (código y causa del bloque en error) y exige que /api/estado, /api/hora y la
+// canónica de /api/precios lleguen bien, y que cada llamada anotada llegue al fetch (N1: un tiempo límite con
+// decimales hacía fallar llamadas sin salir). Con 100 personas y sin JUP_API_KEY, las velas, la venta y la búsqueda
+// no caben en los topes de §5.4: solo se informa. La calidad del dueño solo va en pruebas/api/dueno.test.mjs.
+// Uso: node --test pruebas/api/carga.test.mjs (sin red; tarda unos 40 s).
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 
@@ -28,6 +33,7 @@ let T = T0;
 const temporizadores = [];
 fijarReloj({ ahora: () => T, dormir: (ms) => new Promise((r) => temporizadores.push({ t: T + ms / 1000, r })) });
 const terceros = { jup: [], gt: [], dex: [], otras: [] };
+let anotadas = 0;   // llamadas a terceros que anotó el registro (las líneas de cada invocación)
 configurarRed({ fetch: fetchDeFixtures({ reloj: () => T, anotar: (u) => {
   const h = new URL(u).hostname;
   terceros[h.endsWith('jup.ag') ? 'jup' : h.includes('geckoterminal') ? 'gt' : h.includes('dexscreener') ? 'dex' : 'otras'].push(T);
@@ -82,6 +88,25 @@ const vueltas = async (n = 3) => {
 // ------------------------------------------------------------------ CDN simulado (una región)
 const cdn = new Map();
 const resultado = { invocaciones: 0, por_ruta: {}, codigos: {}, hits: 0, stale: 0, miss: 0, malas: {} };
+const recibido = {};   // tipo → {total, ok, causas}: lo que le llega al cliente (después del CDN)
+
+// El tipo de una petición: la ruta, y en /api/precios, «canonica» (lleva SOL) o «extras».
+const tipoDe = (publica) => {
+  const [camino, consulta] = publica.split('?');
+  const ruta = camino.slice('/api/'.length);
+  return ruta === 'precios' ? (consulta.includes(SOL) ? 'canonica' : 'extras') : ruta;
+};
+
+function contarRecibido(publica, x) {
+  const j = jsonDe(x);   // se lee una vez por entrada del CDN (el estado pesa ~280 KB)
+  const causa = j?.error?.causa || j?.seguridad?.error?.causa || (typeof j?.error === 'string' ? j.error.replace(/\d+ s/, 'N s') : null);
+  const tipo = tipoDe(publica);
+  const c = recibido[tipo] || (recibido[tipo] = { total: 0, ok: 0, causas: {} });
+  c.total++;
+  if (x.status === 200 && !causa) c.ok++;
+  if (causa) c.causas[`${x.status} ${causa}`] = (c.causas[`${x.status} ${causa}`] || 0) + 1;
+  return x;
+}
 
 function directivas(v) {
   const d = { max: 0, swr: 0, sie: 0 };
@@ -111,6 +136,10 @@ function guardar(publica, x) {
 }
 
 async function pedirCdn(publica) {
+  return contarRecibido(publica, await desdeCdn(publica));
+}
+
+async function desdeCdn(publica) {
   const e = cdn.get(publica);
   const edad = e ? T - e.t : Infinity;
   if (e && edad < e.max) {
@@ -293,12 +322,15 @@ const media = (l) => (l.length ? l.reduce((s, x) => s + x, 0) / l.length : 0);
 
 describe('P33 · 100 clientes durante 1 h (simulado)', () => {
   before(async () => {
-    fijarSalida(() => {});
+    fijarSalida((linea) => {
+      for (const n of Object.values(JSON.parse(linea).up || {})) anotadas += n;
+    });
     await simular();
   });
   after(() => {
     fijarReloj();
     configurarRed();
+    fijarSalida(() => {});
   });
 
   test('llamadas a terceros ≤ los topes de §5.4 en cualquier ventana', (t) => {
@@ -320,6 +352,17 @@ describe('P33 · 100 clientes durante 1 h (simulado)', () => {
       + `CDN HIT ${resultado.hits}, STALE ${resultado.stale}, MISS ${resultado.miss}; códigos ${JSON.stringify(resultado.codigos)}; 400: ${JSON.stringify(resultado.malas)}`);
     assert.ok(media(directo) <= 380, `directo: ${media(directo)}`);
     assert.ok(media(respaldo) <= 1400, `respaldo: ${media(respaldo)}`);
+  });
+
+  test('calidad: estado, hora y la canónica de /api/precios llegan bien; cada llamada anotada llegó al fetch (N1, N7)', (t) => {
+    const prop = (tipo) => (recibido[tipo]?.total ? recibido[tipo].ok / recibido[tipo].total : 0);
+    t.diagnostic(`lo que recibe el cliente (bien/total): ${Object.entries(recibido).map(([k, c]) => `${k} ${c.ok}/${c.total}`
+      + `${Object.keys(c.causas).length ? ` ${JSON.stringify(c.causas)}` : ''}`).join('; ')}`);
+    const llamadas = terceros.jup.length + terceros.gt.length + terceros.dex.length + terceros.otras.length;
+    assert.equal(anotadas, llamadas, 'el registro anotó llamadas que no llegaron al fetch');
+    assert.equal(prop('estado'), 1, '/api/estado');
+    assert.equal(prop('hora'), 1, '/api/hora');
+    assert.ok(prop('canonica') >= 0.95, `canónica de /api/precios: ${prop('canonica')}`);
   });
 
   test('las pestañas sin tocar no piden nada tras 12 min', () => {
