@@ -278,6 +278,51 @@ describe('fetch: interfaz', () => {
   });
 });
 
+describe('fetch: la portada de otra versión no pisa la copia (PWA4)', () => {
+  const html = (version, texto) => `<!doctype html><html><head><meta name="radar-version" content="${version}" data-serie="1">`
+    + `</head><body>${texto}<script type="module" src="/assets/app.${version}.js"></script></body></html>`;
+  const HTML = { 'Content-Type': 'text/html; charset=utf-8', 'Content-Encoding': 'gzip', 'Content-Length': '99' };
+
+  test('red lenta: sale la copia y la portada nueva que llega por detrás no la pisa', async () => {
+    const e = entorno({ red: async () => { await espera(120); return new Response(html('radar-otra', 'nueva'), { headers: HTML }); } });
+    await e.guardar('radar-nueva', '/', html('radar-nueva', 'vieja'), { 'Content-Type': 'text/html' });
+    const r = e.pedir('/', { mode: 'navigate' });
+    assert.match(await (await r.respuesta()).text(), /vieja/);
+    await r.fin();
+    assert.match(await (await e.enCache('radar-nueva', '/')).text(), /vieja/, 'la copia sigue siendo la de su versión');
+    // Sin conexión, la portada guardada sigue enlazando un app.js que esta caché tiene.
+    const sin = entorno({ red: async () => { throw new TypeError('sin red'); } });
+    for (const [n, c] of e.almacen) sin.almacen.set(n, c);
+    assert.match(await (await sin.pedir('/', { mode: 'navigate' }).respuesta()).text(), /app\.radar-nueva\.js/);
+  });
+
+  test('red rápida: la portada de otra versión se le da a la página, pero no se guarda', async () => {
+    const e = entorno({ red: async () => new Response(html('radar-otra', 'nueva'), { headers: HTML }) });
+    const r = e.pedir('/', { mode: 'navigate' });
+    assert.match(await (await r.respuesta()).text(), /nueva/);
+    await r.fin();
+    assert.equal(await e.enCache('radar-nueva', '/'), undefined);
+  });
+
+  test('la portada de su versión (o un HTML sin la meta) sí se guarda, sin Content-Encoding ni Content-Length', async () => {
+    const e = entorno({ red: async (url) => new Response(url.endsWith('/v1/') ? '<html>v1</html>' : html('radar-nueva', 'buena'), { headers: HTML }) });
+    for (const ruta of ['/', '/v1/']) await e.pedir(ruta, { mode: 'navigate' }).fin();
+    const copia = await e.enCache('radar-nueva', '/');
+    assert.match(await copia.text(), /buena/);
+    assert.equal(copia.headers.get('content-type'), 'text/html; charset=utf-8');
+    for (const k of ['content-encoding', 'content-length']) assert.equal(copia.headers.get(k), null, k);
+    assert.equal(await (await e.enCache('radar-nueva', '/v1/')).text(), '<html>v1</html>');
+  });
+
+  test('/assets/ que no está en su caché pero sí en la de otra versión: de esa copia, sin ir a la red', async () => {
+    const e = entorno({ red: async () => { throw new TypeError('sin red'); } });
+    await e.guardar('radar-otra', '/assets/app.radar-otra.js', 'módulo de la otra versión');
+    const r = e.pedir('/assets/app.radar-otra.js');
+    assert.equal(await (await r.respuesta()).text(), 'módulo de la otra versión');
+    assert.equal(e.pedidas.length, 0);
+  });
+});
+
 describe('fetch: caché primero', () => {
   test('/assets/, /fuentes/ e /iconos/: de la copia sin ir a la red; si no está, se pide y se guarda', async () => {
     const e = entorno({ red: async () => new Response('de la red') });

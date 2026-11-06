@@ -13,8 +13,10 @@
 // - message: SKIP_WAITING y VERSION (responde {version, serie} por el MessageChannel).
 // - fetch, en este orden (los números de la tabla de §7.2; el 2, Google Fonts, ya no existe): (1) lo que no es GET
 //   pasa; (3) otro origen pasa; (4) /version.json siempre de la red; (5) /api/estado de la red con 4 s de límite y,
-//   si no, la copia; (6) el resto de /api/ pasa; (7) /assets/, /fuentes/ e /iconos/ de la caché primero; (8) el
-//   resto, de la red con 3 s de límite y, si no, la copia. En (5) y (8) la red sigue por detrás para renovar la copia.
+//   si no, la copia; (6) el resto de /api/ pasa; (7) /assets/, /fuentes/ e /iconos/ de la caché primero (la suya y,
+//   si no está, la de otra versión); (8) el resto, de la red con 3 s de límite y, si no, la copia. En (5) y (8) la red
+//   sigue por detrás para renovar la copia, pero en (8) un HTML de otra versión no pisa la copia (PWA4: sin conexión,
+//   la portada nueva enlazaría módulos con hash que esta caché no tiene y la PWA abriría vacía).
 const VERSION = 'radar-dev';
 const SERIE = 0;
 const ACTIVOS = [];
@@ -128,6 +130,22 @@ async function deLaCopia(clave) {
   }
 }
 
+// En cualquier caché de Radar (la de otra versión, por ejemplo la de un SW nuevo que espera).
+async function deOtraCopia(req) {
+  try {
+    return (await caches.match(req, { ignoreVary: true })) || null;
+  } catch {
+    return null;
+  }
+}
+
+// La versión de una portada (<meta name="radar-version" content="…">), o null si no la lleva.
+function versionDe(html) {
+  const meta = /<meta\s[^>]*name=["']radar-version["'][^>]*>/i.exec(html);
+  const m = meta && /\scontent=["']([^"']*)["']/i.exec(meta[0]);
+  return m ? m[1] : null;
+}
+
 function sinTransporte(cabeceras) {
   const cab = new Headers(cabeceras);
   for (const k of QUITAR) cab.delete(k);
@@ -182,7 +200,7 @@ async function copiaEstado() {
 
 // ------------------------------------------------------------------ 7: con hash o que no cambian
 async function fijo(ev, req) {
-  const guardada = await deLaCopia(req);
+  const guardada = (await deLaCopia(req)) || (await deOtraCopia(req));
   if (guardada) return guardada;
   const r = await fetch(req);
   if (r.ok && r.type === 'basic' && !r.redirected) {
@@ -201,8 +219,7 @@ function interfaz(ev, req, url) {
   const terminar = porDetras(ev);
   const red = fetch(req, { cache: 'no-cache' }).then((r) => {
     if (r.ok && r.type === 'basic' && !r.redirected) {
-      const copia = r.clone();
-      terminar(caches.open(VERSION).then((c) => c.put(clave, copia)));
+      terminar(guardarInterfaz(clave, r.clone()));
     } else {
       terminar();
     }
@@ -222,4 +239,20 @@ function interfaz(ev, req, url) {
     }
     return Response.error();
   })();
+}
+
+// La copia de una página de la interfaz. Un HTML de otra versión (la portada de un despliegue posterior que llega
+// por detrás) se le da a la página, pero no se guarda: la guarda el SW de su versión al instalarse (PWA4).
+async function guardarInterfaz(clave, r) {
+  try {
+    const cache = await caches.open(VERSION);
+    if (!/text\/html/i.test(r.headers.get('Content-Type') || '')) {
+      await cache.put(clave, r);
+      return;
+    }
+    const texto = await r.text();
+    const version = versionDe(texto);
+    if (version !== null && version !== VERSION) return;
+    await cache.put(clave, new Response(texto, { status: r.status, statusText: r.statusText, headers: sinTransporte(r.headers) }));
+  } catch { /* sin copia: la próxima vez */ }
 }
