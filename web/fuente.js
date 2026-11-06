@@ -2342,10 +2342,12 @@ function correrEstado(e, d) {
   for (const a of arr(e.alertas)) if (esObj(a) && typeof a.t === 'number') a.fecha = fechaCR(a.t);
 }
 
-// Lo que Pro no tiene (R1 y §6.5 de la v3): «X en vivo», la revisión de Claude (también en las fuentes), alertas del
-// servidor y posiciones. Queda como lo manda /api/estado.
+// Lo que Pro no tiene (R1 y §6.5 de la v3): «X en vivo», la revisión de Claude (también la de cada moneda y en las
+// fuentes), alertas del servidor y posiciones. Queda como lo manda /api/estado. Los archivos de web/demo/ ya vienen
+// sin nada de esto (S6: se publican tal cual en /demo/); esto es por si una grabación nueva lo trajera.
 function sinLoPrivado(e) {
   e.x = { actualizado: null, fuente: null, monedas: [], noticias: [], tendencias: [], ttwo: null };
+  for (const c of arr(e.candidatos)) if (esObj(c) && 'x' in c) c.x = null;
   e.posiciones = [];
   e.alertas = [];
   e.fuentes = arr(e.fuentes).filter((f) => !(esObj(f) && /^X\b|claude/i.test(String(f.nombre ?? ''))));

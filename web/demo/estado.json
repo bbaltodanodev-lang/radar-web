@@ -1104,14 +1104,7 @@
    "tema": "",
    "origen": "Jupiter",
    "explota": false,
-   "x": {
-    "tono": "promo",
-    "resumen": "Token de la casa de apuestas 1win listado en Meteora: 1,15 M USD/h, pero freeze activo y 85 % en manos de pocos.",
-    "enlace": "https://x.com/1winToken/status/2117367105431445875",
-    "menciones": 1,
-    "organico": true,
-    "sentimiento": "mixto"
-   },
+   "x": null,
    "puntuacion": 45,
    "nivel": "debil",
    "senal": "cuidado",
@@ -1215,14 +1208,7 @@
    "tema": "",
    "origen": "Jupiter",
    "explota": false,
-   "x": {
-    "tono": "noticia",
-    "resumen": "Acción tokenizada de Take-Two (Backpack): 880 mil USD/h y 95 mil holders con el marketing de GTA VI.",
-    "enlace": "https://x.com/T_stefan06/status/2117307416648036828",
-    "menciones": 0,
-    "organico": true,
-    "sentimiento": "positivo"
-   },
+   "x": null,
    "puntuacion": 45,
    "nivel": "debil",
    "senal": "cuidado",
@@ -1532,14 +1518,7 @@
    "tema": "GTA",
    "origen": "Jupiter",
    "explota": false,
-   "x": {
-    "tono": "meme",
-    "resumen": "Meme de GTA con 944 mil USD de capitalización y 5.600 holders; volumen flojo (3.800 USD/h).",
-    "enlace": "https://x.com/IGN/status/2117344997632876917",
-    "menciones": 0,
-    "organico": false,
-    "sentimiento": "positivo"
-   },
+   "x": null,
    "puntuacion": 43,
    "nivel": "debil",
    "senal": "cuidado",
@@ -3410,334 +3389,15 @@
  ],
  "coingecko": [],
  "x": {
-  "actualizado": "2026-11-03T12:14:00-06:00",
-  "fuente": "Revisión de Claude en X (solo lectura)",
-  "monedas": [
-   {
-    "ticker": "Darth",
-    "contrato": "7xgnrvzn6DvfdzFcpLuybg2GQwHg933Np5kMjx4qpump",
-    "tema": "Tendencias",
-    "menciones": 3,
-    "organico": false,
-    "sentimiento": "mixto",
-    "tono": "promo",
-    "resumen": "Darth Vader en Pump.fun: 8 min, 229 mil USD en 1 h, pero 76 bundlers y solo bots de señales en X.",
-    "enlace": "https://x.com/search?q=%24Darth&f=live"
-   },
-   {
-    "ticker": "iNu",
-    "contrato": "7BLLC5BgBjAKNDd3h3ktYrfMoFC4nTXhNA3hdB39LUxT",
-    "tema": "Cripto",
-    "menciones": 3,
-    "organico": false,
-    "sentimiento": "mixto",
-    "tono": "promo",
-    "resumen": "10 min en el launchpad Float: 150 mil USD/h y 153 holders, pero casi todo es volumen de bots.",
-    "enlace": "https://x.com/bitecong/status/2117369749592330375"
-   },
-   {
-    "ticker": "FLOAT10",
-    "contrato": "4o2eZbiY8iAwh39Kp1QTuWLKtype5vFJkN3MKo4PUDni",
-    "tema": "Cripto",
-    "menciones": 4,
-    "organico": false,
-    "sentimiento": "mixto",
-    "tono": "promo",
-    "resumen": "Índice del launchpad Float de 15 min; Larpcheckbot le da 46/100 por promesas de airdrop sin probar.",
-    "enlace": "https://x.com/Larpcheckbot/status/2117369622500397384"
-   },
-   {
-    "ticker": "Daisuke",
-    "contrato": "3oEMST7PYBrJs6KcXddeuqaSsLYs8qZpEPWaUGdgpump",
-    "tema": "Cripto",
-    "menciones": 8,
-    "organico": false,
-    "sentimiento": "mixto",
-    "tono": "promo",
-    "resumen": "Pump.fun de 30 min, +1.000 % en 1 h y 616 holders, pero se vende más de lo que se compra y solo lo mueven canales de calls.",
-    "enlace": "https://x.com/search?q=%24Daisuke&f=live"
-   },
-   {
-    "ticker": "1WIN",
-    "contrato": "FjPKUGnF5zBpdEv18gT8FJCtxh3MKrFkoeYekgYr1win",
-    "tema": "Cripto",
-    "menciones": 1,
-    "organico": true,
-    "sentimiento": "mixto",
-    "tono": "promo",
-    "resumen": "Token de la casa de apuestas 1win listado en Meteora: 1,15 M USD/h, pero freeze activo y 85 % en manos de pocos.",
-    "enlace": "https://x.com/1winToken/status/2117367105431445875"
-   },
-   {
-    "ticker": "Apple",
-    "contrato": "AxmyThxo7UGWsBYgYRw4tVUZzV6JqsNjB5nLfaTipump",
-    "tema": "Economía",
-    "menciones": 0,
-    "organico": false,
-    "sentimiento": "mixto",
-    "tono": "noticia",
-    "resumen": "Copias de Apple Coin tras los resultados de Apple; ninguna pasa de 1.100 USD de volumen.",
-    "enlace": "https://x.com/WatcherGuru/status/2117369430879727829"
-   },
-   {
-    "ticker": "Nuke",
-    "contrato": "37fwZFAmJqSes9YjcRmw7QQehu7o33ZqVGzSTzAqpump",
-    "tema": "Rumor",
-    "menciones": 1,
-    "organico": false,
-    "sentimiento": "negativo",
-    "tono": "noticia",
-    "resumen": "Moneda sobre el rumor nuclear contra Irán; 25 min de vida, sin compradores y 2.500 USD de capitalización.",
-    "enlace": "https://x.com/search?q=%24Nuke&f=live"
-   },
-   {
-    "ticker": "TTWO",
-    "contrato": "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
-    "tema": "Tendencias",
-    "menciones": 0,
-    "organico": true,
-    "sentimiento": "positivo",
-    "tono": "noticia",
-    "resumen": "Acción tokenizada de Take-Two (Backpack): 880 mil USD/h y 95 mil holders con el marketing de GTA VI.",
-    "enlace": "https://x.com/T_stefan06/status/2117307416648036828"
-   },
-   {
-    "ticker": "GTA",
-    "contrato": "BsbsB3WLq7vbY5En3MBCAsTrcwaCxNKY2Mp5pGuLpump",
-    "tema": "Tendencias",
-    "menciones": 0,
-    "organico": false,
-    "sentimiento": "positivo",
-    "tono": "meme",
-    "resumen": "Meme de GTA con 944 mil USD de capitalización y 5.600 holders; volumen flojo (3.800 USD/h).",
-    "enlace": "https://x.com/IGN/status/2117344997632876917"
-   }
-  ],
-  "noticias": [
-   {
-    "tema": "Guerra",
-    "titulo": "Israel avisa a EE. UU. que Irán evalúa usar armas químicas",
-    "fuente": "NYT vía Kobeissi",
-    "hora": "03-11 12:00",
-    "enlace": "https://x.com/KobeissiLetter/status/2117678260829945967",
-    "impacto": "alto"
-   },
-   {
-    "tema": "Trump",
-    "titulo": "Trump firma con Groenlandia y Dinamarca más presencia militar de EE. UU.",
-    "fuente": "Reuters",
-    "hora": "03-11 12:01",
-    "enlace": "https://x.com/Reuters/status/2117678683481686079",
-    "impacto": "alto"
-   },
-   {
-    "tema": "Trump",
-    "titulo": "Trump pacta con Netanyahu terminar la ayuda militar directa de 4.000 M",
-    "fuente": "Varias cuentas",
-    "hora": "03-11 07:45",
-    "enlace": "https://x.com/EricLDaugh/status/2117614156538941475",
-    "impacto": "alto"
-   },
-   {
-    "tema": "Guerra",
-    "titulo": "EE. UU. aprueba el borrador de acuerdo con Irán presentado por Catar",
-    "fuente": "BRICS News",
-    "hora": "03-11 07:31",
-    "enlace": "https://x.com/BRICSinfo/status/2117610696485523711",
-    "impacto": "alto"
-   },
-   {
-    "tema": "Cripto",
-    "titulo": "Binance dice que recuperó el 95 % de los tokens del hackeo",
-    "fuente": "Reuters",
-    "hora": "03-11 06:10",
-    "enlace": "https://x.com/Reuters/status/2117590111885951276",
-    "impacto": "alto"
-   },
-   {
-    "tema": "Guerra",
-    "titulo": "La Guardia Revolucionaria dice que atacó 3 petroleros en Ormuz",
-    "fuente": "BRICS News (IRGC)",
-    "hora": "03-11 05:27",
-    "enlace": "https://x.com/BRICSinfo/status/2117579475755966891",
-    "impacto": "alto"
-   },
-   {
-    "tema": "Política",
-    "titulo": "Rusia ya prepara una cumbre Trump-Putin-Xi en noviembre",
-    "fuente": "BRICS News",
-    "hora": "03-11 04:48",
-    "enlace": "https://x.com/BRICSinfo/status/2117569563416039756",
-    "impacto": "alto"
-   },
-   {
-    "tema": "Guerra",
-    "titulo": "EE. UU. confirma ataques «defensivos» contra objetivos iraníes en Ormuz",
-    "fuente": "AP",
-    "hora": "02-11 19:55",
-    "enlace": "https://x.com/AP/status/2117435447496310937",
-    "impacto": "alto"
-   },
-   {
-    "tema": "Guerra",
-    "titulo": "Corea del Norte prueba misiles con ojivas de racimo",
-    "fuente": "BRICS News",
-    "hora": "02-11 19:49",
-    "enlace": "https://x.com/BRICSinfo/status/2117434058661831157",
-    "impacto": "medio"
-   },
-   {
-    "tema": "Economía",
-    "titulo": "Apple prevé menos margen en Navidad por el costo de la memoria",
-    "fuente": "Reuters",
-    "hora": "02-11 20:00",
-    "enlace": "https://x.com/Reuters/status/2117436808501821468",
-    "impacto": "medio"
-   },
-   {
-    "tema": "Economía",
-    "titulo": "El petróleo sube tras el ataque de EE. UU. en Qeshm",
-    "fuente": "Reuters",
-    "hora": "02-11 19:50",
-    "enlace": "https://x.com/Reuters/status/2117434118862516380",
-    "impacto": "alto"
-   },
-   {
-    "tema": "Guerra",
-    "titulo": "Funcionarios de EE. UU. confirman al WSJ el ataque en Qeshm",
-    "fuente": "WSJ vía HormuzLetter",
-    "hora": "02-11 19:20",
-    "enlace": "https://x.com/HormuzLetter/status/2117426597774901458",
-    "impacto": "alto"
-   }
-  ],
-  "tendencias": [
-   {
-    "tema": "Tendencias",
-    "texto": "Glóbulos rojos fosilizados en un dinosaurio de 115 millones de años",
-    "enlace": "https://x.com/Polymarket/status/2117389862194303150"
-   },
-   {
-    "tema": "Tendencias",
-    "texto": "Edits de un Anakin y una familia Skywalker Sith alternativos",
-    "enlace": "https://x.com/_Critx/status/2116988814556340640"
-   },
-   {
-    "tema": "Social",
-    "texto": "Debate viral: ¿los niños grandes arruinan Halloween pidiendo dulces?",
-    "enlace": "https://x.com/libsoftiktok/status/2116938706024309158"
-   },
-   {
-    "tema": "TikTok",
-    "texto": "Bebé da sus primeros pasos en una guardería (66 mil likes)",
-    "enlace": "https://x.com/Gracelead346/status/2116935900928332121"
-   },
-   {
-    "tema": "Tendencias",
-    "texto": "Le pide a su profesor IA que deletree seventeen (64 mil likes)",
-    "enlace": "https://x.com/huskirl/status/2116941001335947635"
-   },
-   {
-    "tema": "Tendencias",
-    "texto": "Todo lo que hace IShowSpeed se vuelve meme",
-    "enlace": "https://x.com/1xeraz/status/2116865630431232046"
-   },
-   {
-    "tema": "Tendencias",
-    "texto": "GTA 6: tranvías en Barcelona y Nike AF1 de Travis Scott el 19-11",
-    "enlace": "https://x.com/JustFreshKicks/status/2117277607297425416"
-   },
-   {
-    "tema": "Tendencias",
-    "texto": "Anthropic prohíbe a Claude Code recrear videojuegos existentes",
-    "enlace": "https://x.com/Polymarket/status/2116912435281949001"
-   }
-  ],
-  "ttwo": "TTWO: resultados el 9-11 (en 7 días) y GTA VI el 19-11 (en 17 días); el marketing de GTA VI llega a Barcelona, Varsovia y Argentina, pero el Nasdaq 100 entró en corrección."
+  "actualizado": null,
+  "fuente": null,
+  "monedas": [],
+  "noticias": [],
+  "tendencias": [],
+  "ttwo": null
  },
  "posiciones": [],
- "alertas": [
-  {
-   "id": 1793749652904,
-   "t": 1793749652.904,
-   "fecha": "03-11-2026 17:47:32",
-   "tipo": "nueva",
-   "nivel": "aviso",
-   "activo": "BQ3yawMJwU7RCoFagJ3Go7AYMBDxzeNAKiRC2qTbpump",
-   "titulo": "Mini Pekka ($Pekka) nueva, +320.1% en 1 h",
-   "texto": "pump.fun/coin/BQ3yawMJwU7RCoFagJ3Go7AYMBDxzeNAKiRC2qTbpump · x.com/search?q=%24Pekka"
-  },
-  {
-   "id": 1793749652901,
-   "t": 1793749652.901,
-   "fecha": "03-11-2026 17:47:32",
-   "tipo": "nueva",
-   "nivel": "aviso",
-   "activo": "8jzaPWdXXmofqBSFUcshRcDE4vsnFZgtcBsoSqmepump",
-   "titulo": "AMD mascot ($CHANXIN) nueva, +958.2% en 1 h",
-   "texto": "pump.fun/coin/8jzaPWdXXmofqBSFUcshRcDE4vsnFZgtcBsoSqmepump · x.com/search?q=%24CHANXIN"
-  },
-  {
-   "id": 1793741547300,
-   "t": 1793741547.3,
-   "fecha": "03-11-2026 15:32:27",
-   "tipo": "nueva",
-   "nivel": "aviso",
-   "activo": "BHzH8z58Vx2WiKBR2AGCNfYm54s1YnqHr8Z1YxS3pump",
-   "titulo": "Main ($MAIN) nueva, +242.5% en 1 h",
-   "texto": "pump.fun/coin/BHzH8z58Vx2WiKBR2AGCNfYm54s1YnqHr8Z1YxS3pump · x.com/search?q=%24MAIN"
-  },
-  {
-   "id": 1793741547297,
-   "t": 1793741547.297,
-   "fecha": "03-11-2026 15:32:27",
-   "tipo": "nueva",
-   "nivel": "aviso",
-   "activo": "JcPLcB4WN61b2i6cZctiXW2R9AYCAKCQo6tqFVNpump",
-   "titulo": "Pog ($Pog) nueva, +667.6% en 1 h",
-   "texto": "pump.fun/coin/JcPLcB4WN61b2i6cZctiXW2R9AYCAKCQo6tqFVNpump · x.com/search?q=%24Pog"
-  },
-  {
-   "id": 1793741547295,
-   "t": 1793741547.295,
-   "fecha": "03-11-2026 15:32:27",
-   "tipo": "nueva",
-   "nivel": "aviso",
-   "activo": "GYG9ezuhhUzq4p68K4a2phhHW9qZqTXaPimgp8NWpump",
-   "titulo": "Sexbot ($SEXBOT) nueva, +3113.6% en 1 h",
-   "texto": "pump.fun/coin/GYG9ezuhhUzq4p68K4a2phhHW9qZqTXaPimgp8NWpump · x.com/search?q=%24SEXBOT"
-  },
-  {
-   "id": 1793741547292,
-   "t": 1793741547.292,
-   "fecha": "03-11-2026 15:32:27",
-   "tipo": "nueva",
-   "nivel": "aviso",
-   "activo": "AxPzkSJKU3ACqZu7qpq8ov29g4BENZBM4SAZwUUUFo8M",
-   "titulo": "Mag Screenland ($Mag) nueva, +575.5% en 1 h",
-   "texto": "pump.fun/coin/AxPzkSJKU3ACqZu7qpq8ov29g4BENZBM4SAZwUUUFo8M · x.com/search?q=%24Mag"
-  },
-  {
-   "id": 1793734978537,
-   "t": 1793734978.537,
-   "fecha": "03-11-2026 13:42:58",
-   "tipo": "nueva",
-   "nivel": "aviso",
-   "activo": "EH4bCJWryz6icbQAGJB51RKiD38XvSNumsdFKjFwpump",
-   "titulo": "longcat ($long) nueva, +1381.9% en 1 h",
-   "texto": "pump.fun/coin/EH4bCJWryz6icbQAGJB51RKiD38XvSNumsdFKjFwpump · x.com/search?q=%24long"
-  },
-  {
-   "id": 1793734137975,
-   "t": 1793734137.975,
-   "fecha": "03-11-2026 13:28:57",
-   "tipo": "nueva",
-   "nivel": "aviso",
-   "activo": "Hu5Qdto25NKcUepDxZYRjkJigU1UX4vGrxDeomt2TYo5",
-   "titulo": "Satoshi Coin ($Satoshi) nueva, +2333.2% en 1 h",
-   "texto": "pump.fun/coin/Hu5Qdto25NKcUepDxZYRjkJigU1UX4vGrxDeomt2TYo5 · x.com/search?q=%24Satoshi"
-  }
- ],
+ "alertas": [],
  "fuentes": [
   {
    "nombre": "Binance spot",
@@ -3788,12 +3448,6 @@
    "error": ""
   },
   {
-   "nombre": "X (revisión de Claude)",
-   "estado": "ok",
-   "ultimo": 1793729626.9,
-   "error": ""
-  },
-  {
    "nombre": "Jupiter (precios)",
    "estado": "ok",
    "ultimo": 1793749996.0,
@@ -3841,7 +3495,7 @@
    "fallos": 0
   },
   "x": {
-   "edad_s": 20360
+   "edad_s": null
   }
  },
  "sse_activas": 1

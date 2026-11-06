@@ -14,7 +14,7 @@ data: {"ahora":1793749992.5,"m":{"FeeTok3nZ9vQm2LpXr7Wd5Hs8KcBn4Ya6Ut1Je3Gq9":{"
 
 event: fuentes
 id: 9123
-data: {"ahora":1793749999.5,"jup":{"edad_s":3.5,"cada_s":6,"llamadas_10s":3,"restantes":2,"pausa_s":0,"fallos":0},"dex":{"edad_s":7.5,"cada_s":30,"pausa_s":0,"fallos":0},"gt":{"edad_s":6.5,"llamadas_min":2,"pausa_s":0,"fallos":0},"x":{"edad_s":20360}}
+data: {"ahora":1793749999.5,"jup":{"edad_s":3.5,"cada_s":6,"llamadas_10s":3,"restantes":2,"pausa_s":0,"fallos":0},"dex":{"edad_s":7.5,"cada_s":30,"pausa_s":0,"fallos":0},"gt":{"edad_s":6.5,"llamadas_min":2,"pausa_s":0,"fallos":0},"x":{"edad_s":null}}
 
 event: precios
 id: 9124
@@ -30,7 +30,7 @@ data: {"ahora":1793750009.0,"m":{"FeeTok3nZ9vQm2LpXr7Wd5Hs8KcBn4Ya6Ut1Je3Gq9":{"
 
 event: fuentes
 id: 9127
-data: {"ahora":1793750009.5,"jup":{"edad_s":1.5,"cada_s":6,"llamadas_10s":3,"restantes":2,"pausa_s":0,"fallos":0},"dex":{"edad_s":17.5,"cada_s":30,"pausa_s":0,"fallos":0},"gt":{"edad_s":16.5,"llamadas_min":2,"pausa_s":0,"fallos":0},"x":{"edad_s":20370}}
+data: {"ahora":1793750009.5,"jup":{"edad_s":1.5,"cada_s":6,"llamadas_10s":3,"restantes":2,"pausa_s":0,"fallos":0},"dex":{"edad_s":17.5,"cada_s":30,"pausa_s":0,"fallos":0},"gt":{"edad_s":16.5,"llamadas_min":2,"pausa_s":0,"fallos":0},"x":{"edad_s":null}}
 
 event: precios
 id: 9128
@@ -42,19 +42,11 @@ data: {"ahora":1793750016.0}
 
 event: fuentes
 id: 9130
-data: {"ahora":1793750019.5,"jup":{"edad_s":5.5,"cada_s":6,"llamadas_10s":3,"restantes":2,"pausa_s":0,"fallos":0},"dex":{"edad_s":27.5,"cada_s":30,"pausa_s":0,"fallos":0},"gt":{"edad_s":26.5,"llamadas_min":2,"pausa_s":0,"fallos":0},"x":{"edad_s":20380}}
+data: {"ahora":1793750019.5,"jup":{"edad_s":5.5,"cada_s":6,"llamadas_10s":3,"restantes":2,"pausa_s":0,"fallos":0},"dex":{"edad_s":27.5,"cada_s":30,"pausa_s":0,"fallos":0},"gt":{"edad_s":26.5,"llamadas_min":2,"pausa_s":0,"fallos":0},"x":{"edad_s":null}}
 
 event: precios
 id: 9131
 data: {"ahora":1793750020.4,"sol":[93.2904,1793750020.0],"m":{"FeeTok3nZ9vQm2LpXr7Wd5Hs8KcBn4Ya6Ut1Je3Gq9":[0.0310611,1793750020.0,"j",0.13,2.09],"DDmGnuvroxVrb7CSyjYcezFU8gnAfhKasg4ZZezmpump":[0.0028743,1793750012.0,"j",0.98,16.33],"AMDzz9YkqLm3VfXr8Tn2PbWs6HcGdJe4uQa7oR5tpump":[0.00286386,1793750020.0,"j",0.64,12.47],"GATOxyPMb4Ts9dEXq1aQvTMuHk2ScZbD7nRuTfLwpump":[0.00045139,1793750020.0,"j",2.05,8.81],"9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump":[0.0449802,1793749999.2,"j",-0.62,4.74],"EJAxERvKU4kEVXn3NarjvRtgaMaJyP9ZuMeKA7JJpump":[0.00370819,1793750005.6,"j",0.68,2.53],"33jENUQnjoitkMFpvNJcSHyLAHFWJuHwT6E3E8CNpump":[0.00175148,1793750010.0,"j",-1.52,8.67],"Hg5Ja55T5wESq4vyFoiVCMeHXtGyVA69X2UHq8hgpump":[0.00410779,1793749998.8,"j",-0.09,-1.02],"C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump":[0.0110427,1793749992.8,"j",-0.25,-1.66],"FjPKUGnF5zBpdEv18gT8FJCtxh3MKrFkoeYekgYr1win":[0.0549446,1793749988.0,"j",-1.49,-1.1],"TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo":[196.103,1793750008.4,"j",0.14,0.27],"nxPqZ4F7ux8Vph5NFu25rEP6Kx9Gr1U6Fmj36Rjpump":[0.00686302,1793749990.0,"s",1.47,-1.03],"GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump":[0.000183934,1793750006.0,"j",-3.48,-12.85],"BsbsB3WLq7vbY5En3MBCAsTrcwaCxNKY2Mp5pGuLpump":[0.000919598,1793749908.8,"s",-3.17,-3.35],"HsprHxBRgiVaQdRf3TnKNuZZtaX9JUSPgMFdAkk6pump":[0.0103455,1793750012.0,"j",-0.89,-7.78],"BQ3yawMJwU7RCoFagJ3Go7AYMBDxzeNAKiRC2qTbpump":[2.23681e-05,1793750006.8,"j",36.75,405.65],"6Na6huTtPekKeeJpmtpq8mw2ZVAC2qCaRBj8KeB4pump":[9.98511e-05,1793750003.2,"j",-15.55,59.98],"8jzaPWdXXmofqBSFUcshRcDE4vsnFZgtcBsoSqmepump":[1.79013e-05,1793750011.2,"j",-35.83,465.46],"BoTsQk5mW8nY3pLrT6vZ2cXa9dFgHjK4uE7sR1iNpump":[2.18564e-05,1793750020.0,"j",4.06,140.0],"FnNMqKryQx7ewNRuo4ZLb6oyyzYAxKQfFGDyZeyfpump":[1.34313e-05,1793749982.8,"s",12.42,55.84],"ANSMARfXJM1m3PBHjJGJShmj2F29CPTk7Zc5Cw1xJB7D":[2.33627e-05,1793749990.8,"s",6.15,203.37],"CEMEy7jkeytkxq3qYjaKyQnKiUdHAMJDM1B1tv2Upump":[1.74823e-05,1793749996.8,"s",16.6,240.17],"697qJWKHWoAmPWioDEQvJ4P4C9UjuWYLvYK5nA5Mpump":[3.5489e-05,1793750011.6,"j",-34.69,401.17],"2h6No4wqsn2ckqsWR2JFp1wMF5fiKuJinEQPneT9mdn3":[5.97748e-05,1793750008.8,"j",-15.14,31.0],"EfRnwABuWZKxri55se639twy4jy3FRgYfri7wLJ5pump":[4.96186e-05,1793750002.4,"j",-29.05,65.3],"BgsoS8jassxtUcwFZoT7FBnUSSSi3uKEuEo7GbS37eKB":[3.50188e-05,1793750004.0,"j",53.88,522.5],"TinyPoo1x8Ws3QaLm9Ve2Rt6Yb4Nc7Hd5Kf1Jg2pump":[3.98776e-07,1793750020.0,"j",-3.54,-3.26],"DTmP2zzzakbV99e41nzCKp7BosgzHo63FNpUG88Dpump":[1.18379e-05,1793750011.2,"j",18.52,13.54],"Atx2em75jESFb1WEfiW2h72dsmkqu2CrSi3EVkpTpump":[1.14802e-05,1793749998.4,"s",8.73,141.28],"AxPzkSJKU3ACqZu7qpq8ov29g4BENZBM4SAZwUUUFo8M":[0.000108981,1793749992.4,"s",11.81,-14.32],"pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn":[0.00437036,1793750011.6,"j",-0.11,-0.09]}}
-
-event: alerta
-id: 9132
-data: {"id":1793750020400,"t":1793750020.4,"fecha":"03-11-2026 17:53:40","tipo":"seguida","nivel":"aviso","activo":"GATOxyPMb4Ts9dEXq1aQvTMuHk2ScZbD7nRuTfLwpump","titulo":"SÍ: GATO","texto":"Con $100 en Pump.fun necesita +3,1 %. Peor caso 1 de 20 (1 h): −$21. No es consejo.","m":100,"app":"pumpfun"}
-
-event: alerta
-id: 9133
-data: {"id":1793750021000,"t":1793750021.0,"fecha":"03-11-2026 17:53:41","tipo":"riesgo","nivel":"riesgo","activo":"697qJWKHWoAmPWioDEQvJ4P4C9UjuWYLvYK5nA5Mpump","titulo":"VALOR se desploma","texto":"−34,7 % en 5 min"}
 
 event: actividad
 id: 9134
@@ -70,7 +62,7 @@ data: {"ahora":1793750029.0,"m":{"FeeTok3nZ9vQm2LpXr7Wd5Hs8KcBn4Ya6Ut1Je3Gq9":{"
 
 event: fuentes
 id: 9137
-data: {"ahora":1793750029.5,"jup":{"edad_s":3.5,"cada_s":6,"llamadas_10s":3,"restantes":2,"pausa_s":0,"fallos":0},"dex":{"edad_s":7.5,"cada_s":30,"pausa_s":0,"fallos":0},"gt":{"edad_s":36.5,"llamadas_min":2,"pausa_s":0,"fallos":0},"x":{"edad_s":20390}}
+data: {"ahora":1793750029.5,"jup":{"edad_s":3.5,"cada_s":6,"llamadas_10s":3,"restantes":2,"pausa_s":0,"fallos":0},"dex":{"edad_s":7.5,"cada_s":30,"pausa_s":0,"fallos":0},"gt":{"edad_s":36.5,"llamadas_min":2,"pausa_s":0,"fallos":0},"x":{"edad_s":null}}
 
 event: ronda
 id: 9138
