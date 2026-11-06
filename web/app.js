@@ -2152,14 +2152,20 @@ function puntosGrafico(c) {
   return null;
 }
 const tituloGrafico = (l) => (!LARGOS.has(l) ? 'Última hora' : l === 'd7' ? 'Últimos 7 días' : `Últimas ${LAPSO[l].corto}`);
-function haceRango(s) {
-  if (s >= 2 * 86400) { const d = s / 86400; return `hace ${Number.isInteger(d) ? d : M.fmtNum(d, 1)}${NB}d`; }
-  if (s >= 3600) { const h = s / 3600; return `hace ${Number.isInteger(h) ? h : M.fmtNum(h, 1)}${NB}h`; }
-  return `hace ${Math.round(s / 60)}${NB}min`;
+// «8 min», «1,5 h», «3,5 d»: lo que cubre un trozo del gráfico.
+function lapsoTxt(s) {
+  if (s >= 2 * 86400) { const d = s / 86400; return `${Number.isInteger(d) ? d : M.fmtNum(d, 1)}${NB}d`; }
+  if (s >= 3600) { const h = s / 3600; return `${Number.isInteger(h) ? h : M.fmtNum(h, 1)}${NB}h`; }
+  return `${Math.max(1, Math.round(s / 60))}${NB}min`;
 }
+const haceRango = (s) => `hace ${lapsoTxt(s)}`;
 // Gráfico SVG (§4.23.2): verde si sube y rojo si baja, máx. y mín. encima, raya punteada en el precio del inicio del
-// lapso y eje de horas. `cambioLapso`: la cifra de la cabecera para ese lapso, si la hay (una sola cifra para lo mismo).
-function dibujarGrafico(g, l, cambioLapso, titulo, sinVelas = false) {
+// lapso y eje de horas, de «hace {rango}» a «ahora», a la misma escala que el trazo. `cifra`: {p, joven}, la cifra de
+// la cabecera para ese lapso (una sola cifra para lo mismo) y si la moneda es más joven que el lapso.
+// Si la serie no llega al inicio del lapso (moneda joven o historial corto), la raya es su primer precio y nunca se
+// rotula «en {lapso}» con los extremos del trazo: va la cifra del lapso (si se sabe), «desde que nació» (la de la
+// tabla «Lapsos») o lo que de verdad cubre el gráfico («+5,3 % en 8 min»).
+function dibujarGrafico(g, l, cifra, titulo, sinVelas = false) {
   const tit = `<h4>${esc(titulo)}</h4>`;
   if (!g) return `${tit}<p class="t3">${!LARGOS.has(l) ? 'Sin historial de la última hora.' : sinVelas ? 'Sin velas de este lapso para esta moneda.' : 'El gráfico de este lapso llega en unos segundos.'}</p>`;
   const { pts, origen, rango } = g;
@@ -2171,36 +2177,60 @@ function dibujarGrafico(g, l, cambioLapso, titulo, sinVelas = false) {
   const r = max - min;
   const y = (v) => (r > 0 ? 14 + (H - 28) * (1 - (v - min) / r) : H / 2);
   const linea = pts.map(([fx, v], i) => `${i ? 'L' : 'M'}${(fx * W).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+  const n = pts.length;
   const x0 = (pts[0][0] * W).toFixed(1);
-  const x1 = (pts[pts.length - 1][0] * W).toFixed(1);
+  const x1 = (pts[n - 1][0] * W).toFixed(1);
   const area = `${linea}L${x1} ${H}L${x0} ${H}Z`;
-  // La raya punteada marca el precio del inicio del lapso (o del principio del gráfico, si el lapso es más largo).
-  const desdeS = Math.min(rango, LAPSO[l].h * 3600);
-  const fx0 = 1 - desdeS / rango;
-  const refP = pts.find(([fx]) => fx >= fx0 - 1e-9) || pts[0];
-  const ini = refP[1];
-  const fin = pts[pts.length - 1][1];
+  const fin = pts[n - 1][1];
   const cubre = (1 - pts[0][0]) * rango;
-  const ch = num(cambioLapso) ? cambioLapso : (fin / ini - 1) * 100;
-  const enTxt = `en ${LAPSO[l].corto}`;
+  const paso = n > 1 ? ((pts[n - 1][0] - pts[0][0]) * rango) / (n - 1) : 0;
+  const desdeS = Math.min(rango, LAPSO[l].h * 3600);
+  const p = cifra && num(cifra.p) ? cifra.p : null;
+  const joven = !!(cifra && cifra.joven);
+  // ¿La serie llega al inicio del lapso? Con un paso de margen: la primera vela abre a esa hora.
+  const llega = !joven && cubre + Math.max(60, paso) >= desdeS;
+  let fxRef;
+  let ini;
+  let raya;
+  let ch;
+  let enTxt;
+  if (llega) {
+    fxRef = 1 - desdeS / rango;
+    ini = (pts.find(([fx]) => fx >= fxRef - 1e-9) || pts[0])[1];
+    raya = `La raya punteada es el precio de ${haceRango(desdeS)}.`;
+    ch = p ?? (fin / ini - 1) * 100;
+    enTxt = `en ${LAPSO[l].corto}`;
+  } else {
+    fxRef = pts[0][0];
+    ini = pts[0][1];
+    raya = `La raya punteada es el primer precio, de ${haceRango(cubre)}.`;
+    if (joven) { ch = p; enTxt = p === null ? `no existía hace ${LAPSO[l].corto}` : 'desde que nació'; }
+    else if (p !== null) { ch = p; enTxt = `en ${LAPSO[l].corto}`; }
+    else { ch = (fin / ini - 1) * 100; enTxt = `en ${lapsoTxt(cubre)}`; }
+  }
+  const cifraTxt = ch === null ? enTxt : `${pct(ch)} ${enTxt}`;
   // El color es el de la cifra que se escribe debajo (y en la cabecera): nunca dos señales distintas.
   const k = cls(ch);
-  const refX = (fx0 * W).toFixed(1);
-  return `${tit}<div class="grafico ${k}"><div class="g-caja"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Precio, ${esc(titulo.toLowerCase())}: ${esc(pct(ch))} ${enTxt}">
+  const refX = (fxRef * W).toFixed(1);
+  return `${tit}<div class="grafico ${k}"><div class="g-caja"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Precio, ${esc(titulo.toLowerCase())}: ${esc(cifraTxt)}">
       <line class="guia" x1="0" x2="${W}" y1="${H - 0.5}" y2="${H - 0.5}" vector-effect="non-scaling-stroke"/>
       <path class="ref" d="M${refX} ${y(ini).toFixed(1)}H${W}" vector-effect="non-scaling-stroke"/>
       <path class="area" d="${area}"/>
       <path class="linea" d="${linea}" vector-effect="non-scaling-stroke"/></svg>
       <span class="g-max num">máx. ${precio(max)}</span><span class="g-min num">mín. ${precio(min)}</span></div>
-    <div class="eje num"><span>${haceRango(Math.max(cubre, 60))}</span><span>${haceRango(Math.max(cubre, 60) / 2)}</span><span>ahora</span></div>
-    <div class="g-pie"><span>La raya punteada es el precio de ${haceRango(desdeS)}.</span><span class="num ${cls(ch)}">${pct(ch)} ${enTxt}</span></div>
+    <div class="eje num"><span>${haceRango(rango)}</span><span>${haceRango(rango / 2)}</span><span>ahora</span></div>
+    <div class="g-pie"><span>${raya}</span><span class="${ch === null ? 't3' : `num ${k}`}">${esc(cifraTxt)}</span></div>
     <p class="g-origen">${esc(origen)}</p></div>`;
 }
 function bloqueGrafico(c) {
   const l = prefs.lapso;
   // Sin pool conocido no hay velas de GeckoTerminal: se dice, en lugar de prometer que llegan.
   const sinPool = !(typeof c.pool === 'string' && BASE58.test(c.pool) && c.pool !== c.contrato);
-  return dibujarGrafico(puntosGrafico(c), l, cambioL(c, l), tituloGrafico(l), sinPool || DEMO);
+  // Más joven que el lapso: la cifra es la de «desde que nació» (la misma que la tabla «Lapsos»), o ninguna.
+  const joven = masJoven(c, l);
+  const b = wDe(c, l);
+  const p = joven ? (b && b.ini && num(b.p) ? b.p : null) : cambio(c, l);
+  return dibujarGrafico(puntosGrafico(c), l, { p, joven }, tituloGrafico(l), sinPool || DEMO);
 }
 function bloqueActividad(c) {
   const e = c._ent;
@@ -2344,7 +2374,7 @@ function pintarFichaCripto(f) {
   const l = prefs.lapso;
   const v = cambioG(g, l);
   const enL = num(g.w[l]?.p) || l === 'h24' ? `en ${LAPSO[l].corto}` : `en 24${NB}h`;
-  const vc = num(g.w[l]?.p) || l === 'h24' ? v : g.c24;
+  const vc = num(g.w[l]?.p) || l === 'h24' ? v : cambioG(g, 'h24');
   const { x, busca, rotulo } = xGrande(g);
   const ed = num(g.t) ? ahoraServidor() - g.t : null;
   const cab = `<div class="f-cab-in" data-item data-k="${esc(f.k)}"><div class="f-f1">${logoCripto(g)}<div class="f-nom"><div class="f-tk"><h3 id="f-titulo">${esc(g.nombre)}</h3>${botonXGrande(g)}</div><div class="f-sub">${esc(g.id)} · sin veredicto</div></div>
@@ -2355,7 +2385,9 @@ function pintarFichaCripto(f) {
   else { cont.innerHTML = cab; aplicarEstilos(cont); ULTIMO.set(cont.firstElementChild, { html: cab, esq: null }); }
   const m = prefs.monto;
   const b = g.w[l] || {};
-  const g24 = num(g.c24) ? m * g.c24 / 100 : null;
+  // 24 h: la de Binance (w.h24) si está, o la de /api/grandes; la misma que la fila 24h de «Lapsos».
+  const c24 = cambioG(g, 'h24');
+  const g24 = num(c24) ? m * c24 / 100 : null;
   const usoSol = g.id === 'SOL' ? `<p class="nota">Radar usa el precio de SOL para calcular el gas y la renta de cada compra en ${PLAT[prefs.app]}.</p>` : '';
   const filas = LAPSOS.map((L) => {
     const bb = g.w[L.id];
@@ -2371,11 +2403,11 @@ function pintarFichaCripto(f) {
       <div><span>Cambio en ${LAPSO[l].corto}</span><b class="${cls(v)}">${pct(v)}</b></div>
       <div><span>Volumen en ${LAPSO[l].corto}</span><b>${compacto(b.vol)}</b></div>
       <div><span>Operaciones en ${LAPSO[l].corto}</span><b>${num(b.ops) ? M.fmtEnt(b.ops) : RAYA}</b></div>
-      <div><span>Cambio en 24${NB}h</span><b class="${cls(g.c24)}">${pct(g.c24)}</b></div>
+      <div><span>Cambio en 24${NB}h</span><b class="${cls(c24)}">${pct(c24)}</b></div>
       <div><span>${esc(montoTxt())} hace 24${NB}h, sin comisiones</span><b class="${cls(g24)}">${num(g24) ? dinero(g24, true) : RAYA}</b></div>
     </div></section>
     <section class="f-sec"><h4>Lapsos<span class="t3">Binance · el elegido va resaltado</span></h4><div class="t-lapsos-caja"><table class="t-lapsos num abierta"><thead><tr><th scope="col">Lapso</th><th scope="col">Precio</th><th scope="col">Volumen (USDT)</th><th scope="col">Operaciones</th></tr></thead><tbody>${filas}</tbody></table></div></section>
-    <section class="f-sec">${dibujarGrafico(gr, l, num(g.w[l]?.p) ? g.w[l].p : l === 'h24' ? g.c24 : null, tituloGrafico(l))}</section>
+    <section class="f-sec">${dibujarGrafico(gr, l, { p: cambioG(g, l), joven: false }, tituloGrafico(l))}</section>
     <section class="f-sec"><h4>En X<span class="t3">${esc(rotulo || 'sin cuenta oficial en CoinGecko')}</span></h4>
       ${x ? `<ul class="redes"><li><a class="lnk-in" href="${esc(x.url)}" ${AFUERA}>X · @${esc(x.usuario || '')}${EXT}</a><span class="t3">${esc(rotulo)}</span></li>${web ? `<li><a class="lnk-in" href="${esc(web)}" ${AFUERA}>${esc(dominioDe(web))}${EXT}</a><span class="t3">Web · según CoinGecko</span></li>` : ''}</ul>` : web ? `<ul class="redes"><li><a class="lnk-in" href="${esc(web)}" ${AFUERA}>${esc(dominioDe(web))}${EXT}</a><span class="t3">Web · según CoinGecko</span></li></ul>` : ''}
       <div class="botones mt"><a class="btn" ${AFUERA} href="${esc(busca)}">Buscar $${esc(g.id)} en X${EXT}</a></div></section>`);
