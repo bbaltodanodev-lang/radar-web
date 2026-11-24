@@ -957,6 +957,78 @@ td .pc { display: inline-flex; flex-direction: column; align-items: flex-end; ga
 /* Ficha con el texto al 200 % en un teléfono estrecho: «Buscar contrato en X» y «Buscar $TICKER en X» pasan de línea
    en lugar de salirse (la ficha no se desplaza de lado ni se corta su borde izquierdo, §7.4). */
 .f-sec .botones .btn { white-space: normal; max-width: 100%; overflow-wrap: anywhere; padding-block: 6px; }
+/* ---------- Gráfico de la ficha estilo terminal (Pro): cifra grande, pastilla, rango, línea o velas ---------- */
+.f-sec[data-b="graf"] { padding-top: 16px; }
+.tg-cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px; }
+.tg-cifra { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+.tg-rot { flex-basis: 100%; font-size: .75rem; color: var(--tx3); }
+.tg-val { font-size: 1.75rem; font-weight: 500; letter-spacing: -.02em; color: #fff; line-height: 1.15; overflow-wrap: anywhere; }
+.tg-pill { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px; font-size: .75rem; white-space: nowrap; background: var(--s3); color: var(--tx2); }
+.tg-pill.up { background: rgba(43, 214, 123, .12); color: var(--up); }
+.tg-pill.dn { background: rgba(242, 84, 91, .12); color: var(--dn); }
+.tg-ctrl { display: flex; flex-wrap: wrap; gap: 8px; }
+.tg-modo button, .tg-tipo button { font-size: .75rem; }
+.tg-modo .corta { display: none; }
+.tg { container: tg / inline-size; }
+@container tg (max-width: 26rem) { .tg-modo .larga { display: none; } .tg-modo .corta { display: inline; } }
+/* Estrecho (320 px o la letra grande): los rangos pasan a dos filas en lugar de deslizarse. */
+@container tg (max-width: 23rem) { .seg.tg-rangos { flex-wrap: wrap; gap: 1px; background: var(--line2); overflow: visible; } .tg-rangos button { flex: 1 0 auto; } .tg-rangos button + button { border-left: 0; } }
+.tg-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 10px; }
+.seg.tg-rangos { min-height: 28px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.tg-rangos::-webkit-scrollbar { display: none; }
+.tg-rangos button { min-height: 26px; padding: 0 9px; font-family: var(--mono); font-size: .75rem; }
+.tg-lienzo { position: relative; height: 16.5rem; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; cursor: crosshair; border-radius: 6px; }
+.tg-lienzo:focus-visible { outline-offset: 4px; }
+.tg-lienzo canvas { display: block; width: 100%; height: 100%; }
+.tg-vacio { display: grid; place-items: center; padding: 16px; border: 1px dashed var(--line2); color: var(--tx3); text-align: center; cursor: default; }
+.tg-tip { position: absolute; top: 4px; left: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; max-width: min(17rem, 80%); padding: 6px 9px; border: 1px solid var(--line2); border-radius: 6px; background: rgba(5, 5, 5, .95); font-size: .6875rem; pointer-events: none; }
+.tg-tip b { font-size: .8125rem; font-weight: 500; color: #fff; }
+.tg-ohlc { flex-basis: 100%; display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 0 6px; color: var(--tx2); }
+.tg-ohlc i { font-style: normal; font-family: var(--sans); color: var(--tx3); }
+.tg-pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-top: 8px; font-size: .75rem; color: var(--tx3); }
+.tg .nota { margin-top: 4px; }
+/* ---------- Mi posición (Pro): la escribe el dueño, solo en este dispositivo ---------- */
+.pos-cifras { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.pos-cifras > div { padding: 12px; border-right: 1px solid var(--line); min-width: 0; }
+.pos-cifras > div:last-child { border-right: 0; }
+.pos-cifras span { display: block; color: var(--tx3); font-size: .6875rem; }
+.pos-cifras b { display: block; margin-top: 4px; font-size: 1rem; font-weight: 500; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.pos-cifras .pos-gan { background: var(--s1); }
+.pos-cifras .pos-gan b { font-size: 1.125rem; }
+.pos-cifras small { font-size: .8125rem; white-space: nowrap; }
+.pos-cero { margin-top: 10px; color: var(--tx2); font-size: .8125rem; }
+.pos-modo { width: fit-content; max-width: 100%; margin: 10px 0; }
+.pos-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.pos-campos .campo { height: auto; min-height: var(--toque); flex-wrap: wrap; padding: 2px 8px; min-width: 0; }
+.pos-campos .campo > span { flex: 1 1 auto; min-width: 0; }
+.pos-campos .campo input { flex: 1 1 6rem; width: auto; min-width: 5rem; height: calc(var(--toque) - 4px); }
+.pos-error { margin-top: 8px; font-size: .75rem; }
+.pos-error:empty { display: none; }
+.pos-form .botones { margin-top: 12px; }
+.pos-borrar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; color: var(--tx2); }
+.pos-borrar span { flex: 1 1 14rem; }
+.mv-pos { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: .75rem; }
+.mv-pos span { color: var(--tx3); }
+.mv-pos b { font-size: .8125rem; font-weight: 500; }
+@media (max-width: 47.9375em) {
+  .tg-lienzo { height: 14.5rem; }
+  .tg-val { font-size: 1.5rem; }
+  .tg-barra { margin: 12px 0 8px; }
+  .seg.tg-rangos { flex: 1 1 100%; }
+  .tg-ctrl { flex: 1 1 100%; justify-content: space-between; }
+  .tg-rangos button { flex: 1 0 auto; min-width: 44px; }
+  .pos-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pos-cifras > div:nth-child(2) { border-right: 0; }
+  .pos-cifras > div:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+  .pos-campos { grid-template-columns: minmax(0, 1fr); }
+}
+/* iPhone en horizontal y ventanas con muesca a la derecha: la ficha (pegada a la derecha) y la hoja no quedan debajo. */
+@media (min-width: 48em) {
+  .f-cab { padding: calc(14px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 14px 20px; }
+  .f-sec { padding-right: max(20px, env(safe-area-inset-right)); }
+  .f-acc { padding-right: max(20px, env(safe-area-inset-right)); }
+}
+.hoja { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
 /* Táctil, también en tableta y en el teléfono en horizontal (pointer: coarse, §7.3 de la v3 y §6.2 de Pro): todo lo
    que se toca mide 44 px o más. Va al final para ganar a las medidas del ratón. */
 @media (pointer: coarse) {
@@ -966,6 +1038,7 @@ td .pc { display: inline-flex; flex-direction: column; align-items: flex-end; ga
   .cinta-in { height: 44px; }
   .f-acc .btn { min-height: 44px; }
   .seg.lapsos button { min-height: 44px; min-width: 44px; }
+  .tg-rangos button, .tg-tipo button, .tg-modo button { min-height: 44px; min-width: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, .ficha, .ficha::backdrop, .hoja { transition: none !important; animation: none !important; }

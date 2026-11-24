@@ -213,7 +213,7 @@ const vacio = (titulo, texto = '', extra = '') => `<div class="vacio">${titulo ?
 /* ================================================================== preferencias (localStorage['radar2']) */
 const prefs = leerPrefs();
 function leerPrefs() {
-  const p = { monto: 100, app: 'pumpfun', lapso: 'h1', lapsoAbrir: '', filtro: 'todas', orden: 'veredicto', dir: 1, ordenM: 'veredicto', pausaLarga: false, visitas: 0, instalarVisto: false };
+  const p = { monto: 100, app: 'pumpfun', lapso: 'h1', lapsoAbrir: '', filtro: 'todas', orden: 'veredicto', dir: 1, ordenM: 'veredicto', pausaLarga: false, visitas: 0, instalarVisto: false, grafModo: 'cap', grafTipo: 'velas' };
   let o = leerLocal('radar2');
   if (!esObj(o)) {
     // La primera vez se migran el monto, la plataforma y el filtro de la web pública anterior (localStorage['radar']).
@@ -232,6 +232,8 @@ function leerPrefs() {
     p.pausaLarga = o.pausaLarga === true;
     if (Number.isInteger(o.visitas) && o.visitas >= 0) p.visitas = o.visitas;
     p.instalarVisto = o.instalarVisto === true;
+    if (o.grafModo === 'precio') p.grafModo = 'precio';
+    if (o.grafTipo === 'linea') p.grafTipo = 'linea';
   }
   if (p.lapsoAbrir) p.lapso = p.lapsoAbrir;   // «Lapso al abrir» (Ajustes) manda sobre el último elegido
   // Una visita por sesión: las recargas (la de una actualización, la del interruptor o a mano) no cuentan otra vez.
@@ -903,8 +905,15 @@ function tarjeta(c) {
       <div><span data-c="t1" title="${esc(rotuloDinero(c, w))}">${rotuloDinero(c, w)}</span>${celdaDinero(c, w, 1)}</div>
       <div><span data-c="t2" title="${esc(rotuloDinero(c, w2))}">${rotuloDinero(c, w2)}</span>${celdaDinero(c, w2, 2)}</div>
     </div>
-    <div class="mv-pie"><span class="l1" data-c="f1" title="${esc(l1)}">${esc(l1)}</span><span class="l2 ${l2c}" data-c="f2" title="${esc(l2)}">${esc(l2) || NB}</span>${botonEstrella(c)}</div>
+    ${resumenPosicion(c)}<div class="mv-pie"><span class="l1" data-c="f1" title="${esc(l1)}">${esc(l1)}</span><span class="l2 ${l2c}" data-c="f2" title="${esc(l2)}">${esc(l2) || NB}</span>${botonEstrella(c)}</div>
   </div>`;
+}
+// Con una posición apuntada (Mi posición), la tarjeta dice cómo va: «Mi posición +$620 K (+1645 %)».
+function resumenPosicion(c) {
+  const p = posicionDe(c.contrato);
+  if (!p) return '';
+  const q = calcPosicion(p, c._ent && !c._ent._nofiable ? c._ent.precio : null, supplyDe(c));
+  return `<div class="mv-pos"><span>Mi posición</span><b class="num ${q ? cls(q.gan) : 't3'}" data-c="pos">${q ? ganTxt(q) : RAYA}</b></div>`;
 }
 // Primero las que dicen Sí; después, de mayor a menor movimiento en el lapso (|w[l].p|); al final, las más jóvenes
 // que el lapso.
@@ -1900,7 +1909,7 @@ function abrirFicha(k, { origen = null } = {}) {
   const misma = S.ficha && !S.ficha.cripto && S.ficha.k === k;
   if (!misma) {
     cerrarPedido();
-    S.ficha = { k, c, mov: 50, porque: false, datos: null, tRec: 0, pedido: null, timer: 0, reintentos: 0, parada: false, origen: origen || document.activeElement, empujado: S.ficha ? S.ficha.empujado : false, velas1: null, velas15: null, tVelas1: 0, tVelas15: 0, mas: false, tabla: false, trades: false };
+    S.ficha = { k, c, mov: 50, porque: false, datos: null, tRec: 0, pedido: null, timer: 0, reintentos: 0, parada: false, origen: origen || document.activeElement, empujado: S.ficha ? S.ficha.empujado : false, velas1: null, velas15: null, tVelas1: 0, tVelas15: 0, mas: false, tabla: false, trades: false, ticks: [], rango: null, posEdit: false, posBorrar: false, posModo: null };
   }
   pintarFicha(true);
   mostrarDialogo('#ficha=' + encodeURIComponent(k));
@@ -1910,7 +1919,7 @@ function abrirFicha(k, { origen = null } = {}) {
 function abrirCripto(id, origen = null) {
   if (!grande(id)) return;
   cerrarPedido();
-  S.ficha = { k: 'cripto:' + id, cripto: id, origen: origen || document.activeElement, empujado: S.ficha ? S.ficha.empujado : false, velas: null, tVelas: 0, resVelas: '', timer: 0 };
+  S.ficha = { k: 'cripto:' + id, cripto: id, origen: origen || document.activeElement, empujado: S.ficha ? S.ficha.empujado : false, velas: null, tVelas: 0, resVelas: '', timer: 0, ticks: [], rango: null };
   if (S.cr.con) S.cr.con.ficha(id);
   pintarFicha(true);
   mostrarDialogo('#cripto=' + id);
@@ -1941,7 +1950,7 @@ function avisarFoco() {
   const f = S.ficha;
   if (!S.vivo) return;
   if (!f || f.cripto) { S.vivo.foco(null); return; }
-  S.vivo.foco(f.k, { tabla: f.tabla, trades: f.trades, velas15: LARGOS.has(prefs.lapso) });
+  S.vivo.foco(f.k, { tabla: f.tabla, trades: f.trades, velas15: LARGOS.has(prefs.lapso) || rangoLargo(rangoDe(f)) });
 }
 dlg.addEventListener('close', () => {
   const f = S.ficha;
@@ -1988,11 +1997,13 @@ function pintarFicha(nueva = false) {
   const cont = $('#f-cab');
   if (cont.firstElementChild && cont.firstElementChild.dataset.k === f.k) parchear(cont.firstElementChild, cab);
   else { cont.innerHTML = cab; aplicarEstilos(cont); ULTIMO.set(cont.firstElementChild, { html: cab, esq: null }); }
+  // El gráfico arriba, como en un terminal, y Mi posición debajo; después, ¿Le meto? (con el aviso legal) y lo demás.
   const bloques = [
+    ['graf', ''],
+    ['pos', ''],
     ['ver', bloqueVeredicto(c)],
     ['si', ''],
     ['lap', bloqueLapsos(c)],
-    ['graf', bloqueGrafico(c)],
     ['act', bloqueActividad(c)],
     ['seg', bloqueSeguridad(c)],
     ['red', bloqueRedes(c)],
@@ -2006,6 +2017,8 @@ function pintarFicha(nueva = false) {
   for (const [b, h] of bloques) {
     const el = cuerpo.querySelector(`[data-b="${b}"]`);
     if (b === 'si') { pintarBloqueSi(el, c); continue; }
+    if (b === 'graf') { if (!c._ent._nofiable) anotarTick(f, c._ent.precio, c._ent.t_precio); pintarBloqueGrafico(el, grafMoneda(c)); continue; }
+    if (b === 'pos') { pintarBloquePosicion(el, c); continue; }
     pintarHtml(el, h);
   }
   pintarHtml($('#f-acc'), barraFicha(c));
@@ -2177,11 +2190,6 @@ function bloqueLapsos(c) {
     <p class="nota">«≈» es aproximado (un solo pool o la suma de ventanas de Jupiter). Bajo cada «—» del precio va el porqué.</p>`;
 }
 /* ---------- Gráfico: el rango sigue al lapso (§6.4 de Pro) ---------- */
-function reducirPorHora(vs) {
-  const m = new Map();
-  for (const p of vs) m.set(Math.floor(p[0] / 3600), p);
-  return [...m.values()].sort((a, b) => a[0] - b[0]);
-}
 // → {pts: [[fx, precio]], origen, rango (s)} | null. ≤ 1 h: la última hora (velas de 1 min o el buffer de Radar);
 // 4 h a 7 d: velas de 15 min (7 d, un cierre por hora: 168 puntos).
 function puntosVelas(vs, rango) {
@@ -2191,32 +2199,6 @@ function puntosVelas(vs, rango) {
   const pts = v.filter((p) => tFin - p[0] <= rango).map((p) => [Math.max(0, 1 - (tFin - p[0]) / rango), p[4]]);
   return pts.length >= 3 ? pts : null;
 }
-function puntosGrafico(c) {
-  const f = S.ficha;
-  const l = prefs.lapso;
-  if (LARGOS.has(l)) {
-    const rango = LAPSO[l].h * 3600;
-    const v15 = f.velas15 && Array.isArray(f.velas15.puntos) ? f.velas15.puntos : null;
-    const pts = v15 ? puntosVelas(l === 'd7' ? reducirPorHora(v15) : v15, rango) : null;
-    if (pts) return { pts, rango, origen: `velas de 15 min · GeckoTerminal${num(f.velas15.t) ? ' · ' + hace(f.velas15.t) : ''}` };
-    return null;
-  }
-  const rango = 3600;
-  const v1 = f.velas1 && Array.isArray(f.velas1.puntos) ? f.velas1.puntos : null;
-  const pts = v1 ? puntosVelas(v1, rango) : null;
-  if (pts) return { pts, rango, origen: `velas de 1 min · GeckoTerminal${num(f.velas1.t) ? ' · ' + hace(f.velas1.t) : ''}` };
-  const sp = c.spark;
-  const ref = num(c._sparkP) ? c._sparkP : c._ent.precio;
-  if (esObj(sp) && Array.isArray(sp.p) && num(ref) && ref > 0 && !c._ent._nofiable) {
-    const paso = num(sp.paso) && sp.paso > 0 ? sp.paso : 150;
-    const n = sp.p.length;
-    const out = [];
-    sp.p.forEach((v, i) => { if (num(v)) out.push([Math.max(0, 1 - ((n - 1 - i) * paso) / rango), ref * (1 + v / 100)]); });
-    if (out.length >= 3) return { pts: out, rango, origen: 'precios de Radar' };
-  }
-  return null;
-}
-const tituloGrafico = (l) => (!LARGOS.has(l) ? 'Última hora' : l === 'd7' ? 'Últimos 7 días' : `Últimas ${LAPSO[l].corto}`);
 // «8 min», «1,5 h», «3,5 d»: lo que cubre un trozo del gráfico.
 function lapsoTxt(s) {
   if (s >= 2 * 86400) { const d = s / 86400; return `${Number.isInteger(d) ? d : M.fmtNum(d, 1)}${NB}d`; }
@@ -2224,7 +2206,9 @@ function lapsoTxt(s) {
   return `${Math.max(1, Math.round(s / 60))}${NB}min`;
 }
 const haceRango = (s) => `hace ${lapsoTxt(s)}`;
-// Gráfico SVG (§4.23.2): verde si sube y rojo si baja, máx. y mín. encima, raya punteada en el precio del inicio del
+// Gráfico SVG de la v3 (§4.23.2). La ficha ya usa el de estilo terminal (pintarBloqueGrafico, más abajo), que sigue
+// sus mismas reglas para la cifra (cambioRango); este se queda como referencia de esas reglas (pruebas de D1).
+// Verde si sube y rojo si baja, máx. y mín. encima, raya punteada en el precio del inicio del
 // lapso y eje de horas, de «hace {rango}» a «ahora», a la misma escala que el trazo. `cifra`: {p, joven}, la cifra de
 // la cabecera para ese lapso (una sola cifra para lo mismo) y si la moneda es más joven que el lapso.
 // Si la serie no llega al inicio del lapso (moneda joven o historial corto), la raya es su primer precio y nunca se
@@ -2287,15 +2271,745 @@ function dibujarGrafico(g, l, cifra, titulo, sinVelas = false) {
     <div class="g-pie"><span>${raya}</span><span class="${ch === null ? 't3' : `num ${k}`}">${esc(cifraTxt)}</span></div>
     <p class="g-origen">${esc(origen)}</p></div>`;
 }
-function bloqueGrafico(c) {
-  const l = prefs.lapso;
-  // Sin pool conocido no hay velas de GeckoTerminal: se dice, en lugar de prometer que llegan.
+/* ---------- Gráfico de la ficha, estilo terminal: capitalización o precio, 7 rangos, línea o velas ----------
+   Lienzo propio (canvas, sin librerías: la CSP es 'self'), nítido en retina y sin parpadeo: el marco se arma una vez por
+   forma (rango, modo, tipo) y con cada precio nuevo solo se vuelve a dibujar el lienzo. Eje vertical a la derecha con
+   cifras compactas, etiqueta del valor de ahora en verde o rojo, máx. y mín. punteados, la línea «Entrada» de Mi
+   posición y la cruz al pasar el ratón o el dedo (touch-action: pan-y: la ficha se sigue desplazando en vertical).
+   Datos: el rango sale de lo que ya existe (velas de 1 min, velas de 15 min, el spark del buffer y los precios en vivo
+   que llegan con la ficha abierta); no pide nada nuevo. «En vivo» son esos precios, desde que se abrió la ficha. */
+const RANGOS = [
+  { id: 'vivo', chip: 'En vivo', s: 0, txt: 'en vivo' },
+  { id: 'm5', chip: '5m', s: 300, txt: 'últimos 5 min' },
+  { id: 'm15', chip: '15m', s: 900, txt: 'últimos 15 min' },
+  { id: 'h1', chip: '1h', s: 3600, txt: 'última hora' },
+  { id: 'h4', chip: '4h', s: 14400, txt: 'últimas 4 h' },
+  { id: 'h24', chip: '24h', s: 86400, txt: 'últimas 24 h' },
+  { id: 'd7', chip: '7d', s: 604800, txt: 'últimos 7 días' },
+];
+const RANGO = Object.fromEntries(RANGOS.map((r) => [r.id, r]));
+// Sin elegir nada, el rango sigue al lapso (§6.4 de Pro): el más cercano que cubre el lapso.
+const RANGO_DE_LAPSO = { m1: 'm5', m5: 'm5', m15: 'm15', m30: 'h1', h1: 'h1', h4: 'h4', h6: 'h24', h12: 'h24', h24: 'h24', d7: 'd7' };
+const TICKS_MAX = 720;
+const SUPPLY_PUMP = 1e9;
+const rangoDe = (f) => (f && RANGO[f.rango] ? f.rango : RANGO_DE_LAPSO[prefs.lapso] || 'h1');
+const rangoLargo = (r) => r === 'h4' || r === 'h24' || r === 'd7';
+// Monedas en circulación ≈ capitalización ÷ precio, con el par que llegó junto (la capitalización de la lista no se
+// mueve con cada precio en vivo: se calcula una vez por capitalización nueva). Las de Pump.fun tienen 1000 millones.
+function supplyDe(c) {
+  const e = c._ent || {};
+  const mc = num(e.mcap) && e.mcap > 0 ? e.mcap : num(c.mcap) && c.mcap > 0 ? c.mcap : null;
+  if (mc === null) return null;
+  if (c._supMc !== mc) {
+    const p = num(e.precio) && e.precio > 0 && !e._nofiable ? e.precio : null;
+    let s = p ? mc / p : null;
+    if (s && c._pump && Math.abs(s / SUPPLY_PUMP - 1) < 0.05) s = SUPPLY_PUMP;
+    c._supMc = mc;
+    c._sup = num(s) && s > 0 ? s : null;
+  }
+  return c._sup;
+}
+// Los precios que llegan con la ficha abierta (para «En vivo» y para que el final del gráfico sea el de ahora).
+function anotarTick(f, p, t) {
+  if (!f || !num(p) || p <= 0 || !num(t)) return;
+  const u = f.ticks[f.ticks.length - 1];
+  if (u && t <= u[0]) return;
+  f.ticks.push([t, p]);
+  if (f.ticks.length > TICKS_MAX) f.ticks.splice(0, f.ticks.length - TICKS_MAX);
+}
+// [t, apertura, máximo, mínimo, cierre], de la más vieja a la más nueva; sin apertura o extremos, los del cierre.
+function velasOhlc(vs) {
+  return (Array.isArray(vs) ? vs : []).filter((p) => Array.isArray(p) && num(p[0]) && num(p[4]) && p[4] > 0).map((p) => {
+    const o = num(p[1]) && p[1] > 0 ? p[1] : p[4];
+    const hi = num(p[2]) && p[2] > 0 ? p[2] : p[4];
+    const lo = num(p[3]) && p[3] > 0 ? p[3] : p[4];
+    return [p[0], o, Math.max(hi, o, p[4]), Math.min(lo, o, p[4]), p[4]];
+  }).sort((a, b) => a[0] - b[0]);
+}
+// Velas más grandes (7 d: de hora en hora, 168 velas).
+function agruparVelas(v, paso) {
+  const out = [];
+  for (const p of v) {
+    const t = Math.floor(p[0] / paso) * paso;
+    const u = out[out.length - 1];
+    if (u && u[0] === t) { u[2] = Math.max(u[2], p[2]); u[3] = Math.min(u[3], p[3]); u[4] = p[4]; } else out.push([t, p[1], p[2], p[3], p[4]]);
+  }
+  return out;
+}
+// Los precios en vivo mueven la última vela (o abren la siguiente): así las velas también van al segundo.
+function velasConTicks(v, paso, ticks) {
+  const out = v.map((p) => p.slice());
+  for (const [t, p] of ticks) {
+    const u = out[out.length - 1];
+    if (!u || t < u[0]) continue;
+    if (t < u[0] + paso) { u[2] = Math.max(u[2], p); u[3] = Math.min(u[3], p); u[4] = p; } else out.push([Math.floor(t / paso) * paso, u[4], Math.max(u[4], p), Math.min(u[4], p), p]);
+  }
+  return out;
+}
+// → {pts: [[t, precio]], velas: [[t, o, h, l, c]] | null, paso, desde, hasta, origen} | null.
+function serieVelas(r, fv, ticks, fuente, ahora) {
+  const largo = rangoLargo(r);
+  let v = fv && Array.isArray(fv.puntos) ? velasOhlc(fv.puntos) : [];
+  let paso = largo ? 900 : 60;
+  if (r === 'd7' && v.length) { v = agruparVelas(v, 3600); paso = 3600; }
+  if (v.length < 2) return null;
+  const desde = ahora - RANGO[r].s;
+  v = velasConTicks(v, paso, ticks).filter((p) => p[0] + paso > desde);
+  if (v.length < 2) return null;
+  return { velas: v, pts: v.map((p) => [p[0], p[4]]), paso, desde, hasta: ahora, origen: `velas de ${largo ? '15 min' : '1 min'}${r === 'd7' ? ', de hora en hora' : ''} · ${fuente}${num(fv.t) ? ' · ' + hace(fv.t) : ''}` };
+}
+function serieVivo(ticks, ahora) {
+  if (ticks.length < 2) return null;
+  return { pts: ticks.map((p) => p.slice()), velas: null, paso: 0, desde: ticks[0][0], hasta: Math.max(ahora, ticks[ticks.length - 1][0]), origen: 'precios en vivo desde que abriste la ficha' };
+}
+function serieFicha(c, f, r) {
+  const ahora = ahoraServidor();
+  const ticks = f.ticks;
+  if (r === 'vivo') return serieVivo(ticks, ahora);
+  const s = serieVelas(r, rangoLargo(r) ? f.velas15 : f.velas1, ticks, 'GeckoTerminal', ahora);
+  if (s || rangoLargo(r)) return s;
+  // Sin velas de 1 min: los precios de Radar de la última hora (spark) y, desde que se abrió la ficha, los en vivo.
+  const desde = ahora - RANGO[r].s;
+  const pts = [];
+  const sp = c.spark;
+  const ref = num(c._sparkP) ? c._sparkP : c._ent.precio;
+  const t0 = ticks.length ? ticks[0][0] : Infinity;
+  if (esObj(sp) && Array.isArray(sp.p) && num(ref) && ref > 0 && !c._ent._nofiable) {
+    const pa = num(sp.paso) && sp.paso > 0 ? sp.paso : 150;
+    const n = sp.p.length;
+    sp.p.forEach((x, i) => { const t = ahora - (n - 1 - i) * pa; if (num(x) && t >= desde && t < t0) pts.push([t, ref * (1 + x / 100)]); });
+  }
+  for (const p of ticks) if (p[0] >= desde) pts.push(p.slice());
+  pts.sort((a, b) => a[0] - b[0]);
+  return pts.length >= 2 ? { pts, velas: null, paso: 0, desde, hasta: ahora, origen: ticks.length ? 'precios de Radar y en vivo' : 'precios de Radar' } : null;
+}
+function serieCripto(f, r) {
+  const ahora = ahoraServidor();
+  if (r === 'vivo') return serieVivo(f.ticks, ahora);
+  const fv = f.velas && f.resVelas === (rangoLargo(r) ? '15m' : '1m') ? f.velas : null;
+  return serieVelas(r, fv, f.ticks, 'Binance', ahora);
+}
+// El cambio de la pastilla: el del lapso (el mismo que la cabecera y la tabla «Lapsos») si el rango es un lapso y se
+// sabe; si la moneda es más joven, «desde que nació»; si no, lo que cubre de verdad el gráfico («+5,3 % en 8 min»).
+// `delLapso(r)` → {p, joven}. → {ch, en}.
+function cambioRango(r, s, delLapso) {
+  const pts = s.pts;
+  const serie = (pts[pts.length - 1][1] / pts[0][1] - 1) * 100;
+  const cubre = Math.max(1, s.hasta - Math.max(pts[0][0], s.desde));
+  if (r === 'vivo') return { ch: serie, en: `en ${lapsoTxt(cubre)}` };
+  const { p, joven } = delLapso(r);
+  if (joven) return num(p) ? { ch: p, en: 'desde que nació' } : { ch: serie, en: `en ${lapsoTxt(cubre)}` };
+  if (num(p)) return { ch: p, en: `en ${LAPSO[r].corto}` };
+  const llega = cubre + Math.max(60, s.paso || 0) >= RANGO[r].s;
+  return { ch: serie, en: `en ${llega ? LAPSO[r].corto : lapsoTxt(cubre)}` };
+}
+const lapsoMoneda = (c) => (r) => {
+  const joven = masJoven(c, r);
+  const b = wDe(c, r);
+  return { joven, p: joven ? (b && b.ini && num(b.p) ? b.p : null) : cambio(c, r) };
+};
+/* ---------- cifras del gráfico ---------- */
+// «1, 2, 2,5, 5 o 10 × 10^n», el paso de una rejilla legible.
+function pasoBonito(bruto) {
+  if (!(bruto > 0)) return 1;
+  const e = 10 ** Math.floor(Math.log10(bruto));
+  const f = bruto / e;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e;
+}
+// Eje: compacto con los decimales que pide el paso («$64,1 M», «$720 K», «$1,25 B»); el precio, sin «$».
+function cifraEje(v, paso, modo) {
+  if (!num(v)) return RAYA;
+  if (modo === 'precio') {
+    if (v >= 1000 && paso >= 1) return M.fmtNum(v, 0);
+    const dec = Math.min(12, Math.max(v >= 1 ? 2 : 0, Math.ceil(-Math.log10(paso) - 1e-9)));
+    return M.fmtNum(v, dec);
+  }
+  const a = Math.abs(v);
+  const [div, suf] = a >= 1e9 ? [1e9, 'B'] : a >= 1e6 ? [1e6, 'M'] : a >= 1e3 ? [1e3, 'K'] : [1, ''];
+  const dec = Math.min(3, Math.max(0, Math.ceil(-Math.log10(paso / div) - 1e-9)));
+  return '$' + M.fmtNum(v / div, dec) + (suf ? NB + suf : '');
+}
+// La cifra grande y la del tooltip: el precio entero; la capitalización con unas 3 cifras («$64,1 M», «$63,2 K»).
+const cifraGrande = (v, modo) => (!num(v) ? RAYA : modo === 'precio' ? '$' + precio(v) : v >= 1e5 && v < 1e6 ? compacto(v) : cifraEje(v, Math.abs(v) * 0.01, 'cap'));
+const PASOS_T = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 14400, 21600, 43200, 86400, 172800];
+function horaEje(t, paso) {
+  const p = partesCR(t);
+  if (paso >= 86400) return `${dos(p.d)}-${dos(p.me)}`;
+  return paso < 60 ? `${dos(p.h)}:${dos(p.mi)}:${dos(new Date((t - 21600) * 1000).getUTCSeconds())}` : `${dos(p.h)}:${dos(p.mi)}`;
+}
+function horaCruz(t, d) {
+  if (rangoLargo(d.rango)) return fechaCR(t);
+  return d.velas ? horaCR(t) : horaEje(t, 1);
+}
+/* ---------- lienzo ---------- */
+const GR = { el: null, caja: null, cv: null, tip: null, lee: null, d: null, cruz: null, timer: 0, ro: null };
+let COLG = null;
+function coloresG() {
+  if (COLG) return COLG;
+  const cs = getComputedStyle(document.documentElement);
+  const v = (n, d) => cs.getPropertyValue(n).trim() || d;
+  COLG = { up: v('--up', '#2bd67b'), dn: v('--dn', '#f2545b'), tx: v('--tx', '#ededef'), tx2: v('--tx2', '#a1a1a8'), tx3: v('--tx3', '#7d7d86'), line3: v('--line3', '#3a3a40'), line2: v('--line2', '#26262a'), s3: v('--s3', '#131315'), ficha: v('--ficha', '#050505'), mono: v('--mono', 'monospace') };
+  return COLG;
+}
+const alfa = (hex, a) => { const n = parseInt(String(hex).replace('#', ''), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+function etiqueta(g, x, y, ancho, alto, texto, fondo, color, borde = null) {
+  g.fillStyle = fondo;
+  g.beginPath();
+  if (g.roundRect) g.roundRect(x, y - alto / 2, ancho, alto, 3); else g.rect(x, y - alto / 2, ancho, alto);
+  g.fill();
+  if (borde) { g.strokeStyle = borde; g.lineWidth = 1; g.stroke(); }
+  g.fillStyle = color;
+  g.textAlign = 'left';
+  g.fillText(texto, x + 6, y + 0.5);
+}
+function dibujarLienzo() {
+  const cv = GR.cv;
+  const d = GR.d;
+  if (!cv || !cv.isConnected || !d || !d.pts) return;
+  const W = cv.clientWidth;
+  const H = cv.clientHeight;
+  if (!W || !H) return;
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  const bw = Math.round(W * dpr);
+  const bh = Math.round(H * dpr);
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+  const g = cv.getContext('2d');
+  if (!g) return;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const C = coloresG();
+  const fs = Math.max(10, Math.round(parseFloat(getComputedStyle(document.documentElement).fontSize || '16') * 0.6875));
+  g.font = `500 ${fs}px ${C.mono}`;
+  g.textBaseline = 'middle';
+  const { pts, velas, modo } = d;
+  // Alto: los extremos de la serie, el valor de ahora y la entrada (si no queda lejísimos: si no, va en el borde).
+  let sMin = Infinity;
+  let sMax = -Infinity;
+  let iMin = 0;
+  let iMax = 0;
+  (velas || pts).forEach((p, i) => {
+    const alto = velas ? p[2] : p[1];
+    const bajo = velas ? p[3] : p[1];
+    if (alto > sMax) { sMax = alto; iMax = i; }
+    if (bajo < sMin) { sMin = bajo; iMin = i; }
+  });
+  let lo = sMin;
+  let hi = sMax;
+  if (num(d.actual)) { lo = Math.min(lo, d.actual); hi = Math.max(hi, d.actual); }
+  let entDentro = false;
+  if (num(d.entrada)) {
+    const span = Math.max(hi - lo, hi * 0.004);
+    if (d.entrada >= lo - span && d.entrada <= hi + span) { lo = Math.min(lo, d.entrada); hi = Math.max(hi, d.entrada); entDentro = true; }
+  }
+  if (!(hi > lo)) { const m = hi || 1; lo = m * 0.995; hi = m * 1.005; }
+  const pad = (hi - lo) * 0.1;
+  lo = Math.max(0, lo - pad);
+  hi += pad;
+  const ejeAbajo = fs + 14;
+  const y0 = 6;
+  const y1 = H - ejeAbajo;
+  const nY = Math.max(2, Math.min(6, Math.floor((y1 - y0) / (fs * 3.4))));
+  const pasoY = pasoBonito((hi - lo) / nY);
+  const ticksY = [];
+  for (let k = Math.ceil(lo / pasoY); k * pasoY <= hi; k++) ticksY.push(k * pasoY);
+  const tagAct = num(d.actual) ? cifraEje(d.actual, pasoY / 10, modo) : '';
+  const tagEnt = num(d.entrada) ? cifraEje(d.entrada, pasoY / 10, modo) : '';
+  const anchoEje = Math.ceil(Math.max(...ticksY.map((v) => g.measureText(cifraEje(v, pasoY, modo)).width), g.measureText(tagAct).width, g.measureText(tagEnt).width, 24)) + 16;
+  const x1 = W - anchoEje;
+  const Y = (v) => y0 + (y1 - y0) * (1 - (v - lo) / (hi - lo));
+  // Ancho: del inicio del rango a ahora, con un poco de aire a la derecha para el punto de ahora.
+  const tA = d.desde;
+  const span = Math.max(1, d.hasta - d.desde);
+  const tB = d.hasta + span * 0.035 + (velas ? d.paso * 0.5 : 0);
+  const X = (t) => ((t - tA) / (tB - tA)) * x1;
+  const centro = (t) => X(velas ? t + d.paso / 2 : t);
+  // Rejilla muy tenue: horizontales en las cifras del eje, verticales en las horas.
+  g.lineWidth = 1;
+  g.strokeStyle = 'rgba(255,255,255,.045)';
+  g.beginPath();
+  for (const v of ticksY) { const y = Math.round(Y(v)) + 0.5; g.moveTo(0, y); g.lineTo(x1, y); }
+  let pasoT = PASOS_T[PASOS_T.length - 1];
+  for (const p of PASOS_T) {
+    const w = g.measureText(horaEje(tB, p)).width + 28;
+    if (((tB - tA) / p) * w <= x1) { pasoT = p; break; }
+  }
+  const ticksT = [];
+  for (let k = Math.ceil((tA - 21600) / pasoT); k * pasoT + 21600 <= d.hasta; k++) ticksT.push(k * pasoT + 21600);
+  for (const t of ticksT) { const x = Math.round(X(t)) + 0.5; g.moveTo(x, y0); g.lineTo(x, y1); }
+  g.stroke();
+  g.strokeStyle = C.line2;
+  g.beginPath();
+  g.moveTo(0, Math.round(y1) + 0.5); g.lineTo(x1, Math.round(y1) + 0.5);
+  g.moveTo(Math.round(x1) + 0.5, y0); g.lineTo(Math.round(x1) + 0.5, y1);
+  g.stroke();
+  const alto = fs + 8;
+  // La entrada fuera de la vista va en una etiqueta en el borde (arriba o abajo, a la derecha): su sitio se sabe antes.
+  let fueraEnt = null;
+  if (num(d.entrada) && !entDentro) {
+    const arriba = d.entrada > hi;
+    const txt = `${arriba ? '↑' : '↓'} Entrada ${tagEnt}`;
+    const w = g.measureText(txt).width + 12;
+    fueraEnt = { txt, w, x: Math.max(0, x1 - w - 6), y: arriba ? y0 + alto / 2 + 2 : y1 - alto / 2 - 4 };
+  }
+  const choca = (x, y, w) => fueraEnt && x < fueraEnt.x + fueraEnt.w && x + w > fueraEnt.x && Math.abs(y - fueraEnt.y) < alto;
+  // Máx. y mín. del tramo: punteadas, con su cifra junto al punto.
+  const extremo = (v, i, arriba) => {
+    const y = Math.round(Y(v)) + 0.5;
+    g.setLineDash([2, 3]);
+    g.strokeStyle = C.line3;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(x1, y); g.stroke();
+    g.setLineDash([]);
+    const txt = `${arriba ? 'máx.' : 'mín.'} ${cifraEje(v, pasoY / 10, modo)}`;
+    const w = g.measureText(txt).width;
+    const px = centro((velas || pts)[i][0]);
+    const x = Math.min(Math.max(4, px - w / 2), x1 - w - 4);
+    let ty = arriba ? y - fs * 0.5 - 3 : y + fs * 0.5 + 3;
+    if (ty - fs / 2 < 0) ty = y + fs * 0.5 + 3;
+    if (ty + fs / 2 > y1) ty = y - fs * 0.5 - 3;
+    if (choca(x - 3, ty, w + 6)) ty = arriba ? y + fs * 0.5 + 3 : y - fs * 0.5 - 3;
+    g.fillStyle = alfa(C.ficha, 0.85);
+    g.fillRect(x - 3, ty - fs / 2 - 1, w + 6, fs + 2);
+    g.fillStyle = C.tx3;
+    g.textAlign = 'left';
+    g.fillText(txt, x, ty);
+  };
+  if (sMax > sMin) { extremo(sMax, iMax, true); extremo(sMin, iMin, false); }
+  // La serie.
+  const color = d.color;
+  if (velas) {
+    const ancho = Math.max(1, Math.min(14, (x1 * d.paso) / (tB - tA) * 0.68));
+    for (const [t, o, h, l, cc] of velas) {
+      // Una vela plana (sin operaciones en ese minuto) va en gris: no es ni subida ni bajada.
+      const k = h === l ? C.tx3 : cc >= o ? C.up : C.dn;
+      const cx = Math.round(centro(t));
+      g.strokeStyle = k;
+      g.beginPath(); g.moveTo(cx + 0.5, Y(h)); g.lineTo(cx + 0.5, Y(l)); g.stroke();
+      const ya = Y(Math.max(o, cc));
+      const yb = Y(Math.min(o, cc));
+      g.fillStyle = k;
+      g.fillRect(Math.round(cx + 0.5 - ancho / 2), ya, Math.max(1, Math.round(ancho)), Math.max(1, yb - ya));
+    }
+  } else {
+    g.beginPath();
+    pts.forEach(([t, v], i) => { const x = X(t); const y = Y(v); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+    g.lineJoin = 'round';
+    g.lineWidth = 1.6;
+    g.strokeStyle = color;
+    g.stroke();
+    g.lineTo(X(pts[pts.length - 1][0]), y1);
+    g.lineTo(X(pts[0][0]), y1);
+    g.closePath();
+    g.fillStyle = alfa(color, 0.09);
+    g.fill();
+    g.lineWidth = 1;
+  }
+  const tags = [];
+  // La entrada de Mi posición: discontinua, «Entrada» a la izquierda y su cifra en el eje.
+  if (num(d.entrada)) {
+    if (entDentro) {
+      const y = Math.round(Y(d.entrada)) + 0.5;
+      g.setLineDash([6, 4]);
+      g.strokeStyle = C.tx2;
+      g.beginPath(); g.moveTo(0, y); g.lineTo(x1, y); g.stroke();
+      g.setLineDash([]);
+      const w = g.measureText('Entrada').width;
+      g.fillStyle = alfa(C.ficha, 0.85);
+      g.fillRect(2, y - fs - 4, w + 8, fs + 2);
+      g.fillStyle = C.tx2;
+      g.textAlign = 'left';
+      g.fillText('Entrada', 6, y - fs / 2 - 3);
+      tags.push([y, tagEnt, C.tx2, '#000']);
+    } else etiqueta(g, fueraEnt.x, fueraEnt.y, fueraEnt.w, alto, fueraEnt.txt, C.s3, C.tx2, C.line3);
+  }
+  // El valor de ahora: raya fina, punto y etiqueta en el eje del color del cambio.
+  if (num(d.actual)) {
+    const y = Math.round(Y(d.actual)) + 0.5;
+    g.setLineDash([2, 3]);
+    g.strokeStyle = alfa(color, 0.6);
+    g.beginPath(); g.moveTo(0, y); g.lineTo(x1, y); g.stroke();
+    g.setLineDash([]);
+    const ult = pts[pts.length - 1];
+    if (!velas) {
+      const x = X(ult[0]);
+      g.fillStyle = alfa(color, 0.22);
+      g.beginPath(); g.arc(x, Y(ult[1]), 6, 0, Math.PI * 2); g.fill();
+      g.fillStyle = color;
+      g.beginPath(); g.arc(x, Y(ult[1]), 3, 0, Math.PI * 2); g.fill();
+    }
+    tags.push([y, tagAct, color, '#000']);
+  }
+  // Cifras del eje (las que chocan con una etiqueta no se escriben).
+  g.textAlign = 'left';
+  g.fillStyle = C.tx3;
+  for (const v of ticksY) {
+    const y = Y(v);
+    if (y < y0 + fs / 2 || tags.some(([ty]) => Math.abs(ty - y) < alto)) continue;
+    g.fillText(cifraEje(v, pasoY, modo), x1 + 8, y);
+  }
+  for (const [y, txt, fondo, letra] of tags) etiqueta(g, x1 + 2, Math.min(Math.max(y, alto / 2), y1 - alto / 2 + 4), anchoEje - 4, alto, txt, fondo, letra);
+  // Horas abajo.
+  g.fillStyle = C.tx3;
+  g.textAlign = 'center';
+  let xCruz = null;
+  if (GR.cruz !== null) {
+    let mejor = Infinity;
+    for (const [t] of pts) { const dx = Math.abs(centro(t) - GR.cruz.x); if (dx < mejor) { mejor = dx; xCruz = centro(t); } }
+  }
+  const wCruz = xCruz === null ? 0 : g.measureText(horaCruz(tA, d)).width + 12;
+  for (const t of ticksT) {
+    const x = X(t);
+    const txt = horaEje(t, pasoT);
+    const w = g.measureText(txt).width;
+    if (x - w / 2 < 0 || x + w / 2 > x1) continue;
+    if (xCruz !== null && Math.abs(x - xCruz) < (w + wCruz) / 2 + 4) continue;
+    g.fillText(txt, x, y1 + ejeAbajo / 2 + 1);
+  }
+  // La cruz: el punto más cercano al dedo o al ratón, con su cifra en el eje y su hora abajo.
+  GR.geo = { x1, centro, n: pts.length };
+  if (GR.cruz !== null) {
+    let i = 0;
+    let mejor = Infinity;
+    pts.forEach(([t], j) => { const dx = Math.abs(centro(t) - GR.cruz.x); if (dx < mejor) { mejor = dx; i = j; } });
+    GR.cruz.i = i;
+    const p = velas ? velas[i] : pts[i];
+    const v = velas ? p[4] : p[1];
+    const x = Math.round(centro(p[0])) + 0.5;
+    const y = Math.round(Y(v)) + 0.5;
+    g.setLineDash([3, 3]);
+    g.strokeStyle = 'rgba(237,237,239,.38)';
+    g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.moveTo(0, y); g.lineTo(x1, y); g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = C.tx;
+    g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill();
+    etiqueta(g, x1 + 2, Math.min(Math.max(y, alto / 2), y1 - alto / 2), anchoEje - 4, alto, cifraEje(v, pasoY / 10, modo), C.s3, C.tx, C.line3);
+    const ht = horaCruz(p[0], d);
+    const wt = g.measureText(ht).width + 12;
+    etiqueta(g, Math.min(Math.max(0, x - wt / 2), x1 - wt), y1 + ejeAbajo / 2, wt, alto, ht, C.s3, C.tx, C.line3);
+    pintarTip(p, i, x);
+  } else if (GR.tip) GR.tip.hidden = true;
+}
+function pintarTip(p, i, x) {
+  const d = GR.d;
+  const tip = GR.tip;
+  if (!tip) return;
+  const hora = horaCruz(p[0], d);
+  let h;
+  let leer;
+  if (d.velas) {
+    const [, o, hi, lo, cc] = p;
+    const ch = (cc / o - 1) * 100;
+    h = `<b class="num">${esc(cifraGrande(cc, d.modo))}</b><span class="num ${cls(ch)}">${pct(ch)}</span><span class="t3">${esc(hora)}</span>
+      <span class="tg-ohlc num"><i>Abre</i>${esc(cifraGrande(o, d.modo))}<i>Máx.</i>${esc(cifraGrande(hi, d.modo))}<i>Mín.</i>${esc(cifraGrande(lo, d.modo))}<i>Cierra</i>${esc(cifraGrande(cc, d.modo))}</span>`;
+    leer = `${hora}: cierra en ${cifraGrande(cc, d.modo)}, ${pct(ch)}`;
+  } else {
+    const ch = (p[1] / d.pts[0][1] - 1) * 100;
+    h = `<b class="num">${esc(cifraGrande(p[1], d.modo))}</b><span class="num ${cls(ch)}">${pct(ch)}</span><span class="t3">${esc(hora)}</span>`;
+    leer = `${hora}: ${cifraGrande(p[1], d.modo)}`;
+  }
+  if (tip.innerHTML !== h) tip.innerHTML = h;
+  tip.hidden = false;
+  const w = tip.offsetWidth;
+  const izq = x > GR.geo.x1 / 2 ? x - w - 12 : x + 12;
+  tip.style.transform = `translateX(${Math.round(Math.max(0, Math.min(izq, GR.geo.x1 - w)))}px)`;
+  if (GR.lee && GR.porTeclado && GR.lee.textContent !== leer) GR.lee.textContent = leer;
+}
+function ponerCruz(x) {
+  clearTimeout(GR.timer);
+  GR.cruz = { x, i: GR.cruz ? GR.cruz.i : 0 };
+  dibujarLienzo();
+}
+function quitarCruz() {
+  clearTimeout(GR.timer);
+  if (GR.cruz === null) return;
+  GR.cruz = null;
+  GR.porTeclado = false;
+  dibujarLienzo();
+}
+function montarLienzo(caja) {
+  GR.caja = caja;
+  GR.cv = caja.querySelector('canvas');
+  GR.tip = caja.querySelector('.tg-tip');
+  GR.cruz = null;
+  let dedo = false;
+  const xDe = (ev) => ev.clientX - GR.cv.getBoundingClientRect().left;
+  caja.addEventListener('pointerdown', (ev) => { if (ev.pointerType !== 'mouse') dedo = true; GR.porTeclado = false; ponerCruz(xDe(ev)); });
+  caja.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'mouse' || dedo) ponerCruz(xDe(ev)); });
+  caja.addEventListener('pointerup', (ev) => { if (ev.pointerType !== 'mouse') { dedo = false; GR.timer = setTimeout(quitarCruz, 2500); } });
+  // El navegador se queda el gesto para desplazar la ficha en vertical: la cruz se va.
+  caja.addEventListener('pointercancel', () => { dedo = false; quitarCruz(); });
+  caja.addEventListener('pointerleave', (ev) => { if (ev.pointerType === 'mouse') quitarCruz(); });
+  caja.addEventListener('blur', quitarCruz);
+  caja.addEventListener('keydown', (ev) => {
+    if (!GR.geo || !['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Escape'].includes(ev.key)) return;
+    if (ev.key === 'Escape') { if (GR.cruz) { ev.stopPropagation(); ev.preventDefault(); quitarCruz(); } return; }
+    ev.preventDefault();
+    const n = GR.geo.n;
+    let i = GR.cruz ? GR.cruz.i : n - 1;
+    if (ev.key === 'Home') i = 0; else if (ev.key === 'End') i = n - 1; else if (GR.cruz) i = Math.max(0, Math.min(n - 1, i + (ev.key === 'ArrowLeft' ? -1 : 1)));
+    const p = GR.d.pts[i];
+    GR.porTeclado = true;
+    ponerCruz(GR.geo.centro(p[0]));
+  });
+  if (!GR.ro && 'ResizeObserver' in window) GR.ro = new ResizeObserver(() => dibujarLienzo());
+  if (GR.ro) { GR.ro.disconnect(); GR.ro.observe(caja); }
+}
+/* ---------- el bloque ---------- */
+function vacioGrafico(r, sinVelas) {
+  if (r === 'vivo') return 'Esperando precios en vivo: llegan cada pocos segundos mientras la ficha está abierta.';
+  if (rangoLargo(r)) return sinVelas ? 'Sin velas de este rango para esta moneda.' : 'Las velas de este rango llegan en unos segundos.';
+  return 'Todavía sin historial de este rango: el gráfico se llena con los precios en vivo.';
+}
+// ent: {k, sup, actualP, serie(r), delLapso(r), entrada (en precio) | null, sinVelas, pump}.
+function pintarBloqueGrafico(el, ent) {
+  const f = S.ficha;
+  const r = rangoDe(f);
+  const modo = prefs.grafModo === 'precio' || !num(ent.sup) ? 'precio' : 'cap';
+  const k = modo === 'cap' ? ent.sup : 1;
+  const s = ent.serie(r);
+  const hayVelas = !!(s && s.velas);
+  const tipo = hayVelas && prefs.grafTipo === 'velas' ? 'velas' : 'linea';
+  const forma = [ent.k, r, modo, tipo, num(ent.sup), hayVelas, !!s].join('|');
+  if (el.dataset.forma !== forma || !el.querySelector('.tg')) {
+    const foco = el.contains(document.activeElement) ? recordarFoco() : null;
+    const sinCap = 'Sin capitalización en los datos de esta moneda: el gráfico va en precio';
+    const sinV = r === 'vivo' ? 'En vivo solo hay precios sueltos: va en línea' : 'Sin velas en este rango: va en línea';
+    el.innerHTML = `<h4 class="sr">Gráfico</h4><div class="tg">
+      <div class="tg-cab"><div class="tg-cifra"><span class="tg-rot" data-g="rot"></span><span class="tg-val num" data-g="val"></span><span class="tg-pill num" data-g="pill"></span></div>
+        <div class="tg-ctrl"><div class="seg tg-modo" role="group" aria-label="Qué enseña el gráfico">
+          <button type="button" id="tg-m-cap" data-gmodo="cap" aria-label="Capitalización" aria-pressed="${modo === 'cap'}"${num(ent.sup) ? '' : ` disabled title="${sinCap}"`}><span class="larga">Capitalización</span><span class="corta" aria-hidden="true">Cap.</span></button><button type="button" id="tg-m-precio" data-gmodo="precio" aria-pressed="${modo === 'precio'}">Precio</button></div>
+        <div class="seg tg-tipo" role="group" aria-label="Forma del gráfico"><button type="button" id="tg-t-linea" data-gtipo="linea" aria-pressed="${tipo === 'linea'}">Línea</button><button type="button" id="tg-t-velas" data-gtipo="velas" aria-pressed="${tipo === 'velas'}"${hayVelas ? '' : ` disabled title="${sinV}"`}>Velas</button></div></div></div>
+      <div class="tg-barra"><div class="seg tg-rangos" role="radiogroup" aria-label="Rango del gráfico">${RANGOS.map((x) => `<button type="button" role="radio" id="tg-r-${x.id}" data-grango="${x.id}" aria-checked="${x.id === r}" tabindex="${x.id === r ? 0 : -1}">${x.chip}</button>`).join('')}</div></div>
+      ${s ? '<div class="tg-lienzo" tabindex="0" role="img" data-g="lienzo"><canvas aria-hidden="true"></canvas><div class="tg-tip" aria-hidden="true" hidden></div></div><p class="sr" aria-live="polite" data-g="lee"></p>'
+        : `<div class="tg-lienzo tg-vacio"><p>${esc(vacioGrafico(r, ent.sinVelas))}</p></div>`}
+      <div class="tg-pie"><span data-g="nota"></span><span data-g="origen"></span></div>
+      ${num(ent.sup) ? '' : `<p class="nota">${sinCap}.</p>`}</div>`;
+    el.dataset.forma = forma;
+    ULTIMO.delete(el);
+    if (s) { montarLienzo(el.querySelector('.tg-lienzo')); GR.lee = el.querySelector('[data-g="lee"]'); } else { GR.cv = null; GR.caja = null; }
+    GR.el = el;
+    if (foco) devolverFoco(foco);
+  }
+  const pon = (g, txt, clase) => { const x = el.querySelector(`[data-g="${g}"]`); if (!x) return; if (x.textContent !== txt) x.textContent = txt; if (clase !== undefined && x.className !== clase) x.className = clase; };
+  const actual = num(ent.actualP) ? ent.actualP * k : s ? s.pts[s.pts.length - 1][1] * k : null;
+  pon('rot', modo === 'cap' ? 'Capitalización' : 'Precio');
+  pon('val', cifraGrande(actual, modo));
+  const cr = s ? cambioRango(r, s, ent.delLapso) : null;
+  pon('pill', cr && num(cr.ch) ? `${pct(cr.ch)} ${cr.en}` : RANGO[r].txt, `tg-pill num ${cr ? cls(cr.ch) || 'cero' : 'cero'}`);
+  pon('nota', modo === 'cap' ? `Capitalización ≈ precio × ${ent.sup === SUPPLY_PUMP ? '1000 millones de monedas' : 'monedas en circulación'}` : 'Precio en USD');
+  pon('origen', s ? s.origen : '');
+  if (!s) return;
+  const pts = s.pts.map(([t, v]) => [t, v * k]);
+  const velas = tipo === 'velas' ? s.velas.map(([t, o, h, l, c]) => [t, o * k, h * k, l * k, c * k]) : null;
+  const color = cr && cls(cr.ch) === 'dn' ? coloresG().dn : cr && cls(cr.ch) === 'up' ? coloresG().up : coloresG().tx3;
+  const entrada = num(ent.entrada) ? ent.entrada * k : null;
+  // Si la serie cubre menos de la mitad del rango (historial corto), el eje empieza en su primer punto.
+  const cubre = s.hasta - pts[0][0];
+  const desde = cubre < (s.hasta - s.desde) / 2 ? pts[0][0] - Math.max(5, cubre * 0.04) : s.desde;
+  GR.d = { pts, velas, paso: s.paso, desde, hasta: s.hasta, modo, rango: r, color, actual, entrada };
+  let mn = Infinity;
+  let mx = -Infinity;
+  for (const p of velas || pts) { mn = Math.min(mn, velas ? p[3] : p[1]); mx = Math.max(mx, velas ? p[2] : p[1]); }
+  const lz = el.querySelector('[data-g="lienzo"]');
+  const lbl = `${modo === 'cap' ? 'Capitalización' : 'Precio'}, ${RANGO[r].txt}: ahora ${cifraGrande(actual, modo)}${cr && num(cr.ch) ? `, ${pct(cr.ch)} ${cr.en}` : ''}; máximo ${cifraGrande(mx, modo)}, mínimo ${cifraGrande(mn, modo)}${num(entrada) ? `; tu entrada, ${cifraGrande(entrada, modo)}` : ''}. Flechas izquierda y derecha para recorrerlo.`;
+  if (lz && lz.getAttribute('aria-label') !== lbl) lz.setAttribute('aria-label', lbl);
+  dibujarLienzo();
+}
+function grafMoneda(c) {
+  const f = S.ficha;
   const sinPool = !(typeof c.pool === 'string' && BASE58.test(c.pool) && c.pool !== c.contrato);
-  // Más joven que el lapso: la cifra es la de «desde que nació» (la misma que la tabla «Lapsos»), o ninguna.
-  const joven = masJoven(c, l);
-  const b = wDe(c, l);
-  const p = joven ? (b && b.ini && num(b.p) ? b.p : null) : cambio(c, l);
-  return dibujarGrafico(puntosGrafico(c), l, { p, joven }, tituloGrafico(l), sinPool || DEMO);
+  const pos = posicionDe(c.contrato);
+  const sup = supplyDe(c);
+  const pe = pos ? precioEntrada(pos.ent, sup) : null;
+  return { k: f.k, sup, actualP: c._ent._nofiable ? null : c._ent.precio, serie: (r) => serieFicha(c, f, r), delLapso: lapsoMoneda(c), entrada: pe, sinVelas: sinPool || DEMO };
+}
+
+/* ---------- Mi posición: lo escribe el dueño, se guarda solo en este dispositivo (Radar no ve carteras ni opera) ---------- */
+const POS_CLAVE = 'radar2.posiciones';
+const POS_MAX = 100;
+function posValida(p) {
+  const lado = (x) => esObj(x) && (x.modo === 'cap' || x.modo === 'precio') && num(x.v) && x.v > 0;
+  return esObj(p) && num(p.metido) && p.metido > 0 && lado(p.ent) && (!num(p.sacado) || p.sacado >= 0) && (p.sal == null || lado(p.sal));
+}
+function leerPosiciones() {
+  const o = leerLocal(POS_CLAVE);
+  const m = esObj(o) && esObj(o.m) ? o.m : {};
+  const out = {};
+  for (const [k, p] of Object.entries(m)) if (BASE58.test(k) && posValida(p)) out[k] = p;
+  return out;
+}
+let POS = leerPosiciones();
+// Otra pestaña cambió las posiciones: se releen y se repinta.
+addEventListener('storage', (ev) => { if (ev.key === POS_CLAVE || ev.key === null) { POS = leerPosiciones(); if (S.hay) pintarVivo(); } });
+const posicionDe = (k) => (typeof k === 'string' && POS[k]) || null;
+function guardarPosicion(k, p) {
+  POS = leerPosiciones();
+  if (p) POS[k] = p; else delete POS[k];
+  const claves = Object.keys(POS).sort((a, b) => (POS[b].t || 0) - (POS[a].t || 0));
+  for (const x of claves.slice(POS_MAX)) delete POS[x];
+  escribirLocal(POS_CLAVE, { v: 1, m: POS });
+}
+// Lo que escribe el dueño: «37,7», «37.700», «1,2 M», «720k», «0,0006236», «$1 200». → número, null (vacío) o NaN.
+function leerCifra(s) {
+  let t = String(s ?? '').trim().toLowerCase().replace(/[\s $]/g, '');
+  if (!t) return null;
+  let mult = 1;
+  const m = /([kmb])$/.exec(t);
+  if (m) { mult = { k: 1e3, m: 1e6, b: 1e9 }[m[1]]; t = t.slice(0, -1); }
+  if (!/^\d*[.,]?[\d.,]*$/.test(t) || !/\d/.test(t)) return NaN;
+  const seps = (t.match(/[.,]/g) || []).length;
+  const ult = Math.max(t.lastIndexOf(','), t.lastIndexOf('.'));
+  let n;
+  if (!seps) n = Number(t);
+  else {
+    const ent = t.slice(0, ult).replace(/[.,]/g, '');
+    const dec = t.slice(ult + 1);
+    if (seps === 1 && mult === 1 && dec.length === 3 && ent !== '' && ent !== '0') n = Number(ent + dec);   // «37.700» = 37 700
+    else if (seps > 1 && !t.slice(0, ult).replace(new RegExp('\\' + t[ult], 'g'), '').match(/[.,]/)) n = Number(t.replace(/[.,]/g, ''));   // «1.234.567»
+    else n = Number(`${ent || '0'}.${dec}`);
+  }
+  n *= mult;
+  return Number.isFinite(n) && n > 0 ? n : NaN;
+}
+const precioEntrada = (x, supply) => (!esObj(x) ? null : x.modo === 'precio' ? x.v : num(supply) && supply > 0 ? x.v / supply : null);
+// monedas = metido ÷ precio de entrada; si sacó algo, se vendió a «Salí a»; tienes = lo que queda × el precio de ahora.
+// cero: cuántas veces tiene que multiplicarse el precio de ahora para recuperar lo metido (≤ 1: ya está en ganancia).
+function calcPosicion(p, precioAhora, supply) {
+  const pe = precioEntrada(p.ent, supply);
+  if (!num(pe) || pe <= 0 || !num(precioAhora) || precioAhora <= 0) return null;
+  const monedas = p.metido / pe;
+  const sacado = num(p.sacado) && p.sacado > 0 ? p.sacado : 0;
+  let quedan = monedas;
+  if (sacado > 0) {
+    const ps = precioEntrada(p.sal, supply);
+    if (!num(ps) || ps <= 0) return null;
+    quedan = Math.max(0, monedas - sacado / ps);
+  }
+  const tienes = quedan * precioAhora;
+  const gan = sacado + tienes - p.metido;
+  const falta = p.metido - sacado;
+  return { pe, monedas, quedan, sacado, tienes, gan, pct: (gan / p.metido) * 100, cero: tienes > 0 ? falta / tienes : null };
+}
+// Dinero de la posición: «$83,67», «$1378», «$37,7 K», «$656 K», «$1,25 M».
+function dineroPos(v, signo = false) {
+  if (!num(v)) return RAYA;
+  const a = Math.abs(v);
+  if (Math.round(a * 100) === 0) return '$0';
+  if (a < 10000 && Number.isInteger(v)) return (v < 0 ? MENOS : signo ? '+' : '') + '$' + M.fmtNum(a, 0);
+  if (a < 10000) return dinero(v, signo);
+  const s = v < 0 ? MENOS : signo ? '+' : '';
+  if (a >= 1e9) return `${s}$${M.fmtNum(a / 1e9, 2)}${NB}B`;
+  if (a >= 1e6) return `${s}$${M.fmtNum(a / 1e6, a >= 1e8 ? 0 : 2)}${NB}M`;
+  return `${s}$${M.fmtNum(a / 1e3, a >= 1e5 ? 0 : 1)}${NB}K`;
+}
+const ganTxt = (q) => `${dineroPos(q.gan, true)} (${pct(q.pct)})`;
+const ganHtml = (q) => `${dineroPos(q.gan, true)} <small>(${pct(q.pct)})</small>`;
+function textoCero(q) {
+  if (q.cero === null) return q.sacado >= q.metidoTotal ? 'Ya recuperaste lo que metiste.' : 'Ya no te quedan monedas de esta.';
+  if (q.cero <= 0) return 'Ya sacaste más de lo que metiste: lo que te queda es ganancia.';
+  if (q.cero <= 1) return `Para quedar en cero podría bajar hasta ${pct(-(1 - q.cero) * 100)} desde ahora.`;
+  return `Para quedar en cero: ${M.fmtX(q.cero)} desde ahora (${pct((q.cero - 1) * 100)}).`;
+}
+// Si vendiera todo ahora, con el impacto y la comisión del pool, la de la app y el gas (funciones de modelo.js).
+function ventaNeta(c, v) {
+  const q = cifras(c);
+  const app = appCifras(c);
+  if (!num(q.X) || q.X <= 0 || !num(q.phi) || !num(v) || v <= 0) return null;
+  const bruto = ((v * q.X) / (q.X + v)) * (1 - q.phi);
+  const ca = M.comisionApp(bruto, app);
+  const gas = M.gasUsd(app, 'venta', S.sol ? S.sol[0] : null, S.cfg);
+  return num(ca) && num(gas) ? Math.max(0, bruto - ca - gas) : null;
+}
+const cifraForm = (v) => (num(v) ? String(Number(v.toPrecision(10))).replace('.', ',') : '');
+function formPosicion(c, p) {
+  const f = S.ficha;
+  const sup = supplyDe(c);
+  const modo = f.posModo || (p ? p.ent.modo : num(sup) ? 'cap' : 'precio');
+  f.posModo = modo;
+  const rot = modo === 'cap' ? 'capitalización' : 'precio';
+  const ahora = modo === 'cap' ? (num(sup) && num(c._ent.precio) ? compacto(c._ent.precio * sup) : '') : num(c._ent.precio) ? '$' + precio(c._ent.precio) : '';
+  return `<h4>Mi posición<span class="t3">solo en este dispositivo</span></h4>
+    <form class="pos-form" id="pos-form" novalidate>
+      <p class="nota cerca">Radar no ve tu cartera ni opera: escribe lo que hiciste. Vale «37,7», «1,2 M» o «720k».</p>
+      <div class="seg tg-modo pos-modo" role="group" aria-label="Escribo la entrada y la salida en">
+        <button type="button" id="pos-m-cap" data-pos-modo="cap" aria-pressed="${modo === 'cap'}"${num(sup) ? '' : ' disabled title="Sin capitalización en los datos de esta moneda"'}>Capitalización</button><button type="button" id="pos-m-precio" data-pos-modo="precio" aria-pressed="${modo === 'precio'}">Precio</button></div>
+      <div class="pos-campos">
+        <label class="campo ancho"><span>Metí $</span><input id="pos-metido" type="text" inputmode="decimal" autocomplete="off" value="${esc(cifraForm(p?.metido))}" placeholder="100"></label>
+        <label class="campo ancho"><span>Entré a <span data-pos-rot>${rot}</span> $</span><input id="pos-ent" type="text" inputmode="decimal" autocomplete="off" value="${esc(p && p.ent.modo === modo ? cifraForm(p.ent.v) : '')}" placeholder="${esc(ahora ? 'ahora ' + ahora.replace('$', '') : '')}"></label>
+        <label class="campo ancho"><span>Saqué $</span><input id="pos-sacado" type="text" inputmode="decimal" autocomplete="off" value="${esc(p && p.sacado ? cifraForm(p.sacado) : '')}" placeholder="opcional"></label>
+        <label class="campo ancho"><span>Salí a <span data-pos-rot>${rot}</span> $</span><input id="pos-sal" type="text" inputmode="decimal" autocomplete="off" value="${esc(p && p.sal && p.sal.modo === modo ? cifraForm(p.sal.v) : '')}" placeholder="si sacaste algo"></label>
+      </div>
+      <p class="pos-error warn" id="pos-error" role="alert"></p>
+      <div class="botones"><button type="submit" class="btn pri" id="pos-guardar">Guardar</button><button type="button" class="btn" id="pos-cancelar" data-pos-cancelar>Cancelar</button></div>
+    </form>`;
+}
+function bloquePosicion(c) {
+  const f = S.ficha;
+  const p = posicionDe(c.contrato);
+  const cab = `<h4>Mi posición<span class="t3">la escribes tú · solo en este dispositivo</span></h4>`;
+  if (!p) {
+    return `${cab}<p class="t3">¿Compraste? Apunta cuánto metiste y a qué capitalización entraste, y Radar te dice cuánto vas ganando o perdiendo.</p>
+      <div class="botones mt"><button type="button" class="btn" id="pos-nueva" data-pos-editar>Apuntar mi posición</button></div>`;
+  }
+  const sup = supplyDe(c);
+  const q = calcPosicion(p, c._ent._nofiable ? null : c._ent.precio, sup);
+  const borrar = f.posBorrar
+    ? `<div class="pos-borrar" role="group" aria-label="Borrar la posición"><span>¿Borrar tu posición de ${esc(c.simbolo)}? No se puede deshacer.</span><button type="button" class="btn" id="pos-si-borrar" data-pos-si-borrar>Sí, borrar</button><button type="button" class="btn" id="pos-no-borrar" data-pos-no-borrar>No</button></div>`
+    : `<div class="botones mt"><button type="button" class="btn" id="pos-editar" data-pos-editar>Editar</button><button type="button" class="btn" id="pos-borrar" data-pos-borrar>Borrar</button></div>`;
+  const entTxt = `${p.ent.modo === 'cap' ? 'capitalización' : 'precio'} ${p.ent.modo === 'cap' ? compacto(p.ent.v) : '$' + precio(p.ent.v)}`;
+  if (!q) {
+    return `${cab}<div class="pos-cifras"><div><span>Metido</span><b class="num">${dineroPos(p.metido)}</b></div><div><span>Sacado</span><b class="num">${dineroPos(p.sacado || 0)}</b></div><div><span>Tienes</span><b class="num t3">${RAYA}</b></div><div class="pos-gan"><span>Ganancia</span><b class="num t3">${RAYA}</b></div></div>
+      <p class="nota">${p.ent.modo === 'cap' && !num(sup) ? 'Falta la capitalización de ahora para calcularlo: vuelve en cuanto llegue.' : 'Falta el precio de ahora para calcularlo.'} Entraste a ${entTxt}.</p>${borrar}`;
+  }
+  q.metidoTotal = p.metido;
+  const k = cls(q.gan);
+  const neta = q.tienes > 0 ? ventaNeta(c, q.tienes) : null;
+  const plat = PLAT[appCifras(c)];
+  return `${cab}<div class="pos-cifras">
+      <div><span>Metido</span><b class="num">${dineroPos(p.metido)}</b></div>
+      <div><span>Sacado</span><b class="num">${dineroPos(q.sacado)}</b></div>
+      <div><span>Tienes</span><b class="num">${dineroPos(q.tienes)}</b></div>
+      <div class="pos-gan"><span>Ganancia</span><b class="num ${k}">${ganHtml(q)}</b></div></div>
+    <p class="pos-cero">${esc(textoCero(q))}</p>
+    <p class="nota">Entraste a ${entTxt}${q.quedan > 0 ? ` · te quedan ≈ ${M.fmtEnt(Math.round(q.quedan))} monedas` : ''}. Es aproximado y sin comisiones de venta${num(neta) ? `: si vendes todo ahora en ${plat}, con comisiones e impacto, te llegan ≈ <b class="num">${dineroPos(neta)}</b>` : ''}.</p>
+    ${borrar}`;
+}
+function pintarBloquePosicion(el, c) {
+  const f = S.ficha;
+  if (f.posEdit) {
+    if (!el.querySelector('#pos-form')) pintarHtml(el, formPosicion(c, posicionDe(c.contrato)));
+    return;
+  }
+  pintarHtml(el, bloquePosicion(c));
+}
+// El modo del formulario (capitalización o precio) cambia los rótulos sin repintarlo: lo escrito se queda.
+function modoForm(modo) {
+  const f = S.ficha;
+  if (!f || !f.posEdit) return;
+  f.posModo = modo;
+  for (const b of $$('#pos-form [data-pos-modo]')) b.setAttribute('aria-pressed', String(b.dataset.posModo === modo));
+  for (const s of $$('#pos-form [data-pos-rot]')) s.textContent = modo === 'cap' ? 'capitalización' : 'precio';
+  $('#pos-ent').placeholder = '';
+}
+function guardarForm() {
+  const f = S.ficha;
+  if (!f || f.cripto) return;
+  const c = f.c;
+  const err = (t, id) => { const e = $('#pos-error'); e.textContent = t; if (id) $(id).focus(); };
+  const metido = leerCifra($('#pos-metido').value);
+  const ent = leerCifra($('#pos-ent').value);
+  const sacado = leerCifra($('#pos-sacado').value);
+  const sal = leerCifra($('#pos-sal').value);
+  if (!num(metido)) { err('Escribe cuánto metiste, en dólares.', '#pos-metido'); return; }
+  if (!num(ent)) { err(`Escribe a qué ${f.posModo === 'cap' ? 'capitalización' : 'precio'} entraste.`, '#pos-ent'); return; }
+  if (Number.isNaN(sacado)) { err('«Saqué» no es una cifra.', '#pos-sacado'); return; }
+  if (num(sacado) && !num(sal)) { err(`Si sacaste algo, di a qué ${f.posModo === 'cap' ? 'capitalización' : 'precio'} vendiste: así se sabe cuántas te quedan.`, '#pos-sal'); return; }
+  const modo = f.posModo === 'cap' && num(supplyDe(c)) ? 'cap' : 'precio';
+  guardarPosicion(c.contrato, { metido, ent: { modo, v: ent }, sacado: num(sacado) ? sacado : 0, sal: num(sacado) ? { modo, v: sal } : null, t: ahoraServidor() });
+  f.posEdit = false;
+  f.posModo = null;
+  pintarVivo();
+  $('#pos-editar')?.focus();
+  avisoSimple('Posición guardada en este dispositivo', 2500);
 }
 function bloqueActividad(c) {
   const e = c._ent;
@@ -2461,9 +3175,15 @@ function pintarFichaCripto(f) {
     const sel = L.id === prefs.lapso;
     return `<tr${sel ? ' class="sel" aria-current="true"' : ''}><th scope="row"><button type="button" class="lnk-btn" data-lapso="${L.id}" aria-label="Elegir ${L.corto.replace(NB, ' ')}">${L.chip}</button></th><td class="${num(p) ? cls(p) : 't3'}">${pct(p)}</td><td class="${num(bb?.vol) ? '' : 't3'}">${compacto(bb?.vol)}</td><td class="${num(bb?.ops) ? '' : 't3'}">${num(bb?.ops) ? M.fmtEnt(bb.ops) : RAYA}</td></tr>`;
   }).join('');
-  const gr = puntosCripto(f, l);
   const web = https(g.web);
-  pintarHtml($('#f-cuerpo'), `<section class="f-sec"><p class="t2">Sin veredicto: el modelo es para memecoins de Solana.</p>${usoSol}</section>
+  const cuerpo = $('#f-cuerpo');
+  if (!cuerpo.querySelector('[data-b="graf"]')) {
+    cuerpo.innerHTML = '<section class="f-sec" data-b="graf"></section><div data-b="cr1"></div>';
+    ULTIMO.delete(cuerpo);
+  }
+  anotarTick(f, g.precio, g.t);
+  pintarBloqueGrafico(cuerpo.querySelector('[data-b="graf"]'), { k: f.k, sup: null, actualP: g.precio, serie: (r) => serieCripto(f, r), delLapso: (r) => ({ joven: false, p: num(g.w[r]?.p) ? g.w[r].p : r === 'h24' ? g.c24 : null }), entrada: null, sinVelas: false });
+  pintarHtml(cuerpo.querySelector('[data-b="cr1"]'), `<section class="f-sec"><p class="t2">Sin veredicto: el modelo es para memecoins de Solana.</p>${usoSol}</section>
     <section class="f-sec"><h4>Datos<span class="t3">${g.fuente === 'jup' ? 'Jupiter, en vivo' : g.fuente === 'radar' ? 'Radar' : 'Binance'}</span></h4><div class="grid2">
       <div><span>Precio</span><b>$${precio(g.precio)}</b></div>
       <div><span>Cambio en ${LAPSO[l].corto}</span><b class="${cls(v)}">${pct(v)}</b></div>
@@ -2473,26 +3193,16 @@ function pintarFichaCripto(f) {
       <div><span>${esc(montoTxt())} hace 24${NB}h, sin comisiones</span><b class="${cls(g24)}">${num(g24) ? dinero(g24, true) : RAYA}</b></div>
     </div></section>
     <section class="f-sec"><h4>Lapsos<span class="t3">Binance · el elegido va resaltado</span></h4><div class="t-lapsos-caja"><table class="t-lapsos num abierta"><thead><tr><th scope="col">Lapso</th><th scope="col">Precio</th><th scope="col">Volumen (USDT)</th><th scope="col">Operaciones</th></tr></thead><tbody>${filas}</tbody></table></div></section>
-    <section class="f-sec">${dibujarGrafico(gr, l, { p: cambioG(g, l), joven: false }, tituloGrafico(l))}</section>
     <section class="f-sec"><h4>En X<span class="t3">${esc(rotulo || 'sin cuenta oficial en CoinGecko')}</span></h4>
       ${x ? `<ul class="redes"><li><a class="lnk-in" href="${esc(x.url)}" ${AFUERA}>X · @${esc(x.usuario || '')}${EXT}</a><span class="t3">${esc(rotulo)}</span></li>${web ? `<li><a class="lnk-in" href="${esc(web)}" ${AFUERA}>${esc(dominioDe(web))}${EXT}</a><span class="t3">Web · según CoinGecko</span></li>` : ''}</ul>` : web ? `<ul class="redes"><li><a class="lnk-in" href="${esc(web)}" ${AFUERA}>${esc(dominioDe(web))}${EXT}</a><span class="t3">Web · según CoinGecko</span></li></ul>` : ''}
       <div class="botones mt"><a class="btn" ${AFUERA} href="${esc(busca)}">Buscar $${esc(g.id)} en X${EXT}</a></div></section>`);
   pintarHtml($('#f-acc'), `${x ? `<a class="btn pri" ${AFUERA} href="${esc(x.url)}" aria-label="Ver ${esc(g.nombre)} en X (se abre en otra pestaña)"><svg aria-hidden="true"><use href="#i-x"/></svg>Ver en X</a>` : ''}<a class="btn${x ? '' : ' pri'}" ${AFUERA} href="${esc(busca)}" aria-label="Buscar $${esc(g.id)} en X (se abre en otra pestaña)"><svg aria-hidden="true"><use href="#i-x"/></svg><span class="larga">Buscar $${esc(g.id)} en X</span><span class="corta">$${esc(g.id)}</span></a><button type="button" class="btn ico" data-compartir-cripto="${esc(g.id)}" aria-label="Compartir ${esc(g.nombre)}"><svg class="trazo" aria-hidden="true"><use href="#i-compartir"/></svg><span class="larga">Compartir</span></button>`);
 }
-function puntosCripto(f, l) {
-  const vs = f.velas && Array.isArray(f.velas.puntos) ? f.velas.puntos : null;
-  if (!vs) return null;
-  const largo = LARGOS.has(l);
-  if (largo !== (f.resVelas === '15m')) return null;
-  const rango = largo ? LAPSO[l].h * 3600 : 3600;
-  const pts = puntosVelas(l === 'd7' ? reducirPorHora(vs) : vs, rango);
-  return pts ? { pts, rango, origen: `velas de ${largo ? '15 min' : '1 min'} · Binance${num(f.velas.t) ? ' · ' + hace(f.velas.t) : ''}` } : null;
-}
 // Velas de una grande (klines de Binance, por cripto.js): 1 min (≤ 1 h) cada 60 s o 15 min (≥ 4 h) cada 300 s.
 async function pedirVelasCripto(ya = false) {
   const f = S.ficha;
   if (!f || !f.cripto || !S.cr.con) return;
-  const res = LARGOS.has(prefs.lapso) ? '15m' : '1m';
+  const res = rangoLargo(rangoDe(f)) ? '15m' : '1m';
   const cada = res === '15m' ? VELAS15_MS : 60000;
   clearTimeout(f.timer);
   if (ya || f.resVelas !== res || Date.now() - f.tVelas >= cada) {
@@ -2538,7 +3248,7 @@ async function pedirVelasFicha(f) {
   const pool = typeof f.c.pool === 'string' && BASE58.test(f.c.pool) && f.c.pool !== f.c.contrato ? f.c.pool : null;
   if (!pool) return;
   const ahora = Date.now();
-  const largo = LARGOS.has(prefs.lapso);
+  const largo = rangoLargo(rangoDe(f));
   const res = largo ? '15m' : '1m';
   if (largo ? ahora - f.tVelas15 < VELAS15_MS : ahora - f.tVelas1 < 60000) return;
   if (largo) f.tVelas15 = ahora; else f.tVelas1 = ahora;
@@ -3047,15 +3757,18 @@ $('#aj-buscar-version').addEventListener('click', () => buscarActualizacion(true
 
 /* ================================================================== instalación (§7.6 de Pro) */
 const INST = { prompt: null };
+// iPhone y iPad no tienen «Instalar» (ni beforeinstallprompt): se explica a mano, en Ajustes y una vez en un aviso.
+const IOS_INSTALAR = 'Para instalar Radar: toca Compartir (el cuadro con la flecha) y luego «Añadir a pantalla de inicio» (en algunas versiones, «Agregar a inicio»).';
+const esIos = () => esSafariIos({ ua: navigator.userAgent, toques: navigator.maxTouchPoints || 0, standalone: navigator.standalone === true });
 const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 function pintarInstalar() {
   const caja = $('#aj-instalar');
   if (!caja) return;
   if (instalada()) { caja.hidden = true; return; }
   if (INST.prompt) { caja.hidden = false; pintarHtml(caja, '<button type="button" class="btn ancho" data-instalar>Instalar Radar</button>'); return; }
-  if (esSafariIos({ ua: navigator.userAgent, toques: navigator.maxTouchPoints || 0, standalone: navigator.standalone === true })) {
+  if (esIos()) {
     caja.hidden = false;
-    pintarHtml(caja, '<p class="t3">Para instalar Radar: toca Compartir y luego «Agregar a inicio».</p>');
+    pintarHtml(caja, `<p class="t3">${IOS_INSTALAR}</p>`);
     return;
   }
   caja.hidden = true;
@@ -3079,6 +3792,12 @@ addEventListener('beforeinstallprompt', (ev) => {
   }
 });
 addEventListener('appinstalled', () => { INST.prompt = null; pintarInstalar(); });
+// En iOS, la misma regla que el aviso de Android: una sola vez, desde la 3.ª visita y si no está instalada.
+if (esIos() && avisoInstalar({ visitas: prefs.visitas, avisado: prefs.instalarVisto, hayPrompt: true, instalada: instalada() })) {
+  prefs.instalarVisto = true;
+  guardar();
+  setTimeout(() => avisoSimple(IOS_INSTALAR, 12000), 4000);
+}
 
 /* ================================================================== vistas y navegación (§3.5, §3.7 y §6.5 de la v3) */
 function vistaValida(v) {
@@ -3235,6 +3954,13 @@ $('#lapsos').addEventListener('keydown', (ev) => {
   cambiarLapso(bs[i].dataset.lapso);
   $(`#lapsos button[data-lapso="${prefs.lapso}"]`)?.focus();
 });
+function cambiarRango(r) {
+  const f = S.ficha;
+  if (!f || !RANGO[r] || rangoDe(f) === r) return;
+  f.rango = r;
+  parcharFicha();
+  if (f.cripto) pedirVelasCripto(false); else { avisarFoco(); pedirVelasFicha(f); }
+}
 function cambiarLapso(w) {
   if (!LAPSO[w] || w === prefs.lapso) return;
   prefs.lapso = w;
@@ -3246,6 +3972,7 @@ function cambiarLapso(w) {
   pintarTodo(true);
   lapsoALaVista();
   const f = S.ficha;
+  if (f) f.rango = null;   // el rango del gráfico vuelve a seguir al lapso
   if (f && !f.cripto) { avisarFoco(); pedirVelasFicha(f); }
   if (f && f.cripto) pedirVelasCripto(false);
 }
@@ -3306,6 +4033,24 @@ document.addEventListener('click', async (ev) => {
   const compC = t.closest('[data-compartir-cripto]');
   if (compC) { compartirCripto(compC.dataset.compartirCripto); return; }
   if (t.closest('[data-instalar]')) { instalar(); return; }
+  if (S.ficha && t.closest('#f-cuerpo')) {
+    const f = S.ficha;
+    const gm = t.closest('[data-gmodo]');
+    if (gm && !gm.disabled) { prefs.grafModo = gm.dataset.gmodo; guardar(); parcharFicha(); return; }
+    const gt = t.closest('[data-gtipo]');
+    if (gt && !gt.disabled) { prefs.grafTipo = gt.dataset.gtipo; guardar(); parcharFicha(); return; }
+    const gr = t.closest('[data-grango]');
+    if (gr) { cambiarRango(gr.dataset.grango); return; }
+    const pm = t.closest('[data-pos-modo]');
+    if (pm && !pm.disabled) { modoForm(pm.dataset.posModo); return; }
+    if (!f.cripto) {
+      if (t.closest('[data-pos-editar]')) { f.posEdit = true; f.posBorrar = false; f.posModo = null; parcharFicha(); $('#pos-metido')?.focus(); return; }
+      if (t.closest('[data-pos-cancelar]')) { f.posEdit = false; f.posModo = null; parcharFicha(); ($('#pos-editar') || $('#pos-nueva'))?.focus(); return; }
+      if (t.closest('[data-pos-borrar]')) { f.posBorrar = true; parcharFicha(); $('#pos-no-borrar')?.focus(); return; }
+      if (t.closest('[data-pos-no-borrar]')) { f.posBorrar = false; parcharFicha(); $('#pos-borrar')?.focus(); return; }
+      if (t.closest('[data-pos-si-borrar]')) { f.posBorrar = false; guardarPosicion(f.c.contrato, null); pintarVivo(); $('#pos-nueva')?.focus(); avisoSimple('Posición borrada', 2500); return; }
+    }
+  }
   if (t.closest('[data-mas-lapsos]') && S.ficha) { S.ficha.mas = !S.ficha.mas; parcharFicha(); $('#f-cuerpo [data-mas-lapsos]')?.focus(); return; }
   if (t.closest('[data-trades]') && S.ficha) { S.ficha.trades = true; avisarFoco(); parcharFicha(); return; }
   const cr = t.closest('[data-cripto]');
@@ -3375,6 +4120,21 @@ document.addEventListener('click', async (ev) => {
     if (el.closest('#gta-lista') && !el.classList.contains('clic')) return;
     abrirFicha(el.dataset.k, { origen });
   }
+});
+document.addEventListener('submit', (ev) => {
+  if (ev.target && ev.target.id === 'pos-form') { ev.preventDefault(); guardarForm(); }
+});
+// Rango del gráfico: radiogroup con flechas (como el de lapsos).
+document.addEventListener('keydown', (ev) => {
+  const b = ev.target.closest && ev.target.closest('.tg-rangos button[data-grango]');
+  if (!b || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(ev.key)) return;
+  ev.preventDefault();
+  const ids = RANGOS.map((r) => r.id);
+  let i = ids.indexOf(rangoDe(S.ficha));
+  if (ev.key === 'Home') i = 0; else if (ev.key === 'End') i = ids.length - 1;
+  else i = (i + (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' ? -1 : 1) + ids.length) % ids.length;
+  cambiarRango(ids[i]);
+  $(`#tg-r-${ids[i]}`)?.focus();
 });
 document.addEventListener('keydown', (ev) => {
   const t = ev.target;
