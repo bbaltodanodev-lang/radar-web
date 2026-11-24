@@ -1,7 +1,10 @@
 // Copias de Radar Pro que salen del monitor (spec-radar-pro.md, §1.6 regla 2 y §11.3 T1, pasos 1 y 9).
 //
-//   node scripts/sincronizar.mjs              copia monitor/web/v2/modelo.js → web/modelo.js (byte a byte), los
-//                                             fixtures y ejemplos de la v2 → pruebas/datos/, y los fixtures de la
+//   node scripts/sincronizar.mjs              copia monitor/web/v2/modelo.js → web/modelo.js (byte a byte),
+//                                             monitor/web/v3/lapsos.js → web/lapsos.js y su foto de prueba
+//                                             (monitor/pruebas/datos/estado-lapsos.json → pruebas/datos/lapsos/;
+//                                             spec-lapsos-dinero.md §7, T3), los fixtures y ejemplos de la v2 →
+//                                             pruebas/datos/, y los fixtures de la
 //                                             investigación (monitor/diseno/fixtures-pro/*.body) → pruebas/datos/
 //                                             fixtures-pro/ con los nombres de la tabla de T1 (paso 9)
 //   node scripts/sincronizar.mjs --decision   escribe lib/decision.json con el bloque «decision» de
@@ -83,6 +86,10 @@ async function listar(carpeta) {
 export async function planDeCopias(raiz, monitor) {
   const pares = [], faltan = [];
   pares.push([join(monitor, 'web', 'v2', 'modelo.js'), join(raiz, 'web', 'modelo.js')]);
+  // Los 10 lapsos de «¿Cuánto habría ganado?» (spec-lapsos-dinero.md §4.2): el mismo módulo byte a byte, y la foto
+  // de 80 monedas de sus pruebas (solo {sol_usd, candidatos: [{simbolo, ent}]}).
+  pares.push([join(monitor, 'web', 'v3', 'lapsos.js'), join(raiz, 'web', 'lapsos.js')]);
+  pares.push([join(monitor, 'pruebas', 'datos', 'estado-lapsos.json'), join(raiz, 'pruebas', 'datos', 'lapsos', 'estado-lapsos.json')]);
   const fixtures = await listar(join(monitor, 'diseno', 'fixtures'));
   if (fixtures === null || fixtures.length === 0) faltan.push('diseno/fixtures/');
   for (const n of fixtures || []) {

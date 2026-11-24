@@ -30,6 +30,8 @@ function escribir(ruta, contenido) {
 function monitorFalso(nombre, { decision = { monto_aviso: 25, app_aviso: 'fomo' }, sinPro = [] } = {}) {
   const m = join(BASE, nombre, 'monitor');
   escribir(join(m, 'web', 'v2', 'modelo.js'), '// modelo falso\nexport const x = 1;\n');
+  escribir(join(m, 'web', 'v3', 'lapsos.js'), '// lapsos falso\nexport const y = 2;\n');
+  escribir(join(m, 'pruebas', 'datos', 'estado-lapsos.json'), '{"sol_usd":{"p":1},"candidatos":[]}\n');
   escribir(join(m, 'diseno', 'fixtures', 'a.json'), '{"a":1}');
   escribir(join(m, 'diseno', 'fixtures', 'b.json'), '[1,2]');
   for (const e of EJEMPLOS) escribir(join(m, 'diseno', 'ejemplos', e), `ejemplo ${e}\n`);
@@ -55,6 +57,8 @@ test('copia byte a byte, con los nombres de la tabla de T1, y solo escribe lo qu
   const c = capturar();
   assert.equal(await principal(['--monitor', m, '--raiz', raiz], c.salida), 0);
   assert.deepEqual(readFileSync(join(raiz, 'web', 'modelo.js')), readFileSync(join(m, 'web', 'v2', 'modelo.js')));
+  assert.deepEqual(readFileSync(join(raiz, 'web', 'lapsos.js')), readFileSync(join(m, 'web', 'v3', 'lapsos.js')));
+  assert.deepEqual(readFileSync(join(raiz, 'pruebas', 'datos', 'lapsos', 'estado-lapsos.json')), readFileSync(join(m, 'pruebas', 'datos', 'estado-lapsos.json')));
   assert.equal(readFileSync(join(raiz, 'pruebas', 'datos', 'fixtures', 'b.json'), 'utf8'), '[1,2]');
   assert.equal(readFileSync(join(raiz, 'pruebas', 'datos', 'ejemplos', 'vivo.txt'), 'utf8'), 'ejemplo vivo.txt\n');
   assert.equal(readFileSync(join(raiz, 'pruebas', 'datos', 'fixtures-pro', 'gt_trades.json'), 'utf8'), '{"de":"07b_gt_trades_trend.body"}');
@@ -62,7 +66,7 @@ test('copia byte a byte, con los nombres de la tabla de T1, y solo escribe lo qu
   assert.equal(FIXTURES_PRO.length, 14);
   const d = capturar();
   assert.equal(await principal(['--monitor', m, '--raiz', raiz], d.salida), 0);
-  assert.match(d.lineas.join('\n'), /0 copiados, 20 sin cambios/);    // 1 + 2 + 3 + 14
+  assert.match(d.lineas.join('\n'), /0 copiados, 22 sin cambios/);    // 1 + 2 (lapsos) + 2 + 3 + 14
   assert.ok(!existsSync(join(raiz, 'lib', 'decision.json')));          // sin --decision no se toca
 });
 
@@ -83,6 +87,10 @@ test('--verificar: 0 si todo coincide; 1 si una copia difiere o falta', async ()
   const c = capturar();
   assert.equal(await principal(['--verificar', '--monitor', m, '--raiz', raiz], c.salida), 1);
   assert.match(c.lineas.join('\n'), /difiere del original: .*modelo\.js/);
+  escribir(join(raiz, 'web', 'lapsos.js'), '// lapsos cambiado a mano\n');
+  const l = capturar();
+  assert.equal(await principal(['--verificar', '--monitor', m, '--raiz', raiz], l.salida), 1);
+  assert.match(l.lineas.join('\n'), /difiere del original: .*lapsos\.js/);
   await principal(['--monitor', m, '--raiz', raiz], capturar().salida);
   assert.equal(await principal(['--verificar', '--monitor', m, '--raiz', raiz], capturar().salida), 0);
   assert.equal(await principal(['--verificar', '--monitor', join(BASE, 'no-existe'), '--raiz', raiz], capturar().salida), 1);

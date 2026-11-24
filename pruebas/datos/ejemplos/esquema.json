@@ -1,7 +1,7 @@
 {
  "version": 1,
  "descripcion": "Esquema mínimo de diseno/ejemplos/estado-v2.json y vivo.txt (Tarea 0, R4 de spec-radar-v2.md). Lo comprueban «python -X utf8 -I diseno/generar_ejemplos.py --verificar» y pruebas/modelo.test.mjs.",
- "como_leerlo": "Cada bloque es un mapa campo → tipo. Los campos del mapa son obligatorios (pueden valer null solo si el tipo acaba en «?»). Los bloques de «estrictos» no admiten campos que no estén en su mapa; los demás sí. Las «reglas» dicen lo que hay que comprobar además de los tipos.",
+ "como_leerlo": "Cada bloque es un mapa campo → tipo. Los campos del mapa son obligatorios (pueden valer null solo si el tipo acaba en «?»). Los bloques de «estrictos» no admiten campos que no estén en su mapa; los demás sí. Los campos de «opcionales» pueden faltar en su bloque; si están, cumplen su tipo y, si tienen un bloque con su nombre, su mapa. Las «reglas» dicen lo que hay que comprobar además de los tipos.",
  "tipos": {
   "num": "número finito",
   "int": "número entero (Number.isInteger en JS; 5.0 también vale)",
@@ -13,7 +13,8 @@
   "lista_num": "lista de números finitos",
   "?": "al final de un tipo: también puede ser null"
  },
- "estrictos": ["ent", "hist", "venta", "spark"],
+ "estrictos": ["ent", "hist", "venta", "spark", "hace", "hace_aprox"],
+ "opcionales": {"ent": {"hace": "obj"}},
  "estado": {
   "v": "int", "generado": "num", "publicado": "num", "sol_usd": "obj", "decision": "obj", "mercado": "lista",
   "fechas": "obj", "candidatos": "lista", "seguidas": "lista_str", "seguidas_meta": "lista", "radar_gta": "lista",
@@ -42,6 +43,10 @@
   "honeypot": "str?", "shield_graves": "lista_str", "t_shield": "num?", "venta": "obj", "cot": "obj?"
  },
  "hist": {"m5": "num?", "h1": "num?", "h6": "num?", "h24": "num?"},
+ "hace": {"t_hist": "num?", "t_m1": "int?", "t_m15": "int?", "t_v15": "int?", "m1": "num?", "m15": "num?", "m30": "num?",
+          "h4": "num?", "h12": "num?", "d7": "num?", "aprox": "obj"},
+ "hace_aprox": {"t": "num", "f": "str"},
+ "hace_lapsos": ["m1", "m15", "m30", "h4", "h12", "d7"],
  "venta": {"ok": "bool?", "t": "num?", "r": "num?", "m": "num?", "app": "str?", "fallos": "int", "trampa": "bool"},
  "spark": {"t0": "num", "paso": "int", "p": "lista_num"},
  "alerta": {"id": "int", "t": "num", "fecha": "str", "tipo": "str", "nivel": "str", "activo": "str", "titulo": "str",
@@ -58,6 +63,7 @@
   "ent.sigma_fuente": ["buffer", "velas", null],
   "ent.honeypot": ["yes", "no", null],
   "venta.app": ["pumpfun", "fomo", null],
+  "hace_aprox.f": ["radar", "velas"],
   "alerta.nivel": ["info", "aviso", "riesgo"],
   "candidato.nivel": ["fuerte", "atencion", "debil"],
   "candidato.senal": ["a_favor", "cuidado", "en_contra"]
@@ -72,7 +78,7 @@
  ],
  "rutas": "«a.b» entra en el campo b del objeto a; «a[].b» recorre la lista a. Los valores null no se comprueban.",
  "reglas_estado": {
-  "E1": "Tipos: estado, sol_usd, fuentes_vivo, x, cada candidato y cada elemento de seguidas_meta (con su ent, ent.hist, ent.venta y spark), alertas, radar_gta, x.monedas y fuentes cumplen su mapa y sus enumeraciones.",
+  "E1": "Tipos: estado, sol_usd, fuentes_vivo, x, cada candidato y cada elemento de seguidas_meta (con su ent, ent.hist, ent.venta y spark), alertas, radar_gta, x.monedas y fuentes cumplen su mapa y sus enumeraciones. ent.hace es opcional (spec-lapsos-dinero.md §3.4): si está, cumple el mapa hace, sus precios no nulos son > 0 y ent.hace.aprox solo tiene claves de hace_lapsos, cada una con el mapa hace_aprox y su enumeración.",
   "E2": "Horas: cada valor de horas_estado es un número ≤ publicado, y generado ≤ publicado.",
   "E3": "Spark (si no es null): paso 150; de 3 a 25 puntos; el último vale 0; t0 + paso × (puntos − 1) = publicado (±0,1 s); t0 ≥ publicado − 3600; y, si ent.edad_h no es null, t0 ≥ publicado − edad_h × 3600 (no empieza antes de que naciera la moneda).",
   "E4": "ent.contrato es el contrato del candidato y ent.cot es null (la cotización la pone el cliente).",
@@ -91,12 +97,13 @@
   "alerta": {"id": "int", "t": "num", "tipo": "str", "nivel": "str", "activo": "str", "titulo": "str", "texto": "str"},
   "fuentes": {"ahora": "num", "jup": "obj", "dex": "obj", "gt": "obj", "x": "obj"},
   "ping": {"ahora": "num"},
-  "precio": ["num (> 0)", "num (t_precio ≤ ahora del evento)", "str (j, s o d)", "num? (c_m5)", "num? (c_h1)"],
+  "precio": ["num (> 0)", "num (t_precio ≤ ahora del evento)", "str (j, s o d)", "num? (c_m5)", "num? (c_h1)",
+             "num? (c_m1, opcional)", "num? (c_m15, opcional)", "num? (c_m30, opcional)"],
   "reglas": {
    "V1": "El archivo empieza con «retry: 3000» y una línea en blanco. Cada evento son tres líneas «event: …», «id: …» (entero) y «data: …» (JSON en una línea), y una línea en blanco. Los id crecen.",
    "V2": "Están todos los eventos obligatorios, y cada uno cumple su mapa.",
    "V3": "precios.m y actividad.m traen exactamente todas las monedas de /api/estado (candidatos y seguidas_meta).",
-   "V4": "Cada precio de precios.m es [precio > 0, t_precio ≤ ahora del evento, fuente j/s/d, c_m5 o null, c_h1 o null].",
+   "V4": "Cada precio de precios.m es [precio > 0, t_precio ≤ ahora del evento, fuente j/s/d, c_m5 o null, c_h1 o null], con 5 elementos o con 8: los 3 últimos, c_m1, c_m15 y c_m30 (número o null; spec-lapsos-dinero.md §3.5).",
    "V5": "Cada entrada de actividad.m es un ent sin precio, t_precio ni contrato (mapa ent, estricto), con t_act, t_shield y venta.t ≤ ahora del evento.",
    "V6": "Cada alerta lleva un id entero que no se repite y su nivel está en la enumeración alerta.nivel.",
    "V7": "hola.ahora ≥ publicado de /api/estado; hola.etag = \"r-<generado × 1000>\" de /api/estado, y el etag de cada ronda cuadra con su generado."
