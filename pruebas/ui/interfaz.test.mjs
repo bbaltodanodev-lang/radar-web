@@ -20,6 +20,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import * as M from '../../web/modelo.js';
+import * as LP from '../../web/lapsos.js';
 
 const APP = readFileSync(new URL('../../web/app.js', import.meta.url), 'utf8');
 const CSS = readFileSync(new URL('../../web/estilos.css', import.meta.url), 'utf8');
@@ -43,7 +44,7 @@ const DECL = declaraciones(APP);
 // En el orden en que se evalúan (las que se usan al declarar van antes).
 const NOMBRES = ['NB', 'MENOS', 'RAYA', 'LAPSOS', 'LAPSO', 'LARGOS', 'VER', 'esc', 'num', 'esObj', 'lista', 'cap', 'pct',
   'decimalesPrecio', 'precioFiable', 'precio', 'compacto', 'cls', 'edad', 'segundos', 'duracion', 'edadH', 'wDe',
-  'cambio', 'aprox', 'calcular', 'enFomo', 'cifras', 'salMostrada', 'sinTexto', 'contratoCorto', 'nombreDe', 'nombrar',
+  'cfgVista', 'precioViejo', 'cambio', 'aprox', 'calcular', 'enFomo', 'cifras', 'salMostrada', 'sinTexto', 'contratoCorto', 'nombreDe', 'nombrar',
   'juntar', 'subtitulo', 'masJoven', 'cambioL', 'CALENTANDO_MAX_MIN', 'motivo', 'dineroLapso', 'FALTAS', 'falta',
   'textoFalta', 'cifraRepetida', 'comprobando', 'verDe', 'lineaVer', 'chip', 'SIN_COT', 'liqFuera', 'APROX', 'sinDinero',
   'ALERTAS_LOCALES', 'mezclarAlertas', 'lapsosDelBuffer', 'COLS_LAPSOS', 'celdaLapso', 'puntosVelas', 'lapsoTxt',
@@ -54,7 +55,7 @@ function cargar(ahora = 1_800_000_000) {
   assert.deepEqual(faltan, [], `app.js ya no declara: ${faltan.join(', ')}`);
   const codigo = `${NOMBRES.map((n) => DECL.get(n)).join('\n')}\n;({ ${NOMBRES.join(', ')} });`;
   const S = { alertas: [], sol: [150, ahora], cfg: null };
-  const ctx = vm.createContext({ M, S, prefs: { monto: 100, app: 'pumpfun', lapso: 'h1' }, ahoraServidor: () => ahora, structuredClone });
+  const ctx = vm.createContext({ M, LP, S, prefs: { monto: 100, app: 'pumpfun', lapso: 'h1' }, ahoraServidor: () => ahora, structuredClone });
   S.ficha = { trades: false };
   return { ...vm.runInContext(codigo, ctx), S };
 }

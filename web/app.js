@@ -7,6 +7,8 @@
 // Las listas se pintan una vez y después se parchean por celdas: así el precio destella sin que nada salte de sitio.
 // Parámetros: ?demo=1 (demo de fuente.js, con &congelar=N) · ?medir=1 (frescura en el desplegable del pulso).
 import * as M from './modelo.js';
+// Los 10 lapsos de «Si hubieras metido» (spec-lapsos-dinero.md §4.2): el mismo módulo, byte a byte, que el del PC.
+import * as LP from './lapsos.js';
 import { conectarCripto } from './cripto.js';
 import {
   ahoraServidor, buscar as buscarNube, cargarEstado, conectar, configurar, despertar, enlaceSeguidas, estadoTransporte,
@@ -171,13 +173,9 @@ function segundos(s) {
   if (s < 3600) return Math.floor(s / 60) + NB + 'min';
   return s < 172800 ? Math.floor(s / 3600) + NB + 'h' : Math.floor(s / 86400) + NB + 'd';
 }
-// «3 h 40 min» (para «≈ desde hace 3 h 40 min»).
+// «3 h 40 min» (para «≈ desde hace 3 h 40 min»): la de lapsos.js, que redondea primero al minuto (nunca «3 h 60 min»).
 function duracion(s) {
-  if (!num(s) || s < 0) return '';
-  if (s < 3600) return Math.max(1, Math.round(s / 60)) + NB + 'min';
-  const h = Math.floor(s / 3600);
-  const mi = Math.round((s - h * 3600) / 60);
-  return h < 48 ? `${h}${NB}h${mi ? ` ${mi}${NB}min` : ''}` : `${Math.round(h / 24)}${NB}d`;
+  return LP.duracion(s);
 }
 const hace = (t) => (num(t) ? 'hace ' + segundos(ahoraServidor() - t) : '');
 // Horas de Costa Rica (UTC−6, sin horario de verano).
@@ -265,8 +263,16 @@ const todas = () => [...S.monedas, ...S.meta, ...S.extra.values()];
 const clave = (c) => c.contrato;
 const edadH = (c) => (num(c._ent?.edad_h) ? c._ent.edad_h : num(c.edad_horas) ? c.edad_horas : null);
 const wDe = (c, l) => (esObj(c.w) && esObj(c.w[l]) ? c.w[l] : null);
+// 1 min con el precio de hace más de 30 s (frescura_s.precio_si): un cambio «de 1 min» que acabó hace 40 s no es de
+// ahora (L18 de spec-lapsos-dinero.md). Sin hora del precio, tampoco.
+function precioViejo(c) {
+  const e = c._ent;
+  const lim = cfgVista().frescura_s?.precio_si;
+  return !e || !num(e.t_precio) || ahoraServidor() - e.t_precio > (num(lim) ? lim : 30);
+}
 // Cambio de un lapso. Los cuatro del modelo salen del ent (así cuadran con el dinero de siHubieras); los demás, de `w`.
 function cambio(c, l) {
+  if (l === 'm1' && precioViejo(c)) return null;
   const L = LAPSO[l];
   if (L && L.campo) {
     const v = c._ent ? c._ent[L.campo] : null;
@@ -438,20 +444,25 @@ function marcarRepetidos() {
 // (el cambio cuenta desde que nació) se trata igual en la lista; la ficha lo enseña como «desde que nació».
 const masJoven = (c, l) => (edadH(c) != null && edadH(c) < LAPSO[l].h) || wDe(c, l)?.ini === true;
 const cambioL = (c, l) => (masJoven(c, l) ? null : cambio(c, l));
-// Por qué no hay cifra (§6.8): «calentando: faltan 9 min», «abre la ficha», «no existía hace 4 h», «sin datos» o
-// «límite de GeckoTerminal · 40 s». Lo que falta va en horas y minutos («faltan 5 h 58 min»); si es un día o más
-// (7 d sin velas), no se promete esperar con la app abierta: «sin datos de hace 7 d».
+// Por qué no hay cifra (§6.8 y §2.4 de spec-lapsos-dinero.md): «no existía hace 4 h», «precio sin actualizar» (1 min),
+// «abre la ficha», «calentando: faltan 9 min», «sin datos» o «límite de GeckoTerminal · 40 s». Lo que falta sale de
+// textoFaltan() de lapsos.js («faltan 14 min»; desde 90 min, «faltan 5 h 58 min»); si es un día o más (7 d sin velas),
+// no se promete esperar con la app abierta: «sin datos de hace 7 d». En la ficha (enFicha) nunca sale «abre la ficha»:
+// «cargando…» mientras llegan sus datos y, si no llegan, «sin datos».
 const CALENTANDO_MAX_MIN = 24 * 60;
-function motivo(c, l) {
+const FICHA_CARGANDO_MS = 20000;
+const fichaCargando = (c) => !!S.ficha && !S.ficha.cripto && S.ficha.k === clave(c) && (!S.ficha.datos || Date.now() - (S.ficha.tAbre || 0) < FICHA_CARGANDO_MS);
+function motivo(c, l, enFicha = false) {
   if (masJoven(c, l)) return `no existía hace ${LAPSO[l].corto}`;
+  if (l === 'm1' && precioViejo(c)) return 'precio sin actualizar';
   const b = wDe(c, l);
   switch (b && !num(b.p) ? b.motivo : null) {
     case 'calentando': {
       if (!num(b.faltan) || b.faltan <= 0) return 'calentando';
       const min = Math.ceil(b.faltan);
-      return min >= CALENTANDO_MAX_MIN ? `sin datos de hace ${LAPSO[l].corto}` : `calentando: faltan ${duracion(min * 60)}`;
+      return min >= CALENTANDO_MAX_MIN ? `sin datos de hace ${LAPSO[l].corto}` : `calentando: ${LP.textoFaltan(min * 60)}`;
     }
-    case 'ficha': return 'abre la ficha';
+    case 'ficha': return !enFicha ? 'abre la ficha' : fichaCargando(c) ? 'cargando…' : 'sin datos';
     case 'no_existia': return `no existía hace ${LAPSO[l].corto}`;
     case 'limite': {
       const F = esObj(S.fuentes) ? S.fuentes : {};
@@ -462,8 +473,9 @@ function motivo(c, l) {
     default: return 'sin datos';
   }
 }
-// Dinero de «$100 hace {lapso}». Los cuatro del modelo, de siHubieras; los demás, con siHubieras sobre una copia del
-// ent con hist.h1 = precio / (1 + p/100), c_h1 = p y edad_h ≥ 1, leyendo la clave h1 (§6.4 de Pro). modelo.js no cambia.
+// Dinero de «$100 hace {lapso}». Los cuatro del modelo, de siHubieras; los demás, con dineroHace() de lapsos.js:
+// siHubieras sobre una copia del ent con hist.h1 = precio / (1 + p/100), leyendo la clave h1 (§4.2 y §4.3 de
+// spec-lapsos-dinero.md; da lo mismo que la copia de antes en 4800 de 4800 casos). modelo.js no cambia.
 // Si siHubieras no da cifra en uno de los cuatro porque al ent le falta el cambio (Jupiter no manda el de 5 min cuando
 // vale 0, por ejemplo) pero el que se enseña sí se sabe (el de la lista), se calcula igual que los demás.
 function dineroLapso(c, l) {
@@ -480,9 +492,7 @@ function dineroLapso(c, l) {
   const k = `${p}|${e.precio}|${prefs.monto}|${app}|${sol}|${e.t_act}`;
   c._siL = c._siL || {};
   if (c._siL[l] && c._siL[l].k === k) return c._siL[l].v;
-  const copia = { ...e, hist: { ...(esObj(e.hist) ? e.hist : {}), h1: e.precio / (1 + p / 100) }, c_h1: p, edad_h: Math.max(num(e.edad_h) ? e.edad_h : 1, 1) };
-  const r = M.siHubieras(copia, prefs.monto, app, sol, S.cfg);
-  const v = r && num(r.h1) ? r.h1 : null;
+  const v = LP.dineroHace(e, LP.p0DeCambio(e.precio, p), prefs.monto, app, sol, S.cfg);
   c._siL[l] = { k, v };
   return v;
 }
@@ -686,18 +696,19 @@ const APROX = '<span class="aprox" role="img" aria-label="aproximado">≈</span>
 // - En una moneda «Sin datos»: «—» y «sin dato» (no se sabe con qué precio se calcularía).
 // - Sin liquidez medible: «—» y, en pequeño, «sin liquidez medible · +80,4 % en 1 h» (el cambio no se pierde).
 // - Si no, «—» y su motivo (§6.8 de Pro): «no existía hace 4 h», «calentando: faltan 9 min», «abre la ficha»…
-function sinDinero(c, l) {
+function sinDinero(c, l, enFicha = false) {
   const v = cambioL(c, l);
-  const mo = motivo(c, l);
+  const mo = motivo(c, l, enFicha);
   if (c._ver === '?' && !comprobando(c) && !masJoven(c, l)) return { h: RAYA, e: 'sin dato', t: 'Sin dato: falta un precio reciente', k: 't3' };
   if (num(v)) {
     const ap = aprox(c, l);
     const cam = `${pct(v)} en ${LAPSO[l].corto}`;
+    const camH = `<span class="num">${pct(v)}</span> en ${LAPSO[l].corto}`;
     // «Sin liquidez medible» solo si el modelo no tiene la liquidez (X); si la tiene, no hay cifra por otra razón. Sin
     // la del pool pero con la de la lista (la que sale en «Datos»), se dice qué falta: nunca dos cosas que se contradigan.
     const [e, t] = num(cifras(c).X) ? ['sin cifra en $', 'No se pudo calcular en dólares']
       : liqFuera(c) ? ['falta la liquidez del pool', 'Falta la liquidez del pool: no se sabe cuánto ganabas en dólares'] : ['sin liquidez medible', SIN_COT];
-    return { h: RAYA, e: `${e} · <span class="par">${ap ? APROX + NB : ''}${cam}</span>`, t: `${t} (${ap ? '≈ ' : ''}${cam})`, k: 't3' };
+    return { h: RAYA, e: `${e} · <span class="par">${ap ? APROX + NB : ''}${camH}</span>`, t: `${t} (${ap ? '≈ ' : ''}${cam})`, k: 't3' };
   }
   return { h: RAYA, e: esc(mo), t: cap(mo), k: 't3' };
 }
@@ -710,7 +721,7 @@ function celdaDinero(c, l, n) {
     const sd = sinDinero(c, l);
     return `<strong class="${sd.k}" data-c="g${n}" data-v="" title="${esc(sd.t)}">${sd.h}</strong><em data-c="e${n}">${sd.e}</em>`;
   }
-  return `<strong class="${cls(g)}" data-c="g${n}" data-v="${g}"${ap ? ` title="${esc(cap(ap))}"` : ''}>${dinero(g, true)}</strong><em data-c="e${n}">${g >= 0 ? 'ganabas' : 'perdías'} · ${ap ? APROX + NB : ''}${pct(cambio(c, l))}</em>`;
+  return `<strong class="${cls(g)}" data-c="g${n}" data-v="${g}"${ap ? ` title="${esc(cap(ap))}"` : ''}>${dinero(g, true)}</strong><em data-c="e${n}">${LP.ganabas(g) ? 'ganabas' : 'perdías'} · ${ap ? APROX + NB : ''}<span class="num">${pct(cambio(c, l))}</span></em>`;
 }
 // Celda de cambio de la tabla y de la fila del teléfono: «+2,4 %», «≈ +2,4 %» o «—» con el motivo en el title.
 function textoCambio(c, l) {
@@ -878,7 +889,7 @@ function pintarTabs() {
 }
 // Selector de 10 lapsos (§6.2): radiogroup con tabindex móvil.
 function pintarLapsos() {
-  pintarHtml($('#lapsos'), LAPSOS.map((l) => `<button type="button" role="radio" aria-checked="${prefs.lapso === l.id}" tabindex="${prefs.lapso === l.id ? 0 : -1}" data-lapso="${l.id}" aria-label="${l.corto.replace(NB, ' ')}">${l.chip}</button>`).join(''));
+  pintarHtml($('#lapsos'), LAPSOS.map((l) => `<button type="button" role="radio" aria-checked="${prefs.lapso === l.id}" tabindex="${prefs.lapso === l.id ? 0 : -1}" data-lapso="${l.id}" aria-label="${l.corto.replace(NB, ' ')}"><span>${l.chip}</span></button>`).join(''));
 }
 // En el teléfono, el lapso elegido queda a la vista dentro de la fila que se desliza.
 function lapsoALaVista() {
@@ -915,13 +926,14 @@ function resumenPosicion(c) {
   const q = calcPosicion(p, c._ent && !c._ent._nofiable ? c._ent.precio : null, supplyDe(c));
   return `<div class="mv-pos"><span>Mi posición</span><b class="num ${q ? cls(q.gan) : 't3'}" data-c="pos">${q ? ganTxt(q) : RAYA}</b></div>`;
 }
-// Primero las que dicen Sí; después, de mayor a menor movimiento en el lapso (|w[l].p|); al final, las más jóvenes
-// que el lapso.
+// Orden L16 (spec-lapsos-dinero.md §1.3): primero las que dicen Sí; después, las que tienen cambio en el lapso, de más
+// a menos |cambio|; luego las que no lo tienen, de más a menos |cambio en 24 h|; al final, las más jóvenes que el lapso.
 function ordenarMovers(l) {
   const w = prefs.lapso;
   const mov = (c) => Math.abs(cambioL(c, w) ?? cambio(c, 'h24') ?? 0);
   const joven = (c) => (masJoven(c, w) ? 1 : 0);
-  return l.sort((a, b) => (b._ver === 'si') - (a._ver === 'si') || joven(a) - joven(b) || mov(b) - mov(a));
+  const sinCifra = (c) => (cambioL(c, w) == null ? 1 : 0);
+  return l.sort((a, b) => (b._ver === 'si') - (a._ver === 'si') || joven(a) - joven(b) || sinCifra(a) - sinCifra(b) || mov(b) - mov(a));
 }
 function candidatasMovers() {
   const w = prefs.lapso;
@@ -1008,9 +1020,22 @@ function vacioEntra() {
 }
 
 /* ================================================================== Todas las monedas (§4.12 y §6.2 de la v3) */
-// ¿La mitad de las filas tiene dato en este lapso? Si no, el título dice «4 h · abre la ficha» y el volumen se ordena
-// por el de 1 h, «Vol. (1 h)» (§6.3 de Pro).
+// ¿La mitad de las filas tiene dato en este lapso? Si no, el título dice el motivo que más se repite entre las que no
+// lo tienen («4 h · abre la ficha», «15 min · calentando» o «· sin datos», §1.4 de spec-lapsos-dinero.md) y el volumen
+// se ordena por el de 1 h, «Vol. (1 h)» (§6.3 de Pro).
 const mitadCon = (f) => { const l = S.monedas; return l.length > 0 && l.filter(f).length * 2 >= l.length; };
+function motivoMayoritario(w) {
+  const cuenta = new Map();
+  for (const c of S.monedas) {
+    if (num(cambio(c, w)) || masJoven(c, w)) continue;
+    const m = motivo(c, w);
+    const k = m === 'abre la ficha' ? m : m.startsWith('calentando') ? 'calentando' : 'sin datos';
+    cuenta.set(k, (cuenta.get(k) || 0) + 1);
+  }
+  let mejor = 'sin datos', n = 0;
+  for (const [k, v] of cuenta) if (v > n) { mejor = k; n = v; }
+  return mejor;
+}
 const lapsoVol = () => (mitadCon((c) => num(wDe(c, prefs.lapso)?.vol)) ? prefs.lapso : 'h1');
 const ORDENES = {
   veredicto: { nombre: 'veredicto', dir: 1, f: (c) => (c._fuera ? [9, 99, 0] : M.claveOrden({ ...salMostrada(c), veredicto: c._ver })) },
@@ -1047,7 +1072,7 @@ function pintarCabTabla() {
   };
   const conP = mitadCon((c) => num(cambio(c, w)) || masJoven(c, w));
   const lv = lapsoVol();
-  const titLap = conP ? LAPSO[w].corto : `${LAPSO[w].corto}<small> · abre la ficha</small>`;
+  const titLap = conP ? LAPSO[w].corto : `${LAPSO[w].corto}<small> · ${esc(motivoMayoritario(w))}</small>`;
   pintarHtml($('#tabla-cab'), `<tr>${th('moneda', 'Moneda', 'th-mon')}${th('veredicto', '¿Le meto?', 'th-ver')}${th('precio', 'Precio', 'th-pre r')}${th('lap', titLap, 'th-cam r c-lapso')}${th('g', `${esc(montoTxt())} hace ${LAPSO[w].corto}`, 'th-g r')}${th('vol', lv === w ? `Vol. ${LAPSO[w].corto}` : `Vol. (1${NB}h)`, 'th-vol r c-vol')}${th('pc', 'Compras', 'th-pc r c-pc')}<th scope="col" class="th-spark r c-spark">Última hora</th>${th('g2', `${esc(montoTxt())} hace ${LAPSO[w2].corto}`, 'th-g r c-g2')}<th scope="col" class="th-enl c-enl">Abrir en</th></tr>`);
 }
 const SIN_SPARK = `<span class="t3" title="Sin historial de la última hora">${RAYA}</span>`;
@@ -1909,7 +1934,7 @@ function abrirFicha(k, { origen = null } = {}) {
   const misma = S.ficha && !S.ficha.cripto && S.ficha.k === k;
   if (!misma) {
     cerrarPedido();
-    S.ficha = { k, c, mov: 50, porque: false, datos: null, tRec: 0, pedido: null, timer: 0, reintentos: 0, parada: false, origen: origen || document.activeElement, empujado: S.ficha ? S.ficha.empujado : false, velas1: null, velas15: null, tVelas1: 0, tVelas15: 0, mas: false, tabla: false, trades: false, ticks: [], rango: null, posEdit: false, posBorrar: false, posModo: null };
+    S.ficha = { k, c, mov: 50, porque: false, datos: null, tRec: 0, pedido: null, timer: 0, reintentos: 0, parada: false, origen: origen || document.activeElement, empujado: S.ficha ? S.ficha.empujado : false, velas1: null, velas15: null, tVelas1: 0, tVelas15: 0, tAbre: Date.now(), mas: false, tabla: false, trades: false, ticks: [], rango: null, posEdit: false, posBorrar: false, posModo: null };
   }
   pintarFicha(true);
   mostrarDialogo('#ficha=' + encodeURIComponent(k));
@@ -1950,8 +1975,12 @@ function avisarFoco() {
   const f = S.ficha;
   if (!S.vivo) return;
   if (!f || f.cripto) { S.vivo.foco(null); return; }
-  S.vivo.foco(f.k, { tabla: f.tabla, trades: f.trades, velas15: LARGOS.has(prefs.lapso) || rangoLargo(rangoDe(f)) });
+  const c = S.porClave.get(f.k) || f.c;
+  S.vivo.foco(f.k, { tabla: f.tabla, trades: f.trades, velas15: LARGOS.has(prefs.lapso) || rangoLargo(rangoDe(f)) || faltanLargos(c) });
 }
+// «Si hubieras metido» enseña siempre los 10 lapsos: si a 4 h, 12 h o 7 d les falta el precio (y la moneda no es más
+// joven que ellos), la ficha pide también las velas de 15 min (§2.2 de spec-lapsos-dinero.md; una cada 300 s, por CDN).
+const faltanLargos = (c) => !!c && LP.SOLO_FICHA.some((l) => !masJoven(c, l) && !num(wDe(c, l)?.p));
 dlg.addEventListener('close', () => {
   const f = S.ficha;
   cerrarPedido();
@@ -2083,22 +2112,33 @@ function bloqueVeredicto(c) {
     <div><h5>En contra</h5>${rie.length ? `<ul class="lista en-contra">${rie.map((t) => `<li>${esc(cap(t))}</li>`).join('')}</ul>` : '<p class="t3">Nada destacable; una memecoin siempre puede caer a cero</p>'}</div></div>`;
   return h;
 }
-// «Si hubieras metido»: 5 min, 1 h, 6 h y 24 h, y una 5.ª casilla con el lapso elegido si no es uno de esos (§6.4).
-function res4(c) {
+// «Si hubieras metido» con los 10 lapsos, de corto a largo (§1.5 de spec-lapsos-dinero.md): rejilla de 5 × 2 en la
+// ficha de 640 px y lista de 10 filas en el teléfono. Cada lapso: «Hace {corto}», la cifra y «ganabas · +22,0 %». El
+// elegido lleva aria-current; no son botones (para cambiar de lapso está el selector).
+const cifraVoz = (g) => M.fmtNum(Math.abs(g), Math.abs(g) >= 1000 ? 0 : 2, false);
+function res10(c) {
   const m = prefs.monto;
-  const ls = BASE4.map((l) => l.id);
-  if (!LAPSO[prefs.lapso].campo) ls.push(prefs.lapso);
-  return ls.map((id) => {
-    const l = LAPSO[id];
-    const g = dineroLapso(c, id);
-    const sel = id === prefs.lapso ? ' class="sel"' : '';
+  return LAPSOS.map((l) => {
+    const g = dineroLapso(c, l.id);
+    const sel = l.id === prefs.lapso ? ' aria-current="true"' : '';
+    const hace = `Hace ${l.corto}`;
     if (!num(g)) {
-      const sd = sinDinero(c, id);
-      return `<div${sel}><span>Hace ${l.corto}</span><strong class="${sd.k}" title="${esc(sd.t)}">${sd.h}</strong><em>${sd.e}</em></div>`;
+      const sd = sinDinero(c, l.id, true);
+      return `<li${sel} aria-label="${esc(`${hace.replace(NB, ' ')}: sin cifra, ${sd.t.charAt(0).toLowerCase() + sd.t.slice(1)}`)}"><span class="l">${hace}</span><strong class="${sd.k}" title="${esc(sd.t)}" aria-label="${esc(`${RAYA}: ${sd.t}`)}">${sd.h}</strong><em>${sd.e}</em></li>`;
     }
-    const ap = aprox(c, id);
-    return `<div${sel}><span>Hace ${l.corto}</span><strong class="${cls(g)}"${ap ? ` title="${esc(cap(ap))}"` : ''}>${dinero(g, true)}</strong><em>${g >= 0 ? 'ganabas' : 'perdías'} · ${ap ? APROX + NB : ''}${pct(cambio(c, id))}</em><em>tendrías ${dinero(m + g)}</em></div>`;
+    const ap = aprox(c, l.id);
+    const v = cambio(c, l.id);
+    const gana = LP.ganabas(g);
+    const voz = `${hace.replace(NB, ' ')}: ${gana ? 'ganabas' : 'perdías'} ${ap ? 'unos ' : ''}${cifraVoz(g)} dólares (${ap ? 'aproximado, ' : ''}${pct(v)}); tendrías ${cifraVoz(m + g)}`;
+    return `<li${sel} aria-label="${esc(voz)}"><span class="l">${hace}</span><strong class="${cls(g)}"${ap ? ` title="${esc(cap(ap))}"` : ''}>${dinero(g, true)}</strong><em>${gana ? 'ganabas' : 'perdías'} · ${ap ? APROX + NB : ''}<span class="num">${pct(v)}</span></em></li>`;
   }).join('');
+}
+// «Con $100 hace 1 h, hoy tendrías $152,22.»: solo la del lapso elegido, y nada si ese lapso no tiene cifra.
+function fraseTendrias(c) {
+  const l = prefs.lapso;
+  const g = dineroLapso(c, l);
+  if (!num(g)) return '';
+  return `Con ${esc(montoTxt())}${enFomo(c) ? ' en FOMO' : ''} hace ${LAPSO[l].corto}, hoy tendrías <b class="num">${dinero(prefs.monto + g)}</b>.`;
 }
 function textoMov(c) {
   const s = cifras(c);
@@ -2112,11 +2152,11 @@ function textoMov(c) {
 function pintarBloqueSi(el, c) {
   const m = prefs.monto;
   const ae = document.activeElement;
-  const cinco = !LAPSO[prefs.lapso].campo;
   const controles = `<h4>Si hubieras metido<span class="t3">con todas las comisiones de ${PLAT[appCifras(c)]}</span></h4>
     <div class="montos" role="group" aria-label="Monto">${MONTOS_FICHA.map((v) => `<button type="button" data-monto="${v}" aria-pressed="${v === m}">$${v}</button>`).join('')}
       <label class="campo"><span>Otro</span><input id="f-monto" type="number" min="1" max="100000" step="1" inputmode="decimal" value="${m}" aria-label="Otro monto en dólares"></label></div>
-    <div class="res4${cinco ? ' res5' : ''}" id="f-res"></div>
+    <div class="res10-caja"><ol class="res10" id="f-res" aria-label="Si hubieras metido, por lapso"></ol></div>
+    <p class="res-tendrias" id="f-tendrias"></p>
     <div class="rango"><input id="f-mov" type="range" min="-90" max="500" step="5" value="${S.ficha.mov}" aria-label="Cuánto se mueve el precio" aria-describedby="f-mov-texto"><span id="f-mov-texto"></span></div>`;
   if (!el.querySelector('#f-res')) { el.innerHTML = controles; ULTIMO.set(el, { html: controles }); }
   else if (ae !== $('#f-monto') && ae !== $('#f-mov') && ULTIMO.get(el)?.html !== controles) {
@@ -2127,8 +2167,8 @@ function pintarBloqueSi(el, c) {
   } else {
     for (const b of $$('.montos button', el)) b.setAttribute('aria-pressed', String(Number(b.dataset.monto) === m));
   }
-  $('#f-res').classList.toggle('res5', cinco);
-  pintarHtml($('#f-res'), res4(c));
+  pintarHtml($('#f-res'), res10(c));
+  pintarHtml($('#f-tendrias'), fraseTendrias(c));
   pintarHtml($('#f-mov-texto'), textoMov(c));
 }
 /* ---------- Lapsos (§6.4 de Pro): 10 filas × métricas ---------- */
@@ -3173,7 +3213,8 @@ function pintarFichaCripto(f) {
     const bb = g.w[L.id];
     const p = num(bb?.p) ? bb.p : L.id === 'h24' ? g.c24 : null;
     const sel = L.id === prefs.lapso;
-    return `<tr${sel ? ' class="sel" aria-current="true"' : ''}><th scope="row"><button type="button" class="lnk-btn" data-lapso="${L.id}" aria-label="Elegir ${L.corto.replace(NB, ' ')}">${L.chip}</button></th><td class="${num(p) ? cls(p) : 't3'}">${pct(p)}</td><td class="${num(bb?.vol) ? '' : 't3'}">${compacto(bb?.vol)}</td><td class="${num(bb?.ops) ? '' : 't3'}">${num(bb?.ops) ? M.fmtEnt(bb.ops) : RAYA}</td></tr>`;
+    const g = LP.sinComisiones(m, p);
+    return `<tr${sel ? ' class="sel" aria-current="true"' : ''}><th scope="row"><button type="button" class="lnk-btn" data-lapso="${L.id}" aria-label="Elegir ${L.corto.replace(NB, ' ')}">${L.chip}</button></th><td class="${num(p) ? cls(p) : 't3'}">${pct(p)}</td><td class="${num(g) ? cls(g) : 't3'}">${num(g) ? dinero(g, true) : RAYA}</td><td class="${num(bb?.vol) ? '' : 't3'}">${compacto(bb?.vol)}</td><td class="${num(bb?.ops) ? '' : 't3'}">${num(bb?.ops) ? M.fmtEnt(bb.ops) : RAYA}</td></tr>`;
   }).join('');
   const web = https(g.web);
   const cuerpo = $('#f-cuerpo');
@@ -3192,7 +3233,7 @@ function pintarFichaCripto(f) {
       <div><span>Cambio en 24${NB}h</span><b class="${cls(c24)}">${pct(c24)}</b></div>
       <div><span>${esc(montoTxt())} hace 24${NB}h, sin comisiones</span><b class="${cls(g24)}">${num(g24) ? dinero(g24, true) : RAYA}</b></div>
     </div></section>
-    <section class="f-sec"><h4>Lapsos<span class="t3">Binance · el elegido va resaltado</span></h4><div class="t-lapsos-caja"><table class="t-lapsos num abierta"><thead><tr><th scope="col">Lapso</th><th scope="col">Precio</th><th scope="col">Volumen (USDT)</th><th scope="col">Operaciones</th></tr></thead><tbody>${filas}</tbody></table></div></section>
+    <section class="f-sec"><h4>Lapsos<span class="t3">Binance · «Con ${esc(montoTxt())}», sin comisiones</span></h4><div class="t-lapsos-caja"><table class="t-lapsos num abierta"><thead><tr><th scope="col">Lapso</th><th scope="col">Precio</th><th scope="col">Con ${esc(montoTxt())}</th><th scope="col">Volumen (USDT)</th><th scope="col">Operaciones</th></tr></thead><tbody>${filas}</tbody></table></div></section>
     <section class="f-sec"><h4>En X<span class="t3">${esc(rotulo || 'sin cuenta oficial en CoinGecko')}</span></h4>
       ${x ? `<ul class="redes"><li><a class="lnk-in" href="${esc(x.url)}" ${AFUERA}>X · @${esc(x.usuario || '')}${EXT}</a><span class="t3">${esc(rotulo)}</span></li>${web ? `<li><a class="lnk-in" href="${esc(web)}" ${AFUERA}>${esc(dominioDe(web))}${EXT}</a><span class="t3">Web · según CoinGecko</span></li>` : ''}</ul>` : web ? `<ul class="redes"><li><a class="lnk-in" href="${esc(web)}" ${AFUERA}>${esc(dominioDe(web))}${EXT}</a><span class="t3">Web · según CoinGecko</span></li></ul>` : ''}
       <div class="botones mt"><a class="btn" ${AFUERA} href="${esc(busca)}">Buscar $${esc(g.id)} en X${EXT}</a></div></section>`);

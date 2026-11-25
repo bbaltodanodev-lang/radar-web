@@ -231,7 +231,8 @@ section { margin-bottom: 40px; scroll-margin-top: 4px; min-width: 0; }
 .mv-pl > div > span { display: block; color: var(--tx3); font-size: .6875rem; overflow-wrap: break-word; }
 .mv-pl strong { display: block; font-family: var(--mono); font-size: 1.125rem; font-weight: 500; letter-spacing: -.02em; margin-top: 2px; white-space: nowrap; width: fit-content; max-width: 100%; }
 /* Lo pequeño bajo la cifra pasa a dos líneas si no cabe («sin liquidez medible ·» / «+80,4 % en 1 h»), nunca «…». */
-.mv-pl em { display: block; font-style: normal; font-size: .6875rem; color: var(--tx3); font-family: var(--mono); overflow-wrap: break-word; }
+.mv-pl em { display: block; font-style: normal; font-size: .6875rem; color: var(--tx3); overflow-wrap: break-word; }
+.mv-pl em .num { font-family: var(--mono); }
 .mv-pie { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: center; margin-top: 12px; font-size: .75rem; }
 .mv-pie .l1 { color: var(--tx2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mv-pie .l2 { color: var(--tx3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.45em; }
@@ -534,13 +535,40 @@ ul.lista.en-contra li::before { background: var(--warn); }
 .ver-porque:hover { color: #fff; }
 .porque { grid-column: 1 / -1; }
 .porque ul { margin: 2px 0 0; }
-.res4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.res4 > div { padding: 12px; border-right: 1px solid var(--line); min-width: 0; }
-.res4 > div:last-child { border-right: 0; }
-.res4 > div.sel { background: var(--s2); box-shadow: inset 0 -2px 0 #fff; }
-.res4 span { display: block; color: var(--tx3); font-size: .6875rem; }
-.res4 strong { display: block; font-family: var(--mono); font-size: 1rem; font-weight: 500; margin: 4px 0 2px; overflow-wrap: anywhere; }
-.res4 em { display: block; font-style: normal; font-size: .6875rem; color: var(--tx3); font-family: var(--mono); }
+/* «Si hubieras metido» con los 10 lapsos (§1.5 de spec-lapsos-dinero.md): 5 × 2 en la ficha de 640 px, de corto a
+   largo; el elegido con fondo --s2 y una raya blanca abajo. Las palabras en Inter y las cifras en mono; lo que no cabe
+   pasa a dos líneas, nunca «…». */
+.res10-caja { container: res / inline-size; }
+.res10 { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.res10 > li { min-width: 0; padding: 10px 8px; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); }
+.res10 > li[aria-current="true"] { background: var(--s2); box-shadow: inset 0 -2px 0 #fff, 1px 0 0 var(--line), 0 1px 0 var(--line); }
+.res10 .l { display: block; color: var(--tx3); font-size: .6875rem; }
+.res10 strong { display: block; font-family: var(--mono); font-size: 1rem; font-weight: 500; margin: 4px 0 2px; white-space: nowrap; }
+.res10 em { display: block; font-style: normal; font-size: .6875rem; color: var(--tx3); overflow-wrap: break-word; }
+.res10 .num { font-family: var(--mono); }
+.res-tendrias { margin: 10px 0 0; font-size: .75rem; color: var(--tx2); }
+.res-tendrias:empty { display: none; }
+.res-tendrias b { font-weight: 500; color: var(--tx); }
+/* Texto al 125 % o más en la ficha de 640 px: 2 columnas (2 × 5). */
+@container res (max-width: 31.99rem) { .res10 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Teléfono: lista de 10 filas, con las columnas alineadas entre filas (subgrid). */
+@media (max-width: 47.9375em) {
+  .res10 { grid-template-columns: max-content max-content minmax(0, 1fr); }
+  .res10 > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: 10px; align-items: baseline;
+    padding: 8px 12px; box-shadow: 0 1px 0 var(--line); }
+  .res10 > li[aria-current="true"] { box-shadow: inset 2px 0 0 #fff, 0 1px 0 var(--line); }
+  .res10 .l { font-size: .75rem; }
+  .res10 strong { margin: 0; font-size: .9375rem; text-align: right; }
+  .res10 em { text-align: right; }
+  @supports not (grid-template-columns: subgrid) { .res10 > li { grid-template-columns: 5rem 5.5rem minmax(0, 1fr); } }
+  /* Texto grande (125 % a 320 px, 150 % o más a 390): cada lapso en dos líneas. */
+  @container res (max-width: 16.99rem) {
+    .res10 { grid-template-columns: minmax(0, 1fr); }
+    .res10 > li { grid-template-columns: minmax(0, 1fr) auto; }
+    .res10 em { grid-column: 1 / -1; text-align: left; }
+  }
+}
 .montos { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
 .montos button { min-height: var(--toque); min-width: var(--toque); padding: 0 10px; border: 1px solid var(--line2); border-radius: 6px; background: var(--s1); color: var(--tx2); font-family: var(--mono); }
 .montos button[aria-pressed="true"], .montos button:hover { color: #fff; border-color: var(--line3); }
@@ -571,7 +599,8 @@ ul.lista.en-contra li::before { background: var(--warn); }
 .barra-c i { display: block; background: var(--up); }
 .act-t b { font-family: var(--mono); font-weight: 500; }
 .checks { list-style: none; margin: 0; padding: 0; }
-.checks li { display: flex; gap: 10px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line); color: var(--tx2); }
+/* «hace 19 s» baja a la línea siguiente si no cabe (texto al 200 % a 320 px): nunca ensancha la ficha. */
+.checks li { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line); color: var(--tx2); }
 .checks li:last-child { border-bottom: 0; }
 .checks li > i { font-style: normal; font-family: var(--mono); width: 14px; flex: none; text-align: center; }
 .checks li.ok > i { color: var(--up); }
@@ -716,9 +745,6 @@ ul.lista.en-contra li::before { background: var(--warn); }
 
   .kv > div { padding: 12px 14px; }
   .ttwo-cuerpo { padding: 10px 14px 12px; }
-  .res4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .res4 > div:nth-child(2) { border-right: 0; }
-  .res4 > div:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
 
   .avisos { inset: auto var(--gut-d) calc(var(--barra-alto) + 10px + env(safe-area-inset-bottom)) var(--gut-i); }
   .aviso { width: 100%; }
@@ -833,8 +859,6 @@ td .pc { display: inline-flex; flex-direction: column; align-items: flex-end; ga
    «Más»; por debajo de 768 px, también Compras / ventas, Billeteras, Netos y Fuente. */
 .t-lapsos:not(.abierta) .c-mas2 { display: none; }
 @media (max-width: 47.9375em) { .t-lapsos:not(.abierta) .c-mas { display: none; } }
-/* 5.ª casilla de «Si hubieras metido» con el lapso elegido (§6.4 de Pro). */
-.res4.res5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
 /* Redes (§4.6 de Pro): el dominio siempre a la vista. */
 .redes { list-style: none; margin: 0; padding: 0; }
@@ -910,17 +934,17 @@ td .pc { display: inline-flex; flex-direction: column; align-items: flex-end; ga
 /* Teléfono: la fila de 10 lapsos queda fija bajo la cabecera en Monedas, Pump.fun y Cripto (§6.2 de la v3). */
 @media (max-width: 47.9375em) {
   #cab-lapsos { display: none; }
-  .fila-lapsos { display: block; position: sticky; top: var(--cab-alto); z-index: 29; padding: 4px var(--gut-d) 4px var(--gut-i); background: rgba(0, 0, 0, .92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .fila-lapsos { display: block; position: sticky; top: var(--cab-alto); z-index: 29; padding: 0 var(--gut-d) 0 var(--gut-i); background: rgba(0, 0, 0, .92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
   body:not([data-vista="monedas"]):not([data-vista="pump"]):not([data-vista="cripto"]) .fila-lapsos { display: none; }
-  .fila-lapsos .seg.lapsos { display: flex; gap: 4px; min-height: 32px; border: 0; border-radius: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; mask-image: var(--mascara); -webkit-mask-image: var(--mascara); padding-right: 32px; }
-  .fila-lapsos .seg.lapsos button { position: relative; flex: none; min-width: 48px; min-height: 32px; border: 1px solid var(--line2); border-radius: 6px; scroll-snap-align: center; }
-  .fila-lapsos .seg.lapsos button + button { border-left: 1px solid var(--line2); }
-  /* Zona táctil de 44 px de alto (la fila mide 40). */
-  .fila-lapsos .seg.lapsos button::before { content: ""; position: absolute; inset: -7px 0; }
-  .res4.res5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .res5 > div:nth-child(-n+4) { border-bottom: 1px solid var(--line); }
-  .res5 > div:nth-child(4) { border-right: 0; }
-  .res5 > div:last-child { grid-column: 1 / -1; }
+  .fila-lapsos .seg.lapsos { display: flex; gap: 4px; min-height: 44px; border: 0; border-radius: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; mask-image: var(--mascara); -webkit-mask-image: var(--mascara); padding-right: 32px; }
+  /* Cada botón mide 48 × 44 (la zona que se toca) y el chip que se ve, 48 × 32, va dibujado en su span: un ::before
+     no amplía la zona dentro de un contenedor con overflow (§1.2 de spec-lapsos-dinero.md). La fila mide 45 px. */
+  .fila-lapsos .seg.lapsos button { flex: none; min-width: 48px; min-height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; scroll-snap-align: center; }
+  .fila-lapsos .seg.lapsos button + button { border-left: 0; }
+  .fila-lapsos .seg.lapsos button > span { display: grid; place-items: center; min-width: 48px; height: 32px; padding: 0 9px; border: 1px solid var(--line2); border-radius: 6px; background: var(--s1); }
+  .fila-lapsos .seg.lapsos button[aria-checked="true"] > span { background: var(--s3); color: #fff; }
+  .fila-lapsos .seg.lapsos button:focus-visible { outline: none; }
+  .fila-lapsos .seg.lapsos button:focus-visible > span { outline: 2px solid #fff; outline-offset: 1px; }
 }
 /* Poco alto (teléfono en horizontal): la fila de lapsos deja de ser fija. */
 @media (max-height: 500px) { .fila-lapsos { position: static; } }
