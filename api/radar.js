@@ -6,6 +6,7 @@
 // - `ruta` tiene que venir una sola vez y ser de la tabla de §2.1; si no, 400 «parámetro no válido».
 // - Cada invocación escribe una línea JSON en el registro con la ruta pública (r: "/api/estado"), los ms, las
 //   llamadas a terceros por fuente, los 429, los aciertos del memo y la versión. Nunca IPs, cabeceras ni cuerpos.
+// - Más de 120 peticiones por minuto de una misma IP (en esta instancia): 429 con Retry-After (lib/porcliente.js).
 // - Si una ruta lanza, 503 «sin datos, reintenta en 20 s» (no se cachea).
 import * as buscar from '../lib/rutas/buscar.js';
 import * as estado from '../lib/rutas/estado.js';
@@ -19,6 +20,7 @@ import * as seguidas from '../lib/rutas/seguidas.js';
 import * as seguir from '../lib/rutas/seguir.js';
 import * as velas from '../lib/rutas/velas.js';
 import * as venta from '../lib/rutas/venta.js';
+import { excedido } from '../lib/porcliente.js';
 import { contextoActual, enInvocacion, terminarInvocacion } from '../lib/registro.js';
 import { error, sinDatos } from '../lib/respuesta.js';
 import { versionActual } from '../lib/version.js';
@@ -40,7 +42,9 @@ export default {
       const contexto = contextoActual();
       let respuesta, fallo = null;
       try {
-        respuesta = ruta ? await MODULOS[ruta].responder(request, url) : error(400, 'parámetro no válido', { request });
+        const espera = ruta ? excedido(request) : null;
+        if (espera !== null) respuesta = error(429, 'demasiadas peticiones, prueba en un minuto', { request, retry: espera });
+        else respuesta = ruta ? await MODULOS[ruta].responder(request, url) : error(400, 'parámetro no válido', { request });
       } catch (e) {
         fallo = e && e.message ? e.message : 'error';
         respuesta = sinDatos(request, 20);
