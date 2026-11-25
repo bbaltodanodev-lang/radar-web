@@ -750,8 +750,8 @@ export class Motor {
       for (const k of ['m5', 'h1', 'h6', 'h24']) if (num(ent.hist[k]) && !fiableVs(ent.hist[k], ref)) ent.hist[k] = null;
     }
     const p = num(ent.precio) && ent.precio > 0 ? ent.precio : null;
-    const p5 = this.historial.precioHace(mint, 300, ahora);
-    const p1 = this.historial.precioHace(mint, 3600, ahora);
+    const p5 = this.historial.puntoHace(mint, 300, ahora)?.[1] ?? null;
+    const p1 = this.historial.puntoHace(mint, 3600, ahora)?.[1] ?? null;
     if (p !== null && p5) {
       ent.c_m5 = (p / p5 - 1) * 100;
       ent.hist.m5 = p5;
@@ -992,7 +992,7 @@ export class Motor {
   cambiosBuffer(mint, p, ahora) {
     const cambio = (s, anillo) => {
       if (!num(p) || p <= 0) return null;
-      let ref = this.historial.precioHace(mint, s, ahora);
+      let ref = this.historial.puntoHace(mint, s, ahora)?.[1] ?? null;
       if (!ref && anillo) ref = this.anillos.precioEn(mint, ahora - s, 'm1', s).p;
       return ref ? rPct((p / ref - 1) * 100) : null;
     };
