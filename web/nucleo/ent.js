@@ -370,9 +370,10 @@ function construirEntInterno(vivo, historial, mint, ahora, precioSi) {
   if (creado === null && jup === null && dex !== null && !dePump(mint, d)) creado = finito(obtener(d, 'creado_en'));
   ent.edad_h = creado !== null ? maxPy(0.0, (ahora - creado) / 3600) : null;
 
-  // Movimiento del precio: del buffer; si no hay, de las estadísticas
-  const p5 = historial.precioHace(mint, 300, ahora);
-  const p1 = historial.precioHace(mint, 3600, ahora);
+  // Movimiento del precio: del buffer, con la tolerancia de L7 (tras un hueco no vale: spec-lapsos-dinero.md §2.3); si
+  // no hay, de las estadísticas. Como construir_ent de generar_ejemplos.py (punto_hace).
+  const p5 = (historial.puntoHace(mint, 300, ahora) || [null, null])[1];
+  const p1 = (historial.puntoHace(mint, 3600, ahora) || [null, null])[1];
   ent.hist = { m5: p5, h1: p1, h6: null, h24: null };
   ent.c_m5 = verdadero(precio) && verdadero(p5) ? (precio / p5 - 1) * 100 : primero(obtener(j, 'cambio_m5'), obtener(d, 'cambio_m5'));
   ent.c_h1 = verdadero(precio) && verdadero(p1) ? (precio / p1 - 1) * 100 : primero(obtener(j, 'cambio_h1'), obtener(d, 'cambio_h1'));

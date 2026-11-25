@@ -142,9 +142,10 @@ test('anillos con huecos: tolerancia proporcional, el anterior a igual distancia
   assert.deepEqual([limiteAprox(300), limiteAprox(14400)], [60, 288]);
   const a = new Anillos();
   for (let t = T - 6 * 3600; t <= T; t += 60) if (t < T - 4 * 3600 - 1800 || t > T - 4 * 3600 + 600) a.agregar(m, 'm1', t, t);
-  // 4 h: el hueco va de 4 h 30 min a 3 h 50 min; el cierre más cercano dentro de ± 24 min es el de hace 3 h 49 min
+  // 4 h: el hueco va de 4 h 30 min a 3 h 50 min; el cierre más cercano dentro de ± 24 min es el de hace 3 h 49 min,
+  // que acaba (y se compara por su final, P2 de spec-lapsos-dinero.md §8.3) a las T − 14 400 + 720
   const r = a.precioEn(m, T - 14400, 'm1', 14400);
-  assert.deepEqual([r.t, r.desvio, r.aprox, r.motivo], [T - 14400 + 660, 660, true, null]);
+  assert.deepEqual([r.t, r.desvio, r.aprox, r.motivo], [T - 14400 + 720, 720, true, null]);
   assert.equal(a.precioEn(m, T - 14400 - 1200, 'm1', 900).motivo, 'sin_fuente');   // dentro del hueco
   assert.equal(a.precioEn(m, T - 7 * 3600 - 600, 'm1', 900).motivo, 'calentando');   // antes del primer cierre
   assert.equal(a.precioEn('otra', T, 'm1', 60).motivo, 'calentando');

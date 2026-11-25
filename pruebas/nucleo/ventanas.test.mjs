@@ -190,13 +190,17 @@ test('buffer y anillos: Historial, tolerancia proporcional con aprox, motivos y 
   assert.deepEqual(Object.keys(w), LAPSOS);
   assert.equal(w.m5.p, redondear((2 / h.precioHace(m, 300, T) - 1) * 100, DECIMALES_PCT));
   assert.deepEqual([w.m5.f, w.m5.a, w.m5.aprox, w.m5.motivo], ['buf', 'token', [], null]);
-  assert.deepEqual([w.h1.p, w.h1.motivo], [null, 'sin_fuente']);       // 1 h solo del Historial (§3.3)
-  assert.deepEqual([w.m30.p, w.m30.motivo], [null, 'sin_fuente']);    // hueco del anillo justo hace 30 min
+  // 1 h solo sale del Historial (§3.3), que empezó hace 20 min: «calentando» desde su tramo (L8), faltan 40 min
+  assert.deepEqual([w.h1.p, w.h1.motivo, w.h1.faltan], [null, 'calentando', 40]);
+  // hueco del anillo justo hace 30 min: el tramo empieza al acabar el primer cierre tras el hueco (hace 18 min 40 s)
+  assert.deepEqual([w.m30.p, w.m30.motivo, w.m30.faltan], [null, 'calentando', 12]);
   assert.notEqual(w.h4.p, null);                                     // anillo de 1 min (tolerancia 24 min)
-  assert.equal(w.h4.desde, Math.floor((T - 14400) / 60) * 60 + (((T - 14400) % 60) > 30 ? 60 : 0));
+  // el cierre se compara por su final (múltiplo de 60), a 30 s o menos del momento justo
+  assert.ok(w.h4.desde % 60 === 0 && Math.abs(w.h4.desde - (T - 14400)) <= 30);
   assert.notEqual(w.h6.p, null);                                     // ya no hay 1 min: anillo de 15 min
   assert.equal(w.d7.motivo, 'calentando');                           // 2 días de 7 (moneda de 1000 h)
-  assert.equal(w.d7.faltan, Math.ceil((604800 - (T - a.primero(m, 'm15')[0])) / 60));   // el cierre se alinea a 15 min
+  // t_m15: el final del primer cierre del tramo (se alinea a 15 min y acaba 900 s después)
+  assert.equal(w.d7.faltan, Math.ceil((604800 - (T - (a.primero(m, 'm15')[0] + 900))) / 60));
 
   // tolerancia proporcional: cierres cada 30 min, 4 h → el más cercano a ≤ 24 min, con «≈» si se aleja > 288 s
   const b = new Anillos();

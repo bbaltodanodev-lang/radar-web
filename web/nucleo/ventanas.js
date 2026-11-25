@@ -20,6 +20,8 @@
 //
 // Módulo ES puro (sin DOM, sin red y sin node:). Ninguna función lanza excepciones.
 import { esDict, finito, numero, redondear } from './validar.js';
+import { CORTE_TRAMO, limiteAprox } from './anillos.js';
+import { inicioTramoSerie, toleranciaLapso } from './historial.js';
 
 export const LAPSOS = Object.freeze(['m1', 'm5', 'm15', 'm30', 'h1', 'h4', 'h6', 'h12', 'h24', 'd7']);
 export const SEGUNDOS = Object.freeze({ m1: 60, m5: 300, m15: 900, m30: 1800, h1: 3600, h4: 14400, h6: 21600,
@@ -332,7 +334,7 @@ export function deVelas(puntos, precio, ahora, edadH = null) {
       b.p = pct((actual / base - 1) * 100);
       b.ini = ini;
       b.desde = hora(desde);
-      if (!ini && Math.abs(desde - objetivo) > Math.max(60, 0.02 * s)) b.aprox = ['p'];
+      if (!ini && Math.abs(desde - objetivo) > limiteAprox(s)) b.aprox = ['p'];
       let vol = 0;
       for (const v of velas) if (v[0] > objetivo) vol += v[5];
       b.vol = usd(vol);
@@ -350,20 +352,29 @@ const RUTAS_BUFFER = Object.freeze({
   h4: ['m1', 'm15'], h6: ['m1', 'm15'], h12: ['m1', 'm15'], h24: ['m1', 'm15'], d7: ['m15'],
 });
 
-// [t, p] del último punto del Historial en o antes de ahora − s (como precio_hace, con su hora).
-function puntoHace(historial, mint, s, ahora) {
+// Los 4 lapsos del modelo cuentan desde ahora, como hasta ahora; los 6 nuevos, desde la hora del último precio (L6).
+const DEL_MODELO = new Set(['m5', 'h1', 'h6', 'h24']);
+// De qué tramo sin cortes cuenta «calentando» en cada lapso (L8): el del Historial (t_hist) o el de un anillo.
+const TRAMO_DE = Object.freeze({ m1: 'hist', m5: 'hist', h1: 'hist', m15: 'm1', m30: 'm1', h4: 'm1', h6: 'm1', h12: 'm1',
+  h24: 'm1', d7: 'm15' });
+const PASO_ANILLO = Object.freeze({ m1: 60, m15: 900 });
+
+// [t, p] del último punto del Historial en o antes de tRef − s, a toleranciaLapso(s) o menos (punto_hace del PC).
+function puntoHace(historial, mint, s, tRef) {
   const serie = historial?.series instanceof Map ? historial.series.get(mint) : null;
   if (!serie || serie.length === 0) return null;
-  const limite = ahora - s;
-  if (serie[0][0] > limite) return null;
-  for (let i = serie.length - 1; i >= 0; i--) if (serie[i][0] <= limite) return serie[i];
+  const obj = tRef - s;
+  if (serie[0][0] > obj) return null;
+  for (let i = serie.length - 1; i >= 0; i--) if (serie[i][0] <= obj) return obj - serie[i][0] <= toleranciaLapso(s) ? serie[i] : null;
   return null;
 }
 
 /** El buffer del navegador (Historial de 1 h y anillos de 24 h y 7 d) → p de los 10 lapsos, con su hora de
- *  referencia (`desde`) y «≈» si el cierre del anillo se aleja (§3.4). Sin precio de hace s: p null con motivo
- *  «calentando» (y los minutos que faltan) o «sin_fuente». Si la moneda es más joven que el lapso, p desde el primer
- *  precio con ini si el buffer la vio nacer; si no, «no_existia». f «buf», alcance «token». */
+ *  referencia (`desde`) y «≈» si el precio de entonces se aleja (§3.4 y §2.3 de spec-lapsos-dinero.md). Los 6 lapsos
+ *  nuevos cuentan desde la hora del último precio; los 4 del modelo, desde ahora. Un precio de entonces solo vale a
+ *  la tolerancia del lapso o menos. Sin precio de hace s: p null con motivo «calentando» (y los minutos que faltan,
+ *  desde el inicio del tramo sin cortes: L8) o «sin_fuente». Si la moneda es más joven que el lapso, p desde el
+ *  primer precio con ini si el buffer la vio nacer; si no, «no_existia». f «buf», alcance «token». */
 export function deBuffer(historial, anillos, mint, precio, ahora, edadH = null) {
   const w = {};
   try {
@@ -379,6 +390,16 @@ export function deBuffer(historial, anillos, mint, precio, ahora, edadH = null) 
       if (pr) inicios.push(pr);
     }
     const primerDato = inicios.length ? inicios.reduce((x, y) => (y[0] < x[0] ? y : x)) : null;
+    // Inicio del tramo sin cortes que llega hasta ahora. El del anillo, salvo que acabara antes de que empezara el del
+    // Historial (la pestaña durmió): entonces cuenta el del Historial.
+    const tHist = inicioTramoSerie(serie);
+    const tramo = (a) => {
+      if (a === 'hist') return tHist;
+      const tA = typeof anillos?.inicioTramo === 'function' ? finito(anillos.inicioTramo(mint, a)) : null;
+      const ultA = typeof anillos?.ultimo === 'function' ? anillos.ultimo(mint, a) : null;
+      if (tHist !== null && (tA === null || !ultA || ultA[0] + PASO_ANILLO[a] * (1 + CORTE_TRAMO[a]) <= tHist)) return tHist;
+      return tA;
+    };
     for (const l of LAPSOS) {
       const s = SEGUNDOS[l];
       const b = bloqueVacio('buf', 'token', t);
@@ -397,16 +418,18 @@ export function deBuffer(historial, anillos, mint, precio, ahora, edadH = null) 
         }
         continue;
       }
+      const modelo = DEL_MODELO.has(l);
+      const tRef = modelo ? ahora : t;
       let ref = null;
       for (const fuente of RUTAS_BUFFER[l]) {
         if (fuente === 'hist') {
-          const pt = puntoHace(historial, mint, s, ahora);
+          const pt = puntoHace(historial, mint, s, tRef);
           if (pt) {
-            ref = { p: pt[1], t: pt[0], aprox: false };
+            ref = { p: pt[1], t: pt[0], aprox: !modelo && Math.abs(pt[0] - (tRef - s)) > limiteAprox(s) };
             break;
           }
         } else if (typeof anillos?.precioEn === 'function') {
-          const r = anillos.precioEn(mint, ahora - s, fuente, s);
+          const r = anillos.precioEn(mint, tRef - s, fuente, s);
           if (r && r.p !== null) {
             ref = r;
             break;
@@ -418,10 +441,11 @@ export function deBuffer(historial, anillos, mint, precio, ahora, edadH = null) 
         b.desde = hora(ref.t);
         if (ref.aprox) b.aprox = ['p'];
       } else {
-        const cubierto = primerDato ? ahora - primerDato[0] : 0;
-        if (cubierto < s) {
+        const t0 = tramo(TRAMO_DE[l]);
+        const faltaS = t0 === null ? s : s - Math.max(0, tRef - t0);
+        if (faltaS > 0) {
           b.motivo = 'calentando';
-          b.faltan = Math.ceil((s - cubierto) / 60);
+          b.faltan = Math.ceil(faltaS / 60);
         } else {
           b.motivo = 'sin_fuente';
         }

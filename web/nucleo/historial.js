@@ -10,6 +10,15 @@ import { desviacionTipica, divEntera, finito, maxPy, redondear } from './validar
 
 export const MAX_PUNTOS = 720;          // 1 h a 5 s
 export const MAX_SERIES = 150;
+export const HUECO_TRAMO_S = 60;        // un hueco de más de 60 s entre dos puntos corta el tramo (t_hist)
+
+/** Lo más lejos (s) que puede estar el precio de entonces del momento justo (spec-lapsos-dinero.md §2.3):
+ *  max(min(120, s), 0,1 × s): 60 s en 1 min, 120 s hasta 20 min, 10 % del lapso después; 120 si s no vale. Es la
+ *  tolerancia() de lapsos.js y de monitor_v2.py. */
+export function toleranciaLapso(s) {
+  const x = finito(s);
+  return x !== null && x > 0 ? Math.max(Math.min(120, x), 0.1 * x) : 120;
+}
 
 // Lo que se pasa como `vivos` a purgar(): Set, lista, Map u objeto.
 function enVivos(vivos, mint) {
@@ -51,6 +60,28 @@ export class Historial {
     if (serie[0][0] > limite) return null;
     for (let i = serie.length - 1; i >= 0; i--) if (serie[i][0] <= limite) return serie[i][1];
     return null;
+  }
+
+  /** [t, precio] del último punto con t ≤ tRef − s, si la serie empieza en o antes de ese momento y el punto está a
+   *  toleranciaLapso(s) o menos de él (punto_hace de monitor_v2.py, L6 y L7 de spec-lapsos-dinero.md). Si no, null:
+   *  tras un hueco (la pestaña dormida 2 h), el precio de hace 2 h no vale como el de «hace 5 min». */
+  puntoHace(mint, s, tRef) {
+    const serie = this.series.get(mint);
+    s = finito(s);
+    tRef = finito(tRef);
+    if (!serie || serie.length === 0 || s === null || tRef === null) return null;
+    const obj = tRef - s;
+    if (serie[0][0] > obj) return null;
+    for (let i = serie.length - 1; i >= 0; i--) {
+      if (serie[i][0] <= obj) return obj - serie[i][0] <= toleranciaLapso(s) ? [serie[i][0], serie[i][1]] : null;
+    }
+    return null;
+  }
+
+  /** t_hist (§2.3 de spec-lapsos-dinero.md): hora del primer punto después del último hueco de más de 60 s entre dos
+   *  puntos; null si no hay serie. Se calcula recorriendo la serie. */
+  inicioTramo(mint) {
+    return inicioTramoSerie(this.series.get(mint));
   }
 
   /** σ por hora: último precio de cada minuto de la última hora, rendimientos log solo entre minutos seguidos;
@@ -147,6 +178,14 @@ export class Historial {
     const serie = this.series.get(mint);
     return serie && serie.length > 0 ? [...serie[serie.length - 1]] : null;
   }
+}
+
+/** t_hist de una serie [[t, p], …] en orden de t (o null): el primer punto tras el último hueco de más de 60 s. */
+export function inicioTramoSerie(serie) {
+  if (!Array.isArray(serie) || serie.length === 0) return null;
+  let j = 0;
+  for (let i = 1; i < serie.length; i++) if (serie[i][0] - serie[i - 1][0] > HUECO_TRAMO_S) j = i;
+  return finito(serie[j][0]);
 }
 
 /** sigma_de_velas (monitor_v2.py): σ por hora con las velas de 1 min de la ficha ([ts, o, h, l, c, v]): cierres

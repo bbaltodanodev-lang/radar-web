@@ -3,27 +3,41 @@
 //
 // - cerrar(historial, ahora) pasa al anillo m1 los minutos ya terminados del Historial (y de ahí, al m15, los
 //   cuartos de hora terminados); sembrar() mete cierres de IndexedDB o de velas de 15 min (las ★ en segundo plano).
-// - precioEn(mint, t, anillo, s) da el cierre más cercano a t dentro de ± tol, con tol = max(120 s, 0,1 × s) en m1 y
-//   max(1800 s, 0,1 × s) en m15; si hay dos a la misma distancia, el anterior. Si el cierre se aleja más de
-//   max(60 s, 0,02 × s), va con aprox. Sin cierre: motivo «calentando» (la serie no llega) o «sin_fuente» (hueco).
+// - precioEn(mint, t, anillo, s) da el cierre cuyo final (inicio + paso, como las velas) está más cerca de t dentro de
+//   ± tol, con tol = max(min(120, s), 0,1 × s) en m1 y max(1800 s, 0,1 × s) en m15 (§2.3 de spec-lapsos-dinero.md);
+//   si hay dos a la misma distancia, el anterior. Devuelve la hora de ese final. Si se aleja más de
+//   max(min(60, 0,25 × s), 0,02 × s), va con aprox. Sin cierre: motivo «calentando» (la serie no llega) o
+//   «sin_fuente» (hueco).
+// - inicioTramo(mint, anillo) da t_m1 o t_m15: el final del primer cierre tras el último hueco de 3 o más minutos sin
+//   cierre (m1) o de 67 o más cuartos de hora (m15). Los cierres que vienen de velas no se distinguen (en IndexedDB son
+//   [t, p], §10 de spec-lapsos-dinero.md): cuentan como propios.
 // - exportar()/importar() y tomarCambios() son para almacen.js (IndexedDB: registros por mint y hora en m1, por
 //   mint en m15; cada minuto solo se reescriben los que cambiaron).
 //
 // Módulo ES puro (sin DOM, sin red y sin node:). Ninguna función lanza excepciones.
 import { finito } from './validar.js';
+import { toleranciaLapso } from './historial.js';
 
 export const ANILLOS = Object.freeze({
   m1: Object.freeze({ paso: 60, maximo: 1440, tolMin: 120 }),
   m15: Object.freeze({ paso: 900, maximo: 672, tolMin: 1800 }),
 });
 export const MAX_MINTS = 200;
+// Cierres seguidos sin dato que cortan el tramo (t_m1 y t_m15, §2.3 de spec-lapsos-dinero.md).
+export const CORTE_TRAMO = Object.freeze({ m1: 3, m15: 67 });
 
 const esAnillo = (a) => a === 'm1' || a === 'm15';
 
-/** Tolerancia de precioEn para un lapso de `s` segundos (§3.4): 24 min en 4 h, 72 min en 12 h, ≈ 17 h en 7 d. */
-export const tolerancia = (anillo, s) => Math.max(ANILLOS[anillo]?.tolMin ?? 120, 0.1 * (finito(s) ?? 0));
-/** Desvío a partir del cual el precio va con «≈» (aprox): max(60 s, 0,02 × s). */
-export const limiteAprox = (s) => Math.max(60, 0.02 * (finito(s) ?? 0));
+/** Tolerancia de precioEn para un lapso de `s` segundos (§2.3 de spec-lapsos-dinero.md): en m1, la del Historial,
+ *  max(min(120, s), 0,1 × s) (60 s en 1 min, 2 min hasta 20 min, 24 min en 4 h, 72 min en 12 h); en m15,
+ *  max(1800 s, 0,1 × s) (≈ 17 h en 7 d). */
+export const tolerancia = (anillo, s) => (anillo === 'm15' ? Math.max(ANILLOS.m15.tolMin, 0.1 * (finito(s) ?? 0)) : toleranciaLapso(s));
+/** Desvío a partir del cual el precio va con «≈» (aprox): max(min(60, 0,25 × s), 0,02 × s): 15 s en 1 min, 60 s hasta
+ *  50 min, 2 % del lapso después (288 s en 4 h). Es la limiteAprox() de lapsos.js. */
+export const limiteAprox = (s) => {
+  const x = finito(s);
+  return x !== null && x > 0 ? Math.max(Math.min(60, 0.25 * x), 0.02 * x) : 60;
+};
 
 // Primer índice con serie[i][0] > t (búsqueda binaria; la serie va en orden de t).
 function despues(serie, t) {
@@ -128,25 +142,43 @@ export class Anillos {
     return nuevos;
   }
 
-  /** El cierre más cercano a t (± tolerancia del lapso s): {p, t, desvio, aprox, motivo}. Sin cierre, p null y el
-   *  motivo («calentando» si la serie empieza después; «sin_fuente» si hay un hueco o la serie acabó antes). */
+  /** El cierre cuyo final (inicio + paso) está más cerca de t (± tolerancia del lapso s): {p, t (ese final), desvio,
+   *  aprox, motivo}. Así un cierre de 15 min no esconde 450 s de desfase. Sin cierre, p null y el motivo
+   *  («calentando» si la serie empieza después; «sin_fuente» si hay un hueco o la serie acabó antes). */
   precioEn(mint, t, anillo = 'm1', s = 0) {
     const vacio = (motivo) => ({ p: null, t: null, desvio: null, aprox: false, motivo });
     try {
       if (!esAnillo(anillo) || finito(t) === null) return vacio('sin_fuente');
       const serie = this[anillo].get(mint);
       if (!serie || serie.length === 0) return vacio('calentando');
+      const { paso } = ANILLOS[anillo];
       const tol = tolerancia(anillo, s);
-      const i = despues(serie, t);
+      const i = despues(serie, t - paso);              // el primero que acaba después de t
       const antes = i > 0 ? serie[i - 1] : null, luego = i < serie.length ? serie[i] : null;
-      let elegido = null;
-      if (antes && t - antes[0] <= tol) elegido = antes;
-      if (luego && luego[0] - t <= tol && (!elegido || luego[0] - t < t - elegido[0])) elegido = luego;
-      if (!elegido) return vacio(serie[0][0] > t + tol ? 'calentando' : 'sin_fuente');
-      const desvio = elegido[0] - t;
-      return { p: elegido[1], t: elegido[0], desvio, aprox: Math.abs(desvio) > limiteAprox(s), motivo: null };
+      let elegido = null, fin = null;
+      if (antes && t - (antes[0] + paso) <= tol) { elegido = antes; fin = antes[0] + paso; }
+      if (luego && luego[0] + paso - t <= tol && (!elegido || luego[0] + paso - t < t - fin)) { elegido = luego; fin = luego[0] + paso; }
+      if (!elegido) return vacio(serie[0][0] + paso > t + tol ? 'calentando' : 'sin_fuente');
+      const desvio = fin - t;
+      return { p: elegido[1], t: fin, desvio, aprox: Math.abs(desvio) > limiteAprox(s), motivo: null };
     } catch {
       return vacio('sin_fuente');
+    }
+  }
+
+  /** t_m1 o t_m15 (§2.3 de spec-lapsos-dinero.md): el final del primer cierre después del último hueco de
+   *  CORTE_TRAMO[anillo] o más cierres seguidos sin dato; null si no hay serie. Se calcula recorriendo la serie. */
+  inicioTramo(mint, anillo = 'm1') {
+    try {
+      const serie = esAnillo(anillo) ? this[anillo].get(mint) : null;
+      if (!serie || serie.length === 0) return null;
+      const { paso } = ANILLOS[anillo];
+      const corte = CORTE_TRAMO[anillo];
+      let j = 0;
+      for (let i = 1; i < serie.length; i++) if (Math.round((serie[i][0] - serie[i - 1][0]) / paso) - 1 >= corte) j = i;
+      return serie[j][0] + paso;
+    } catch {
+      return null;
     }
   }
 
